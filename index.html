@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Khu đô thị Thể thao Quốc tế Hà Nội | Bản đồ Quy hoạch Không gian 3D</title>
-  <meta name="description" content="Bản đồ quy hoạch chuẩn xác Khu đô thị thể thao Quốc tế Hà Nội (Vinhomes Olympic) quy mô 10.418 ha, 4 phân khu chức năng, hệ thống giao thông và cơ cấu sử dụng đất.">
+  <title>Bản đồ 13 dự án bất động sản 2D/3D | Phạm Duy Lực</title>
+  <meta name="description" content="Khám phá bản đồ 2D/3D của 13 dự án, tìm mã căn và mã lô, xem bảng hàng và giá tham khảo. Hotline: 094 698 88 66.">
+  <link rel="canonical" href="https://map.phamduyluc.com/">
   <meta name="author" content="Galaxy Group / G-Hub / Vinhomes">
 
   <!-- Google Fonts: Outfit & Inter & Noto Sans -->
@@ -60,7 +61,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
         </svg>
-        <input type="text" id="searchInput" class="search-input" placeholder="Tìm phân khu, tòa nhà, căn hộ, phường xã..." autocomplete="off">
+        <input type="search" id="searchInput" class="search-input" placeholder="Nhập mã căn, mã lô hoặc tên dự án…" aria-label="Tìm mã căn, mã lô hoặc dự án" autocomplete="off">
       </div>
       <div id="searchResults" class="search-results"></div>
     </div>
@@ -819,6 +820,8 @@
           <div id="parklandPortalFloorGrid" class="lep-floor-grid" style="max-height:280px; overflow-y:auto;"></div>
         </div>
   
+      </div>
+      <div id="panelProject" style="display: none;"></div>
       <!-- The Magnolia Panel Section -->
       <div id="panelMagnolia" style="display: none;">
         <div class="layer-control-section">
@@ -838,7 +841,7 @@
           <div class="section-label">Tháp M · 33 Tầng Căn Hộ Ven Sông (514 Căn)</div>
           <div id="magnoliaPortalFloorGrid" class="lep-floor-grid" style="max-height:280px; overflow-y:auto;"></div>
         </div>
-      </div>    </div>
+      </div>
     </div>
   </aside>
 
@@ -861,7 +864,7 @@
       </div>
       <div class="stat-box">
         <div class="label">Trạng thái</div>
-        <div class="val" style="color: #16a34a;">Đã duyệt QH 1/500</div>
+        <div class="val" id="inspectorStatus">Xem chi tiết</div>
       </div>
     </div>
 

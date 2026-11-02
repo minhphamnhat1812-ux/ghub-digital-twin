@@ -1,3 +1,13 @@
+.selected-unit-code {
+  padding: 8px 13px; border: 2px solid #fff; border-radius: 10px;
+  background: #0f172a; color: #fff; font: 800 16px/1.3 var(--font-body);
+  box-shadow: 0 3px 14px #0005; white-space: nowrap; pointer-events: none;
+}
+#panelProject p { font-size: 12px; line-height: 1.6; color: var(--text-secondary); margin: 12px 0; }
+#panelProject .glass-btn { white-space: normal; font-size: 12px; }
+@media (max-width: 600px) {
+  .inspector-card { bottom: 52px !important; }
+}
 /* ==========================================================================
    Vinhomes Olympic - Interactive 3D Spatial Masterplan
    Design System: Obsidian Etheric Glass & Exact Masterplan Aesthetics

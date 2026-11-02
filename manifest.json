@@ -1,8 +1,8 @@
 {
-  "name": "G-Hub 3D Digital Twin & Live Stock CMS",
-  "short_name": "G-Hub 3D Twin",
+  "name": "Bản đồ dự án · Phạm Duy Lực",
+  "short_name": "Bản đồ dự án",
   "description": "Sa bàn ảo 3D/2D siêu thực, Bảng hàng trực tuyến & Quản trị đồng bộ thời gian thực",
-  "start_url": "./masteri_grand_coast.html",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#08111e",
   "theme_color": "#0f172a"

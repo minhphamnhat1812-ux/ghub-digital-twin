@@ -2,7 +2,7 @@
 
 Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate, Vinhomes Green Paradise, The Magnolia, Vinhomes King Park, Vinhomes Hải Vân Bay và Vinhomes Global Gate Hạ Long.
 
-Website: [ghub-digital-twin.minh-phamnhat1812.workers.dev](https://ghub-digital-twin.minh-phamnhat1812.workers.dev). [Trang quản trị](https://ghub-digital-twin.minh-phamnhat1812.workers.dev/admin).
+Website: [map.phamduyluc.com](https://map.phamduyluc.com). [Trang quản trị](https://map.phamduyluc.com/admin). Tên miền được gắn vào Worker `ghub-digital-twin`; trang riêng Green Paradise tại `bando.phamduyluc.com` sử dụng Worker khác.
 
 Repository private này đã kết nối Cloudflare Workers Builds: push vào `main` sẽ chạy kiểm tra, build và triển khai production. Secret quản trị nằm trong Cloudflare, không nằm trong repository.
 
@@ -53,9 +53,12 @@ npm run deploy:check
 npx playwright install chromium
 # Khởi động npm run dev trong terminal khác:
 npm run test:browser
+npm run test:projects
 ```
 
-Kiểm thử trình duyệt bao gồm tải chậm dữ liệu theo dự án, chuyển dự án, phục hồi lớp bản đồ khi đổi nền, trang showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
+Kiểm thử trình duyệt bao gồm tải dữ liệu theo dự án, chuyển đủ 13 dự án, tìm cả mã căn cuối bảng hàng, nhãn căn được chọn, tách lớp/điều khiển từng dự án, phục hồi bản đồ khi đổi nền, các showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
+
+Nhập mã căn/mã lô trong dự án đang chọn để xem chi tiết và bay đến vị trí. Có thể bỏ dấu, dấu chấm và dấu gạch nối khi tìm mã. Mã lô được vẽ trên mái khi phóng gần; căn được chọn có nhãn tương phản lớn. Dữ liệu tải theo dự án và tài nguyên dựng 3D của dự án cũ được giải phóng khi chuyển để giảm bộ nhớ. Giá bán chỉ mang tính chất tham khảo; hotline `094 698 88 66`.
 
 ## Cấu trúc và dữ liệu
 

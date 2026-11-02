@@ -1599,6 +1599,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const pendingScripts = new Map();
   let projectRequest = 0;
   let styleReady = false;
+  let selectedUnitMarker = null;
+  const extrusionHeights = new Map();
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const projectSetup = {
     hsg: [setupHanoiSeasonsGardenLayers, renderHsgMarkers],
     lep: [setupLumiereLayers, renderLepMarkers],
@@ -1613,6 +1616,42 @@ document.addEventListener('DOMContentLoaded', () => {
     hvb: [setupHvbLayers, renderHvbMarkers],
     vhhl: [setupVhhlLayers, renderVhhlMarkers]
   };
+  const projectLayers = {
+    vinhomes: VINHOMES_LAYER_IDS, hsg: HSG_LAYER_IDS, lep: LEP_LAYER_IDS,
+    mgc: MGC_LAYER_IDS, parkland: PARKLAND_LAYER_IDS, cityon: CITYON_LAYER_IDS,
+    alluvia: ALLUVIA_LAYER_IDS, vgg: VGG_LAYER_IDS, vgp: VGP_LAYER_IDS,
+    magnolia: MAGNOLIA_LAYER_IDS, kingpark: KINGPARK_LAYER_IDS, hvb: HVB_LAYER_IDS, vhhl: VHHL_LAYER_IDS
+  };
+  function releaseInactiveLayers(active) {
+    for (const [project, ids] of Object.entries(projectLayers)) {
+      if (project === active) continue;
+      const sources = new Set();
+      for (const id of ids) {
+        const layer = map.getLayer(id);
+        if (!layer) continue;
+        if (project === 'vinhomes') { map.setLayoutProperty(id, 'visibility', 'none'); continue; }
+        if (layer.source) sources.add(layer.source);
+        map.removeLayer(id);
+      }
+      for (const id of sources) if (map.getSource(id) && !map.getStyle().layers.some(l => l.source === id)) map.removeSource(id);
+    }
+  }
+  function syncMapMode() {
+    for (const layer of map.getStyle().layers) {
+      if (layer.type === 'fill-extrusion') {
+        if (!extrusionHeights.has(layer.id)) extrusionHeights.set(layer.id, { height: map.getPaintProperty(layer.id, 'fill-extrusion-height') ?? 0, base: map.getPaintProperty(layer.id, 'fill-extrusion-base') ?? 0 });
+        const original = extrusionHeights.get(layer.id);
+        map.setPaintProperty(layer.id, 'fill-extrusion-height', is3D ? original.height : 0);
+        map.setPaintProperty(layer.id, 'fill-extrusion-base', is3D ? original.base : 0);
+      }
+      if (layer.type === 'symbol' && layer.id.startsWith('gh-') && (!layer.layout?.['text-font'] || layer.layout['text-font'].some(font => /Open Sans|Arial Unicode/.test(font)))) map.setLayoutProperty(layer.id, 'text-font', ['Noto Sans Regular']);
+    }
+    for (const [project, facade, checkbox] of [['mgc', mgcFacadeLayer, 'toggleMgcFacade'], ['parkland', parklandFacadeLayer, 'toggleParklandFacade'], ['cityon', cityonFacadeLayer, 'toggleCityOnFacade']]) {
+      facade?.setVisible(is3D && currentProject === project && (document.getElementById(checkbox)?.checked ?? true));
+    }
+    if (!is3D) map.setPitch(0);
+    map.triggerRepaint();
+  }
   async function switchProject(proj) {
     const request = ++projectRequest;
     if (proj === currentProject) return;
@@ -1634,7 +1673,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (request !== projectRequest) return;
         if (!styleReady) await new Promise(resolve => map.once('style.load', resolve));
         if (request !== projectRequest) return;
-        projectSetup[proj].forEach(initialize => initialize());
         if (proj === 'mgc') initMgcControls();
         if (proj === 'parkland') initParklandControls();
         if (proj === 'cityon') initCityOnControls();
@@ -1653,6 +1691,21 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     currentProject = proj;
+    selectedUnitMarker?.remove();
+    selectedUnitMarker = null;
+    const oldTooltip = document.getElementById('portalHoverTooltip');
+    if (oldTooltip) oldTooltip.style.display = 'none';
+    releaseInactiveLayers(proj);
+    if (projectSetup[proj]) projectSetup[proj].forEach(initialize => initialize());
+    for (const id of ['panelVinhomes', 'panelHSG', 'panelLEP', 'panelMGC', 'panelParkland', 'panelMagnolia', 'panelProject']) {
+      const panel = document.getElementById(id);
+      if (panel) panel.style.display = 'none';
+    }
+    document.querySelectorAll('.zone-nav-bar').forEach(nav => { nav.style.display = 'none'; });
+    for (const [project, ids] of Object.entries(projectLayers)) if (project !== proj) ids.forEach(id => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+    });
+    [projectMarkers, hsgMarkers, lepMarkers, mgcMarkers].forEach(markers => markers.forEach(m => { m.getElement().style.display = 'none'; }));
 
     const projectSelect = document.getElementById('projectSelect');
     if (projectSelect) projectSelect.value = proj;
@@ -2198,6 +2251,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
       showToast('🏰 Đã chuyển sang: Vinhomes Global Gate Hạ Long (4.690 Lô · Quảng Ninh)');
     }
+    const info = window.GHUB_DATA.projects[proj];
+    const panel = document.getElementById('panelProject');
+    if (panel && (info?.lots || proj === 'cityon')) {
+      const count = window.GHUB_DATA.getInventory(proj).length.toLocaleString('vi-VN');
+      panel.innerHTML = `<div class="section-label">${escapeHtml(info.title)}</div><p>${count} mã căn/lô. Phóng gần để đọc mã trên bản đồ hoặc nhập mã vào ô tìm kiếm.</p><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng đầy đủ ↗</a>`;
+      panel.style.display = 'block';
+    }
+    document.title = `${info?.title || 'Bản đồ dự án'} | Phạm Duy Lực`;
+    syncMapMode();
+    window.dispatchEvent(new Event('ghub:project-changed'));
   }
 
   // Initialize Hanoi Seasons Garden Event Listeners
@@ -2946,6 +3009,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('inspectorType').textContent = info.type;
     document.getElementById('inspectorTitle').textContent = info.title;
     document.getElementById('inspectorArea').textContent = info.area;
+    document.getElementById('inspectorStatus').textContent = info.status || 'Xem chi tiết';
     document.getElementById('inspectorDesc').innerHTML = info.desc;
 
     inspectorCard.classList.add('active');
@@ -4145,12 +4209,17 @@ document.addEventListener('DOMContentLoaded', () => {
     initHsgControls();
     initLepControls();
     initMgcControls();
-    initParklandControls();    initCityOnControls();    initAlluviaControls();    initVggControls();    initVgpControls();
+    initParklandControls();
+    initCityOnControls();
+    initAlluviaControls();
+    initVggControls();
+    initVgpControls();
     initMagnoliaControls();
     initKingParkControls();
     initHvbControls();
     initVhhlControls();
     setupInteractions();
+    syncMapMode();
     showToast('✨ Bản đồ không gian 3D sẵn sàng! Chọn dự án ở thanh tiêu đề.');
   });
 
@@ -4162,9 +4231,6 @@ document.addEventListener('DOMContentLoaded', () => {
     map.once('style.load', () => {
       styleReady = true;
       setupExactGHubLayers();
-      for (const project of loadedProjects) {
-        if (projectSetup[project]) projectSetup[project].forEach(initialize => initialize());
-      }
       renderProjectPins();
       const selected = currentProject;
       currentProject = null;
@@ -4269,6 +4335,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnTilt3D) {
     btnTilt3D.onclick = () => {
       is3D = !is3D;
+      syncMapMode();
       const targetPitch = is3D ? 65 : 0;
       map.easeTo({ pitch: targetPitch, duration: 1000 });
       btnTilt3D.classList.toggle('active', is3D);
@@ -4394,7 +4461,46 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // Live Fuzzy Search
+  async function focusPortalUnit(entry) {
+    if (currentProject !== entry.project) await switchProject(entry.project);
+    if (currentProject !== entry.project) return;
+    const p = entry.properties;
+    const info = window.GHUB_DATA.projects[entry.project];
+    if (entry.project === 'hsg') {
+      selectHsgTower(p.buildingCode === 'HH-A' ? 'L1' : 'L2');
+      selectHsgFloor(Number.parseInt(p.floorCode, 10));
+    } else if (entry.project === 'lep') {
+      selectLepTower(p.buildingCode);
+      selectLepFloor(Number.parseInt(p.floorCode, 10), p.buildingCode);
+    }
+    let center = p.center;
+    if (!center && entry.geometry?.coordinates?.[0]?.length) {
+      const ring = entry.geometry.coordinates[0];
+      center = ring.reduce((sum, point) => [sum[0] + point[0] / ring.length, sum[1] + point[1] / ring.length], [0, 0]);
+    }
+    if (!center && entry.project === 'lep') {
+      const ring = window.LEP_DATA.geojsons?.['floors' + p.buildingCode]?.features[0]?.geometry.coordinates[0];
+      if (ring?.length) center = ring.reduce((sum, point) => [sum[0] + point[0] / ring.length, sum[1] + point[1] / ring.length], [0, 0]);
+    }
+    if (!center) center = entry.project === 'hsg' ? (p.buildingCode === 'HH-A' ? [105.80975, 20.99535] : [105.8107, 20.99588]) : map.getCenter().toArray();
+    let prices = {};
+    try { prices = typeof p.prices === 'string' ? JSON.parse(p.prices) : p.prices || {}; } catch {}
+    const amount = info.lots ? Number(p.price) * 1e9 : Number(prices.price_tts || prices.giaTTS || p.priceFullVAT || p.listedPrice || 0);
+    const price = amount > 0 ? `${(amount / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ VNĐ` : 'Liên hệ';
+    const status = { available: 'Đang mở bán', sold: 'Đã bán', locked: 'Đang khóa', deposited: 'Đã cọc', none: 'Chưa có trong bảng hàng' }[p.cmsStatus || p.status] || 'Liên hệ';
+    showInspector({ type: info.title, title: `Mã ${info.lots ? 'lô' : 'căn'}: ${entry.code}`,
+      area: `${p.area || p.areaNet || p.areaUseable || '—'} m² · ${p.kind || p.unitTypeLabel || p.unitType || 'Căn hộ'}`,
+      desc: `${p.f || p.floorCode ? `Tầng: <strong>${escapeHtml(p.f || p.floorCode)}</strong><br>` : ''}Trạng thái: <strong>${status}</strong><br>Giá tham khảo: <strong>${price}</strong>${info.url ? `<br><br><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng ↗</a>` : ''}`,
+      status, center, zoom: info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0 });
+    selectedUnitMarker?.remove();
+    const label = document.createElement('div');
+    label.className = 'selected-unit-code';
+    label.textContent = entry.code;
+    selectedUnitMarker = new maplibregl.Marker({ element: label, anchor: 'bottom' }).setLngLat(center).addTo(map);
+    map.flyTo({ center, zoom: info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0, duration: 1000 });
+  }
+
+  // Search every loaded inventory, including the final entries; current project wins ties.
   const searchInput = document.getElementById('searchInput');
   const searchResults = document.getElementById('searchResults');
   if (searchInput && searchResults) {
@@ -4407,6 +4513,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const results = [];
+      for (const entry of window.GHUB_DATA.searchInventory(val, currentProject)) {
+        const info = window.GHUB_DATA.projects[entry.project];
+        const p = entry.properties;
+        results.push({ title: `${info.lots ? 'Lô' : 'Căn'} ${entry.code}`, sub: `${info.title} · ${p.area || p.areaNet || p.areaUseable || '—'} m²`, action: () => focusPortalUnit(entry) });
+      }
+      const normalizedQuery = window.GHUB_DATA.normalizeCode(val);
+      for (const [project, info] of Object.entries(window.GHUB_DATA.projects)) {
+        if (window.GHUB_DATA.normalizeCode(info.title).includes(normalizedQuery)) results.push({ title: info.title, sub: 'Mở bản đồ dự án', action: () => switchProject(project) });
+      }
 
       // Hanoi Seasons Garden entities
       if ('hanoi seasons garden'.includes(val) || 'seasons'.includes(val) || 'nguyen trai'.includes(val)) {
@@ -4445,27 +4560,6 @@ document.addEventListener('DOMContentLoaded', () => {
             map.easeTo({ center: [105.8102, 20.9952], zoom: 18.2, pitch: 58, bearing: 140, duration: 1400 });
           }
         });
-      }
-
-      // HSG Units
-      if (window.HSG_STOCK && window.HSG_STOCK.projects && window.HSG_STOCK.projects[0]) {
-        const towers = window.HSG_STOCK.projects[0].towers || [];
-        for (const t of towers) {
-          const matched = (t.units || []).filter(u => u.code.toLowerCase().includes(val)).slice(0, 3);
-          matched.forEach(u => {
-            const price = u.listedPrice ? (u.listedPrice / 1000000000).toFixed(2) + ' tỷ' : '';
-            results.push({
-              title: `Căn ${u.code} (${u.unitType})`,
-              sub: `Tầng ${u.floorCode} · ${u.areaUseable} m² · ${price}`,
-              action: async () => {
-                if (currentProject !== 'hsg') await switchProject('hsg');
-                const tKey = t.name === 'HH-A' ? 'L1' : 'L2';
-                selectHsgTower(tKey);
-                selectHsgFloor(parseInt(u.floorCode, 10));
-              }
-            });
-          });
-        }
       }
 
       // LUMIÈRE Essence Peak Entities & Units
@@ -4507,123 +4601,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
 
-      // LEP Units
-      if (window.LEP_DATA && window.LEP_DATA.stock && window.LEP_DATA.stock.projects && window.LEP_DATA.stock.projects[0]) {
-        const towers = window.LEP_DATA.stock.projects[0].towers || [];
-        for (const t of towers) {
-          const matched = (t.units || []).filter(u => u.code.toLowerCase().includes(val)).slice(0, 3);
-          matched.forEach(u => {
-            let price = '';
-            if (u.listedPrice && u.listedPrice > 0) price = (u.listedPrice / 1000000000).toFixed(2) + ' tỷ';
-            else if (u.priceFullVAT && u.priceFullVAT > 0) price = (u.priceFullVAT / 1000000000).toFixed(2) + ' tỷ';
-            results.push({
-              title: `Căn ${u.code} (${u.unitType})`,
-              sub: `Tháp ${u.buildingCode} · Tầng ${u.floorCode} · ${u.areaUseable} m² ${price ? '· ' + price : ''}`,
-              action: async () => {
-                if (currentProject !== 'lep') await switchProject('lep');
-                selectLepTower(u.buildingCode);
-                selectLepFloor(parseInt(u.floorCode, 10), u.buildingCode);
-              }
-            });
-          });
-        }
-      }
-
-      
-      // The Magnolia units
-      if (val.startsWith('m.') || val.includes('magnolia') || 'the magnolia'.includes(val)) {
-        results.push({
-          title: 'The Magnolia · Tòa M (33 Tầng)',
-          sub: 'Căn hộ hạng sang ven sông Hồng & sông Đuống',
-          action: () => switchProject('magnolia')
-        });
-        if (window.MAGNOLIA_DATA && window.MAGNOLIA_DATA.geojsons && window.MAGNOLIA_DATA.geojsons.unitsByTower) {
-          const mUnits = window.MAGNOLIA_DATA.geojsons.unitsByTower.M?.features || [];
-          mUnits.slice(0, 150).forEach(u => {
-            const p = u.properties;
-            if (p.code && p.code.toLowerCase().includes(val)) {
-              results.push({
-                title: `Căn hộ ${p.code} · The Magnolia`,
-                sub: `Tầng ${p.f} · ${p.unitTypeLabel || p.unitType || 'Căn hộ'} · ${p.areaNet} m²`,
-                action: async () => {
-                  if (currentProject !== 'magnolia') await switchProject('magnolia');
-                  map.flyTo({ center: [105.87022, 21.05935], zoom: 18.2, pitch: 60, duration: 1400 });
-                }
-              });
-            }
-          });
-        }
-      }
-
-      // Vinhomes King Park lots
-      if (val.startsWith('dlth') || 'vinhomes king park'.includes(val) || 'king park'.includes(val)) {
-        results.push({
-          title: 'Vinhomes King Park · Bắc Ninh',
-          sub: '1.210 Lô Biệt Thự & Liền Kề Thấp Tầng',
-          action: () => switchProject('kingpark')
-        });
-        if (window.KINGPARK_LOTS_META) {
-          Object.values(window.KINGPARK_LOTS_META).forEach(lot => {
-            if (lot.code && (lot.code.toLowerCase() === val || lot.code.toLowerCase().endsWith('-' + val) || lot.code.toLowerCase().includes(val))) {
-              results.push({
-                title: `Lô ${lot.code} · King Park`,
-                sub: `${lot.kind} · ${lot.area} m² · ${lot.price ? lot.price + ' tỷ' : 'Liên hệ'}`,
-                action: async () => {
-                  if (currentProject !== 'kingpark') await switchProject('kingpark');
-                  if (lot.center) map.flyTo({ center: lot.center, zoom: 18.2, pitch: 58, duration: 1400 });
-                }
-              });
-            }
-          });
-        }
-      }
-
-      // Vinhomes Hải Vân Bay lots
-      if (val.startsWith('vk') || 'vinhomes hải vân bay'.includes(val) || 'hải vân bay'.includes(val)) {
-        results.push({
-          title: 'Vinhomes Hải Vân Bay · Đà Nẵng',
-          sub: '5.582 Lô Nghỉ Dưỡng Sinh Thái Ven Biển',
-          action: () => switchProject('hvb')
-        });
-        if (window.HVB_LOTS_META) {
-          Object.values(window.HVB_LOTS_META).slice(0, 1000).forEach(lot => {
-            if (lot.code && (lot.code.toLowerCase() === val || lot.code.toLowerCase().endsWith('-' + val) || lot.code.toLowerCase().includes(val))) {
-              results.push({
-                title: `Lô ${lot.code} · Hải Vân Bay`,
-                sub: `${lot.kind} · ${lot.area} m² · ${lot.price ? lot.price + ' tỷ' : 'Liên hệ'}`,
-                action: async () => {
-                  if (currentProject !== 'hvb') await switchProject('hvb');
-                  if (lot.center) map.flyTo({ center: lot.center, zoom: 18.2, pitch: 58, duration: 1400 });
-                }
-              });
-            }
-          });
-        }
-      }
-
-      // Vinhomes Global Gate Hạ Long lots
-      if (val.startsWith('bm') || 'hạ long'.includes(val) || 'global gate hạ long'.includes(val)) {
-        results.push({
-          title: 'Vinhomes Global Gate Hạ Long · Quảng Ninh',
-          sub: '4.690 Lô Thấp Tầng Bên Vịnh Hạ Long',
-          action: () => switchProject('vhhl')
-        });
-        if (window.VHHL_LOTS_META) {
-          Object.values(window.VHHL_LOTS_META).slice(0, 1000).forEach(lot => {
-            if (lot.code && (lot.code.toLowerCase() === val || lot.code.toLowerCase().endsWith('-' + val) || lot.code.toLowerCase().includes(val))) {
-              results.push({
-                title: `Lô ${lot.code} · Hạ Long`,
-                sub: `${lot.kind} · ${lot.area} m² · ${lot.price ? lot.price + ' tỷ' : 'Liên hệ'}`,
-                action: async () => {
-                  if (currentProject !== 'vhhl') await switchProject('vhhl');
-                  if (lot.center) map.flyTo({ center: lot.center, zoom: 18.2, pitch: 58, duration: 1400 });
-                }
-              });
-            }
-          });
-        }
-      }
-
       // Vinhomes Olympic entities
       zonesData.forEach(z => {
         if (z.name.toLowerCase().includes(val)) {
@@ -4655,8 +4632,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (results.length > 0) {
         searchResults.innerHTML = results.slice(0, 8).map((r, i) => `
           <div class="search-item" data-index="${i}">
-            <div class="search-item-title">${r.title}</div>
-            <div class="search-item-sub">${r.sub}</div>
+            <div class="search-item-title">${escapeHtml(r.title)}</div>
+            <div class="search-item-sub">${escapeHtml(r.sub)}</div>
           </div>
         `).join('');
         searchResults.classList.add('active');
@@ -4673,6 +4650,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       } else {
         searchResults.classList.remove('active');
+        searchResults.innerHTML = '';
       }
     });
 
@@ -4680,6 +4658,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
         searchResults.classList.remove('active');
       }
+    });
+    searchInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); searchResults.querySelector('.search-item')?.click(); }
+      if (event.key === 'Escape') searchResults.classList.remove('active');
     });
   }
 
@@ -4828,8 +4810,8 @@ document.addEventListener('DOMContentLoaded', () => {
           source: 'magnolia-blocks-src',
           layout: { visibility: vis },
           paint: {
-            'fill-extrusion-color': ['get', 'color'],
-            'fill-extrusion-height': ['get', 'height'],
+            'fill-extrusion-color': ['coalesce', ['get', 'c'], ['get', 'color'], '#d8cfc2'],
+            'fill-extrusion-height': ['coalesce', ['get', 'h'], ['get', 'height'], 18],
             'fill-extrusion-base': 0,
             'fill-extrusion-opacity': 0.85
           }
@@ -4852,13 +4834,13 @@ document.addEventListener('DOMContentLoaded', () => {
           paint: {
             'fill-extrusion-color': [
               'case',
-              ['>=', ['get', 'floor'], 32], '#f59e0b',
-              ['>=', ['get', 'floor'], 28], '#3b82f6',
-              ['>=', ['get', 'floor'], 6], '#10b981',
+              ['>=', ['get', 'f'], 32], '#f59e0b',
+              ['>=', ['get', 'f'], 28], '#3b82f6',
+              ['>=', ['get', 'f'], 6], '#10b981',
               '#8b5cf6'
             ],
             'fill-extrusion-base': ['get', 'base'],
-            'fill-extrusion-height': ['get', 'height'],
+            'fill-extrusion-height': ['get', 'top'],
             'fill-extrusion-opacity': 0.92
           }
         });

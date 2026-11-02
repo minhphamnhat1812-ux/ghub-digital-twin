@@ -2,3 +2,4 @@ export const pages = ['index.html', 'admin.html', 'masteri_grand_coast.html', 't
 export const scripts = ['data.js', 'blocks_data.js', 'house_generator.js', 'overlays.js', 'hsg_data.js', 'lep_data.js', 'mgc_data.js', 'mgc_3d_engine.js', 'parkland_data.js', 'parkland_3d_engine.js', 'cityon_data.js', 'cityon_3d_engine.js', 'alluvia_data.js', 'vgg_data.js', 'vgp_data.js', 'lot_roof_labels.js', 'vgp_360_viewer.js', 'magnolia_data.js', 'magnolia_3d_engine.js', 'kingpark_data.js', 'hvb_data.js', 'vhhl_data.js', 'app.js', 'cms_sync_engine.js'];
 export const mediaPattern = /^(?:alluvia_|cityon_|mgc_|parkland_|vgg_|vgp_|magnolia_|kingpark_|hvb_|vhhl_).+\.(?:jpg|png|webp)$/;
 scripts.push('project_data_adapter.js');
+scripts.push('site_runtime.js');

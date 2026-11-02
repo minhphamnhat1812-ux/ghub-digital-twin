@@ -220,6 +220,12 @@
         visible = !!v;
         if (mapRef) mapRef.triggerRepaint();
       },
+      onRemove(map, gl) {
+        for (const buffer of [posBuf, uvBuf, fgBuf, bgBuf, idxBuf]) if (buffer) gl.deleteBuffer(buffer);
+        if (tex) gl.deleteTexture(tex);
+        if (prog) gl.deleteProgram(prog);
+        posBuf = uvBuf = fgBuf = bgBuf = idxBuf = tex = prog = mapRef = null;
+      },
       onAdd(mapInstance, gl) {
         mapRef = mapInstance;
         const vsSource = `
@@ -265,6 +271,7 @@
         gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSource));
         gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSource));
         gl.linkProgram(prog);
+        for (const shader of gl.getAttachedShaders(prog) || []) gl.deleteShader(shader);
 
         posBuf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);

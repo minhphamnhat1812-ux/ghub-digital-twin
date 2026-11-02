@@ -871,7 +871,7 @@
                     📍+ Ghim 3D
                 </button>
                 <button class="cms-studio-btn" onclick="window.GHUB_CMS.openCMSModal('units')" title="Mở Trung tâm Quản trị Bảng hàng, Giá, Excel & Đăng tải">
-                    🛠️ Quản Trị & Sửa
+                    🛠️ Quản trị
                 </button>
             `;
             targetBar.insertBefore(wrap, targetBar.firstChild);
@@ -927,7 +927,7 @@
         if (syncMode === 'server') {
             dot.style.background = '#10b981';
             dot.style.boxShadow = '0 0 8px #10b981';
-            txt.textContent = `Live Server (${clientsCount} online)`;
+            txt.textContent = 'Đã đồng bộ';
         } else if (syncMode === 'cloud') {
             dot.style.background = '#38bdf8';
             dot.style.boxShadow = '0 0 8px #38bdf8';

@@ -27,6 +27,9 @@ for (const file of files) {
     }
     const result = await build({ entryPoints: [input], bundle: false, write: false, minify: true, target: 'es2020', legalComments: 'none', logLevel: 'silent' });
     await writeFile(path.join(output, file), result.outputFiles[0].contents);
+  } else if (file.endsWith('.html') && file !== 'admin.html') {
+    const html = await readFile(source, 'utf8');
+    await writeFile(path.join(output, file), html.replace('</head>', '<script src="site_runtime.js" defer></script>\n</head>'));
   } else {
     await copyFile(source, path.join(output, file));
   }

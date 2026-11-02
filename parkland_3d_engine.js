@@ -371,6 +371,11 @@
 
         return {
             id: 'gh-t3-wavepark',
+            onRemove() {
+                window.GHUB_RUNTIME?.disposeThree(renderer, [scene]);
+                renderer = null;
+                mapRef = null;
+            },
             type: 'custom',
             renderingMode: '3d',
             onAdd(map, gl) {
@@ -1039,6 +1044,11 @@
             id: 'gh-t3-facade',
             type: 'custom',
             renderingMode: '3d',
+            onRemove() {
+                window.GHUB_RUNTIME?.disposeThree(renderer, Object.values(towerObjs).map(obj => obj.scene));
+                renderer = null;
+                mapRef = null;
+            },
             onAdd(map, gl) {
                 mapRef = map;
                 const loader = new THREE.TextureLoader();
