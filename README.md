@@ -2,6 +2,10 @@
 
 Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate và Vinhomes Green Paradise.
 
+Website: [ghub-digital-twin.minh-phamnhat1812.workers.dev](https://ghub-digital-twin.minh-phamnhat1812.workers.dev). [Trang quản trị](https://ghub-digital-twin.minh-phamnhat1812.workers.dev/admin).
+
+Repository private này đã kết nối Cloudflare Workers Builds: push vào `main` sẽ chạy kiểm tra, build và triển khai production. Secret quản trị nằm trong Cloudflare, không nằm trong repository.
+
 ## Chạy cục bộ
 
 Yêu cầu Node.js 22 trở lên.
