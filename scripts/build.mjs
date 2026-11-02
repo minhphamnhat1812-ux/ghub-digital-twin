@@ -1,0 +1,29 @@
+import { readdir, readFile, writeFile, mkdir, rm, copyFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { pages, scripts, mediaPattern } from './assets.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const output = path.join(root, 'dist');
+if (path.dirname(output) !== path.resolve(root)) throw new Error('Unsafe build output');
+await rm(output, { recursive: true, force: true });
+await mkdir(output, { recursive: true });
+const entries = await readdir(root);
+const files = [...pages, ...scripts, 'style.css', 'manifest.json', '_headers', 'cms_db.json', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+let before = 0;
+let after = 0;
+for (const file of files) {
+  const source = path.join(root, file);
+  before += (await stat(source)).size;
+  if (/\.(?:js|css)$/.test(file)) {
+    const result = await build({ entryPoints: [source], bundle: false, write: false, minify: true, target: 'es2020', legalComments: 'none', logLevel: 'silent' });
+    await writeFile(path.join(output, file), result.outputFiles[0].contents);
+  } else {
+    await copyFile(source, path.join(output, file));
+  }
+  const size = (await stat(path.join(output, file))).size;
+  if (size > 25 * 1024 * 1024) throw new Error(`${file} exceeds Cloudflare's 25 MiB asset limit`);
+  after += size;
+}
+console.log(`Built ${files.length} assets: ${(before / 1048576).toFixed(1)} -> ${(after / 1048576).toFixed(1)} MiB. Output: dist/`);

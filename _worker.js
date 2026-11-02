@@ -1,0 +1,255 @@
+/** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
+const encoder = new TextEncoder();
+const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp']);
+const ACTIONS = new Set(['update_unit', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
+const MAX_BODY = 1024 * 1024;
+
+class ApiError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin'
+  } });
+}
+function configured(env) {
+  return typeof env.ADMIN_USER === 'string' && env.ADMIN_USER.length > 0 &&
+    typeof env.ADMIN_PASS === 'string' && env.ADMIN_PASS.length >= 12 &&
+    typeof env.JWT_SECRET === 'string' && env.JWT_SECRET.length >= 32;
+}
+function base64url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+function encode(data) { return base64url(encoder.encode(JSON.stringify(data))); }
+function decode(data) {
+  return Uint8Array.from(atob(data.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+}
+async function jwtKey(secret, usage) {
+  return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
+}
+async function signJWT(payload, secret) {
+  const data = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}`;
+  const signature = await crypto.subtle.sign('HMAC', await jwtKey(secret, 'sign'), encoder.encode(data));
+  return `${data}.${base64url(new Uint8Array(signature))}`;
+}
+async function verifyJWT(token, secret) {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [header, body, signature] = parts;
+    if (JSON.parse(new TextDecoder().decode(decode(header))).alg !== 'HS256') return null;
+    if (!await crypto.subtle.verify('HMAC', await jwtKey(secret, 'verify'), decode(signature), encoder.encode(`${header}.${body}`))) return null;
+    const payload = JSON.parse(new TextDecoder().decode(decode(body)));
+    if (payload.role !== 'admin' || typeof payload.sub !== 'string' || !Number.isFinite(payload.exp) || payload.exp <= Date.now() / 1000) return null;
+    return payload;
+  } catch { return null; }
+}
+async function equal(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const [x, y] = await Promise.all([a, b].map(s => crypto.subtle.digest('SHA-256', encoder.encode(s))));
+  let difference = 0;
+  const xx = new Uint8Array(x), yy = new Uint8Array(y);
+  for (let i = 0; i < xx.length; i++) difference |= xx[i] ^ yy[i];
+  return difference === 0;
+}
+function record(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+function safeTree(value, depth = 0) {
+  if (depth > 8) throw new ApiError(400, 'Dữ liệu lồng quá nhiều cấp.');
+  if (typeof value === 'string' && (value.length > 10000 || /[<>]/.test(value))) throw new ApiError(400, 'Văn bản quá dài hoặc chứa mã HTML.');
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new ApiError(400, 'Khóa dữ liệu không hợp lệ.');
+      safeTree(child, depth + 1);
+    }
+  }
+}
+async function bodyJson(request) {
+  if (Number(request.headers.get('Content-Length')) > MAX_BODY) throw new ApiError(413, 'Dữ liệu tối đa 1 MiB.');
+  const reader = request.body?.getReader();
+  if (!reader) throw new ApiError(400, 'Thiếu nội dung JSON.');
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_BODY) { await reader.cancel(); throw new ApiError(413, 'Dữ liệu tối đa 1 MiB.'); }
+    chunks.push(value);
+  }
+  const buffer = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.length; }
+  let value;
+  try { value = JSON.parse(new TextDecoder().decode(buffer)); } catch { throw new ApiError(400, 'JSON không hợp lệ.'); }
+  if (!record(value)) throw new ApiError(400, 'Nội dung phải là một đối tượng JSON.');
+  safeTree(value);
+  return value;
+}
+function identifier(value) {
+  return typeof value === 'string' && /^[a-zA-Z0-9_. -]{1,100}$/.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);
+}
+function validateMutation(action, payload) {
+  if (!ACTIONS.has(action) || !record(payload)) throw new ApiError(400, 'Hành động hoặc dữ liệu không hợp lệ.');
+  if (action !== 'delete_pin' && action !== 'save_pin' && !PROJECTS.has(payload.project)) throw new ApiError(400, 'Dự án không hợp lệ.');
+  function changes(value) {
+    if (!record(value) || Object.keys(value).length === 0) throw new ApiError(400, 'Thiếu dữ liệu cập nhật.');
+    if (value.status !== undefined && !['available', 'deposit', 'sold', 'booking', 'locked', 'unavailable', 'none'].includes(value.status)) throw new ApiError(400, 'Trạng thái không hợp lệ.');
+  }
+  if (action === 'update_unit') {
+    if (!identifier(payload.code)) throw new ApiError(400, 'Mã căn không hợp lệ.');
+    changes(payload.changes);
+  }
+  if (action === 'bulk_units') {
+    if (!record(payload.updates) || !Object.keys(payload.updates).length || Object.keys(payload.updates).length > 1000) throw new ApiError(400, 'Mỗi lần cập nhật từ 1 đến 1000 căn.');
+    for (const [code, value] of Object.entries(payload.updates)) {
+      if (!identifier(code)) throw new ApiError(400, 'Mã căn không hợp lệ.');
+      changes(value);
+    }
+  }
+  if (action === 'delete_pin' && !identifier(payload.id)) throw new ApiError(400, 'Mã điểm ghim không hợp lệ.');
+  if (action === 'save_pin') {
+    const pin = payload.pin;
+    if (!record(pin) || !identifier(pin.id) || !(PROJECTS.has(pin.project) || pin.project === 'all') || typeof pin.title !== 'string' || !pin.title.trim()) throw new ApiError(400, 'Thông tin điểm ghim không hợp lệ.');
+    if (!Number.isFinite(Number(pin.lng)) || Math.abs(Number(pin.lng)) > 180 || !Number.isFinite(Number(pin.lat)) || Math.abs(Number(pin.lat)) > 90) throw new ApiError(400, 'Tọa độ điểm ghim không hợp lệ.');
+    if (pin.color && !/^#[0-9a-f]{6}$/i.test(pin.color)) throw new ApiError(400, 'Màu điểm ghim không hợp lệ.');
+  }
+  if (action === 'update_project' && (!record(payload.info) || ['title', 'subtitle', 'badge'].some(key => payload.info[key] !== undefined && typeof payload.info[key] !== 'string'))) throw new ApiError(400, 'Thông tin dự án không hợp lệ.');
+}
+function defaultState() {
+  return { version: '2.1.0', updatedAt: new Date(0).toISOString(), units: {}, towers: {}, projects: {}, zones: {}, customPins: [], auditLog: [] };
+}
+function publicState(state) {
+  const { cloudConfig, auditLog, ...view } = state;
+  return view;
+}
+function mutate(state, action, payload, user) {
+  state.units ||= {};
+  state.projects ||= {};
+  state.customPins ||= [];
+  state.auditLog ||= [];
+  const now = new Date().toISOString();
+  const { project } = payload;
+  let target = project;
+  if (action === 'update_unit' || action === 'bulk_units') {
+    state.units[project] ||= {};
+    const updates = action === 'update_unit' ? { [payload.code]: payload.changes } : payload.updates;
+    for (const [code, changes] of Object.entries(updates)) state.units[project][code] = { ...state.units[project][code], ...changes, updatedAt: now };
+    target = `${project}:${Object.keys(updates).join(',')}`.slice(0, 500);
+  } else if (action === 'save_pin') {
+    const pin = { ...payload.pin, lng: Number(payload.pin.lng), lat: Number(payload.pin.lat) };
+    const index = state.customPins.findIndex(p => p.id === pin.id);
+    if (index < 0) state.customPins.push(pin); else state.customPins[index] = pin;
+    target = pin.id;
+  } else if (action === 'delete_pin') {
+    state.customPins = state.customPins.filter(p => p.id !== payload.id);
+    target = payload.id;
+  } else if (action === 'update_project') {
+    state.projects[project] = { ...state.projects[project], ...payload.info };
+  }
+  state.updatedAt = now;
+  state.auditLog.unshift({ user, action, target, time: now });
+  state.auditLog = state.auditLog.slice(0, 100);
+  return state;
+}
+async function initialState(env, request) {
+  if (env.ASSETS) {
+    const response = await env.ASSETS.fetch(new Request(new URL('/cms_db.json', request.url)));
+    if (response.ok) {
+      const seed = await response.json();
+      delete seed.cloudConfig;
+      return { ...defaultState(), ...seed };
+    }
+  }
+  return defaultState();
+}
+
+/** A single SQLite-backed Durable Object serializes read/modify/write transactions. */
+export class CmsStore {
+  constructor(context, env) { this.storage = context.storage; this.env = env; this.attempts = new Map(); }
+  async fetch(request) {
+    try {
+      const input = await request.json();
+      if (input.operation === 'login_attempt') {
+        const now = Date.now();
+        for (const [key, entry] of this.attempts) if (entry.until <= now) this.attempts.delete(key);
+        const entry = this.attempts.get(input.ip) || { count: 0, until: now + 60000 };
+        entry.count++;
+        if (this.attempts.size >= 5000 && !this.attempts.has(input.ip)) return json({ ok: false }, 429);
+        this.attempts.set(input.ip, entry);
+        return json({ ok: entry.count <= 15 }, entry.count <= 15 ? 200 : 429);
+      }
+      const seed = (await this.storage.get('cms_state')) ? null : await initialState(this.env, request);
+      return await this.storage.transaction(async txn => {
+        let state = await txn.get('cms_state') || seed || defaultState();
+        if (input.operation === 'write') {
+          validateMutation(input.action, input.payload);
+          safeTree(input.payload);
+          state = mutate(state, input.action, input.payload, input.user);
+          if (encoder.encode(JSON.stringify(state)).length > 1500000) throw new ApiError(413, 'Dữ liệu CMS vượt dung lượng 1.5 MB.');
+          await txn.put('cms_state', state);
+        }
+        return json({ ok: true, state, updatedAt: state.updatedAt });
+      });
+    } catch (error) {
+      return json({ ok: false, error: error.status ? error.message : 'Không thể lưu dữ liệu. Vui lòng thử lại.' }, error.status || 503);
+    }
+  }
+}
+function store(env, operation) {
+  if (!env.CMS_STORE) throw new ApiError(503, 'Chưa cấu hình lưu trữ CMS_STORE. Dữ liệu chưa được lưu.');
+  const stub = env.CMS_STORE.get(env.CMS_STORE.idFromName('cms'));
+  return stub.fetch(new Request('https://cms.internal/', { method: 'POST', body: JSON.stringify(operation) }));
+}
+export default {
+  async fetch(request, env) {
+    try {
+      const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+      if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: 'GET, POST, OPTIONS' } });
+      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
+      if (!known.includes(path)) throw new ApiError(404, 'Endpoint API không tồn tại.');
+      const allowed = ['/api/admin/auth', '/api/admin/save'].includes(path) ? 'POST' : 'GET';
+      if (request.method !== allowed) {
+        const response = json({ ok: false, error: `Sử dụng phương thức ${allowed}.` }, 405);
+        response.headers.set('Allow', allowed);
+        return response;
+      }
+      if (path === '/api/admin/auth') {
+        if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');
+        if (env.CMS_STORE) {
+          const limit = await store(env, { operation: 'login_attempt', ip: request.headers.get('CF-Connecting-IP') || 'local' });
+          if (!limit.ok) throw new ApiError(429, 'Quá nhiều lần đăng nhập. Vui lòng đợi một phút.');
+        }
+        const { username, password } = await bodyJson(request);
+        const [userOk, passOk] = await Promise.all([equal(username, env.ADMIN_USER), equal(password, env.ADMIN_PASS)]);
+        if (!userOk || !passOk) throw new ApiError(401, 'Tên đăng nhập hoặc mật khẩu không chính xác.');
+        const now = Math.floor(Date.now() / 1000);
+        const token = await signJWT({ sub: username, role: 'admin', iat: now, exp: now + 28800 }, env.JWT_SECRET);
+        return json({ ok: true, token, username, expiresIn: 28800 });
+      }
+      let admin = null;
+      if (configured(env)) admin = await verifyJWT((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.JWT_SECRET);
+      if (path === '/api/admin/save') {
+        if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');
+        if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+        const { action, payload } = await bodyJson(request);
+        validateMutation(action, payload);
+        return await store(env, { operation: 'write', action, payload, user: admin.sub });
+      }
+      if (path === '/api/admin/session' && !admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+      let state;
+      if (env.CMS_STORE) {
+        const response = await store(env, { operation: 'read' });
+        if (!response.ok) return response;
+        state = (await response.json()).state;
+      } else state = await initialState(env, request);
+      if (path === '/api/status') return json({ ok: true, engine: 'cloudflare-edge', version: '2.1.0', updatedAt: state.updatedAt, persistent: !!env.CMS_STORE });
+      return json({ ok: true, state: admin ? state : publicState(state) });
+    } catch (error) {
+      return json({ ok: false, error: error.status ? error.message : 'Máy chủ tạm thời không khả dụng.' }, error.status || 503);
+    }
+  }
+};

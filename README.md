@@ -1,0 +1,68 @@
+# G-Hub Digital Twin
+
+Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate và Vinhomes Green Paradise.
+
+## Chạy cục bộ
+
+Yêu cầu Node.js 22 trở lên.
+
+```sh
+npm ci
+cp .dev.vars.example .dev.vars
+# Điền tài khoản và các secret của riêng bạn vào .dev.vars.
+npm run dev
+```
+
+Mở `http://127.0.0.1:3000`, quản trị tại `/admin`. Trên Windows có thể sao chép `.dev.vars.example` bằng File Explorer. Không có mật khẩu mặc định: `ADMIN_PASS` cần ít nhất 12 ký tự, `JWT_SECRET` ít nhất 32 ký tự. Tệp `.dev.vars` được Git bỏ qua. Dữ liệu cục bộ nằm trong `.wrangler/state`, tách biệt với dữ liệu production.
+
+## Triển khai bằng Cloudflare Workers Builds
+
+Ứng dụng sử dụng **Cloudflare Workers với Static Assets và SQLite Durable Object**, không chạy PHP hoặc Node HTTP server trên Cloudflare. Durable Object được tạo tự động bằng migration trong `wrangler.toml`; không cần tạo KV namespace thủ công.
+
+1. Trong Cloudflare, mở **Workers & Pages**, chọn Worker `ghub-digital-twin` và kết nối repository GitHub private `minhphamnhat1812-ux/ghub-digital-twin` trong phần Builds. Nếu tạo ứng dụng mới, chọn **Workers**, không chọn Pages.
+2. Chọn nhánh `main`, thư mục gốc repository.
+3. Build command: `npm ci && npm run check && npm test && npm run build`.
+4. Deploy command: `npx wrangler deploy`.
+5. Node.js: `22` hoặc mới hơn.
+6. Trong **Settings → Variables and Secrets** của Worker, tạo `ADMIN_USER`, `ADMIN_PASS`, `JWT_SECRET` dạng secret. Đây là cấu hình runtime, không đưa vào GitHub hoặc biến build công khai. Giữ nguyên các secret hiện có khi kết nối build.
+
+Mỗi lần push vào `main`, Cloudflare build và triển khai. GitHub Actions tự chạy kiểm tra cú pháp, test và build thử. Không cần lưu Cloudflare API token vào repository khi dùng Workers Builds.
+
+## Triển khai bằng CLI
+
+```sh
+npx wrangler login
+npm run deploy
+npx wrangler secret put ADMIN_USER
+npx wrangler secret put ADMIN_PASS
+npx wrangler secret put JWT_SECRET
+```
+
+Endpoint `/api/status` báo `persistent: true` khi lưu trữ đã sẵn sàng. Nếu chưa có secret, bản đồ vẫn xem được và đăng nhập trả `503`; không tự chuyển sang mật khẩu dự phòng.
+
+## Kiểm tra
+
+```sh
+npm run check
+npm test
+npm run deploy:check
+npx playwright install chromium
+# Khởi động npm run dev trong terminal khác:
+npm run test:browser
+```
+
+Kiểm thử trình duyệt bao gồm tải chậm dữ liệu theo dự án, chuyển dự án, phục hồi lớp bản đồ khi đổi nền, trang showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
+
+## Cấu trúc và dữ liệu
+
+- `index.html`, `app.js`: bản đồ tổng hợp; chỉ tải dữ liệu dự án được chọn.
+- Các trang `*.html` của từng dự án: showroom riêng.
+- `admin.html`: quản trị bảng hàng, CSV, điểm ghim, nội dung và lịch sử.
+- `_worker.js`: API xác thực, kiểm tra dữ liệu và lưu giao dịch qua `CmsStore`.
+- `scripts/build.mjs`: tạo `dist/` từ danh sách tài sản cho phép, nén JavaScript/CSS, kiểm tra giới hạn 25 MiB/tệp.
+- `cms_db.json`, `cms_state.js`: dữ liệu khởi tạo, không chứa thông tin đăng nhập. Sau lần chỉnh sửa đầu, dữ liệu trên Cloudflare được giữ trong Durable Object qua các lần deploy.
+- Những thư mục cũ như `hostinger_deploy`, mã PHP, tệp thử nghiệm, ảnh kiểm tra, bộ cài và ZIP không được đưa vào Git hoặc gói website.
+
+Các bản đồ nền, thư viện CDN, ảnh phối cảnh từ xa và tour 360° phụ thuộc dịch vụ bên ngoài. Bảng hàng ban đầu là dữ liệu của dự án nguồn; cần đối chiếu thông tin bán hàng thực tế trước khi sử dụng thương mại. Website hiện công khai dữ liệu bảng hàng và điểm ghim; lịch sử quản trị chỉ trả cho phiên đã xác thực.
+
+Các URL tile chi tiết cũ của Alluvia, Global Gate và Green Paradise trả 404 tại thời điểm kiểm tra. Bản này dùng ảnh mặt bằng cục bộ đi kèm để hiển thị nền, giữ nguyên lớp hình học 3D và tránh lỗi CORS/request lặp từ các nguồn tile đó.

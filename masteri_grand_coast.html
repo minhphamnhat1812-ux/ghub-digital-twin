@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masteri Grand Coast — Sa Bàn Ảo 3D/2D Siêu Thực & Bảng Hàng Trực Tuyến (G-Hub Digital Twin v2.0)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <link rel="manifest" href="manifest.json" />
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: rgba(11, 18, 30, 0.88);
+            --bg-panel: rgba(15, 23, 38, 0.94);
+            --bg-card: rgba(26, 37, 58, 0.78);
+            --gold: #e5b869;
+            --gold-bright: #fcd34d;
+            --cyan: #22d3ee;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --rose: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-glass: rgba(255, 255, 255, 0.12);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            width: 100%; height: 100%; overflow: hidden;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background: #08111e; color: var(--text-main);
+            user-select: none;
+        }
+        #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+        /* TOP HEADER BAR */
+        .top-bar {
+            position: absolute; top: 12px; left: 12px; right: 12px; height: 58px;
+            background: var(--bg-panel); backdrop-filter: blur(18px);
+            border: 1px solid var(--border-glass); border-radius: 14px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 16px; z-index: 30;
+            box-shadow: 0 12px 34px rgba(0,0,0,0.45);
+        }
+        .brand-box { display: flex; align-items: center; gap: 12px; }
+        .brand-badge {
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+            color: #fff; font-weight: 800; font-size: 11px; letter-spacing: 0.8px;
+            padding: 5px 10px; border-radius: 8px; text-transform: uppercase;
+        }
+        .brand-title { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.2px; }
+        .brand-sub { font-size: 11px; color: var(--gold); font-weight: 600; }
+
+        /* MODE SWITCHER & TOOLBAR */
+        .mode-tabs {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(8, 13, 23, 0.75); padding: 4px; border-radius: 10px;
+            border: 1px solid var(--border-glass);
+        }
+        .mode-btn {
+            background: transparent; border: none; color: var(--text-muted);
+            font-family: inherit; font-size: 12px; font-weight: 700;
+            padding: 7px 13px; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+        }
+        .mode-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: #fff; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+        }
+        .mode-btn.gold-active {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            color: #fff; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+        }
+
+        .top-actions { display: flex; align-items: center; gap: 8px; }
+        .action-pill {
+            background: rgba(255,255,255,0.07); border: 1px solid var(--border-glass);
+            color: var(--text-main); font-family: inherit; font-size: 11.5px; font-weight: 600;
+            padding: 7px 12px; border-radius: 9px; cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; gap: 6px; text-decoration: none;
+        }
+        .action-pill:hover { background: rgba(255,255,255,0.14); border-color: var(--gold); }
+        .action-pill.active { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald); color: #6ee7b7; }
+
+        /* TOWER SELECTOR BAR (SUB-HEADER) */
+        .tower-bar {
+            position: absolute; top: 78px; left: 12px; z-index: 25;
+            background: var(--bg-panel); backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass); border-radius: 12px;
+            padding: 6px 10px; display: flex; align-items: center; gap: 6px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+        }
+        .tower-bar-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-right: 4px; text-transform: uppercase; }
+        .t-pill {
+            background: rgba(255,255,255,0.06); border: 1px solid transparent;
+            color: #e2e8f0; font-family: inherit; font-size: 12px; font-weight: 700;
+            padding: 5px 11px; border-radius: 8px; cursor: pointer; transition: 0.18s;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .t-pill:hover { background: rgba(255,255,255,0.14); }
+        .t-pill.active {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #08111e; font-weight: 800; box-shadow: 0 3px 10px rgba(245, 158, 11, 0.4);
+        }
+        .t-pill .cnt {
+            font-size: 10px; padding: 1px 5px; border-radius: 6px;
+            background: rgba(16, 185, 129, 0.25); color: #6ee7b7;
+        }
+        .t-pill.active .cnt { background: rgba(0,0,0,0.25); color: #fff; }
+
+        /* LEFT FLOOR SLICER ELEVATOR (3D & 2D FLOOR STACK) */
+        .floor-slicer {
+            position: absolute; top: 134px; left: 12px; bottom: 72px; width: 230px;
+            background: var(--bg-panel); backdrop-filter: blur(18px);
+            border: 1px solid var(--border-glass); border-radius: 14px;
+            display: flex; flex-direction: column; z-index: 25;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.45); overflow: hidden;
+        }
+        .fs-header {
+            padding: 12px 14px; border-bottom: 1px solid var(--border-glass);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .fs-title { font-size: 12.5px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.4px; }
+        .fs-reset {
+            background: rgba(255,255,255,0.08); border: 1px solid var(--border-glass);
+            color: #cbd5e1; font-size: 10.5px; font-weight: 700; padding: 4px 8px;
+            border-radius: 6px; cursor: pointer;
+        }
+        .fs-reset:hover { background: var(--rose); color: #fff; border-color: var(--rose); }
+
+        .fs-group-legend {
+            display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px;
+            border-bottom: 1px solid var(--border-glass); background: rgba(0,0,0,0.2);
+        }
+        .g-chip {
+            font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+            cursor: pointer; display: flex; align-items: center; gap: 4px;
+            background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid transparent;
+        }
+        .g-chip:hover { border-color: var(--gold); color: #fff; }
+        .g-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+        .fs-list {
+            flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px;
+        }
+        .fs-list::-webkit-scrollbar { width: 5px; }
+        .fs-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+        .fl-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 7px 10px; border-radius: 8px; cursor: pointer;
+            background: rgba(255,255,255,0.04); border: 1px solid transparent;
+            transition: all 0.15s;
+        }
+        .fl-row:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+        .fl-row.active {
+            background: linear-gradient(90deg, rgba(14,165,233,0.32), rgba(16,185,129,0.22));
+            border-color: var(--cyan); box-shadow: 0 2px 10px rgba(34,211,238,0.25);
+        }
+        .fl-left { display: flex; align-items: center; gap: 8px; }
+        .fl-swatch { width: 10px; height: 18px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.3); }
+        .fl-num { font-size: 12.5px; font-weight: 800; color: #fff; }
+        .fl-plan { font-size: 10px; color: var(--text-muted); }
+        .fl-badge {
+            font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+        }
+        .fl-badge.has-avail { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+        .fl-badge.sold-out { background: rgba(148, 163, 184, 0.12); color: #64748b; }
+
+        /* RIGHT INVENTORY & UNIT INSPECTOR DRAWER */
+        .right-drawer {
+            position: absolute; top: 78px; right: 12px; bottom: 72px; width: 390px;
+            background: var(--bg-panel); backdrop-filter: blur(18px);
+            border: 1px solid var(--border-glass); border-radius: 14px;
+            display: flex; flex-direction: column; z-index: 25;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.5); overflow: hidden;
+            transition: transform 0.25s ease;
+        }
+        .right-drawer.collapsed { transform: translateX(410px); }
+
+        .drawer-tabs {
+            display: grid; grid-template-columns: 1fr 1fr 1fr;
+            background: rgba(0,0,0,0.3); padding: 5px; gap: 4px;
+            border-bottom: 1px solid var(--border-glass);
+        }
+        .d-tab {
+            background: transparent; border: none; color: var(--text-muted);
+            font-family: inherit; font-size: 11.5px; font-weight: 700;
+            padding: 8px 6px; border-radius: 8px; cursor: pointer; transition: 0.2s;
+        }
+        .d-tab.active { background: var(--bg-card); color: var(--gold); border: 1px solid rgba(229,184,105,0.35); }
+
+        .drawer-pane { flex: 1; overflow-y: auto; padding: 12px; display: none; flex-direction: column; gap: 10px; }
+        .drawer-pane.active { display: flex; }
+        .drawer-pane::-webkit-scrollbar { width: 5px; }
+        .drawer-pane::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+        /* KPI SUMMARY STRIP */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .kpi-box {
+            background: var(--bg-card); border: 1px solid var(--border-glass);
+            border-radius: 10px; padding: 8px 6px; text-align: center;
+        }
+        .kpi-val { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; color: #fff; }
+        .kpi-lbl { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+        /* FILTER CONTROLS */
+        .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .f-input, .f-select {
+            background: rgba(8, 14, 25, 0.85); border: 1px solid var(--border-glass);
+            color: #fff; font-family: inherit; font-size: 11.5px; padding: 7px 10px;
+            border-radius: 8px; outline: none; width: 100%;
+        }
+        .f-input:focus, .f-select:focus { border-color: var(--cyan); }
+
+        /* STOCK UNIT CARDS */
+        .unit-list { display: flex; flex-direction: column; gap: 6px; }
+        .u-card {
+            background: var(--bg-card); border: 1px solid var(--border-glass);
+            border-radius: 10px; padding: 10px 12px; cursor: pointer;
+            transition: all 0.16s; display: flex; flex-direction: column; gap: 6px;
+        }
+        .u-card:hover { border-color: var(--cyan); transform: translateY(-1px); }
+        .u-card.active {
+            border-color: var(--gold); background: rgba(229, 184, 105, 0.14);
+            box-shadow: 0 4px 16px rgba(229, 184, 105, 0.2);
+        }
+        .u-card-top { display: flex; justify-content: space-between; align-items: center; }
+        .u-code { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; color: #fff; }
+        .u-status {
+            font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; text-transform: uppercase;
+        }
+        .st-available { background: rgba(16,185,129,0.22); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+        .st-locked { background: rgba(245,158,11,0.22); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+        .st-sold { background: rgba(239,68,68,0.22); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+        .st-none { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+
+        .u-card-mid { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: #cbd5e1; }
+        .u-card-btm {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.07);
+        }
+        .u-price { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; color: var(--gold-bright); }
+        .u-actions { display: flex; gap: 5px; }
+        .mini-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid var(--border-glass);
+            color: #e2e8f0; font-size: 10.5px; font-weight: 600; padding: 3px 8px;
+            border-radius: 6px; cursor: pointer;
+        }
+        .mini-btn:hover { background: var(--cyan); color: #08111e; border-color: var(--cyan); }
+
+        /* SELECTED UNIT DETAIL INSPECTOR */
+        .inspector-hero {
+            background: linear-gradient(145deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95));
+            border: 1px solid rgba(229,184,105,0.4); border-radius: 12px; padding: 14px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .insp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+        .cta-btn {
+            padding: 9px 10px; border-radius: 9px; font-family: inherit; font-size: 11.5px;
+            font-weight: 700; cursor: pointer; border: none; display: flex;
+            align-items: center; justify-content: center; gap: 6px; transition: 0.2s;
+        }
+        .cta-balcony {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+            box-shadow: 0 4px 14px rgba(16,185,129,0.35); font-size: 12.5px;
+        }
+        .cta-balcony:hover { filter: brightness(1.1); }
+        .cta-layout { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; }
+        .cta-ptg { background: linear-gradient(135deg, #f59e0b, #d97706); color: #08111e; }
+
+        .price-methods {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+        }
+        .pm-card {
+            background: rgba(0,0,0,0.28); border: 1px solid var(--border-glass);
+            border-radius: 8px; padding: 8px 10px; cursor: pointer;
+        }
+        .pm-card.active { border-color: var(--gold); background: rgba(229,184,105,0.15); }
+        .pm-lbl { font-size: 10px; color: var(--text-muted); }
+        .pm-val { font-family: 'Space Grotesk', sans-serif; font-size: 13.5px; font-weight: 700; color: var(--gold-bright); margin-top: 2px; }
+
+        /* 3D RADIAL FLOATING UNIT AXIS CHIPS (.gh-t3-uchip) */
+        .gh-t3-uchip {
+            background: rgba(11, 18, 30, 0.92); color: #e2e8f0;
+            border: 1.5px solid rgba(255,255,255,0.28); border-radius: 99px;
+            padding: 3px 8px; font-family: 'Space Grotesk', sans-serif;
+            font-size: 11px; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; gap: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: transform 0.15s, background 0.15s;
+            white-space: nowrap;
+        }
+        .gh-t3-uchip:hover { transform: scale(1.15); border-color: var(--cyan); z-index: 50; }
+        .gh-t3-uchip.is-avail {
+            background: rgba(6, 78, 59, 0.95); border-color: #10b981; color: #ecfdf5;
+        }
+        .gh-t3-uchip.is-avail::before {
+            content: ''; width: 6px; height: 6px; border-radius: 50%; background: #34d399;
+            box-shadow: 0 0 6px #34d399;
+        }
+        .gh-t3-uchip.is-active {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #08111e; border-color: #fff; transform: scale(1.22); z-index: 60;
+            font-weight: 800;
+        }
+
+        /* TOWER 3D PIN MARKER */
+        .tower-pin-3d {
+            background: rgba(11, 18, 30, 0.9); backdrop-filter: blur(8px);
+            border: 1.5px solid var(--gold); border-radius: 10px;
+            padding: 5px 10px; color: #fff; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.55); transition: 0.2s;
+        }
+        .tower-pin-3d:hover { transform: translateY(-3px) scale(1.06); border-color: var(--cyan); }
+        .tower-pin-3d .tp-name { font-size: 12px; font-weight: 800; color: var(--gold-bright); }
+        .tower-pin-3d .tp-sub { font-size: 10px; color: #6ee7b7; font-weight: 700; }
+
+        /* FIRST-PERSON BALCONY HUD & D-PAD */
+        .balcony-hud {
+            position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%);
+            background: var(--bg-panel); backdrop-filter: blur(18px);
+            border: 1.5px solid var(--emerald); border-radius: 16px;
+            padding: 12px 20px; z-index: 40; display: none;
+            align-items: center; gap: 20px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+        }
+        .balcony-hud.active { display: flex; }
+        .bh-info { display: flex; flex-direction: column; gap: 3px; }
+        .bh-badge { font-size: 10px; font-weight: 800; color: var(--emerald); text-transform: uppercase; letter-spacing: 0.6px; }
+        .bh-title { font-size: 15px; font-weight: 800; color: #fff; }
+        .bh-sub { font-size: 11.5px; color: #cbd5e1; }
+        .dpad-group { display: flex; align-items: center; gap: 6px; }
+        .dpad-btn {
+            background: rgba(255,255,255,0.1); border: 1px solid var(--border-glass);
+            color: #fff; font-family: inherit; font-size: 12px; font-weight: 700;
+            padding: 8px 12px; border-radius: 9px; cursor: pointer; transition: 0.15s;
+        }
+        .dpad-btn:hover { background: var(--emerald); color: #08111e; border-color: var(--emerald); }
+        .dpad-exit {
+            background: rgba(239,68,68,0.2); border: 1px solid var(--rose);
+            color: #fca5a5; padding: 8px 14px; border-radius: 9px; font-weight: 700; cursor: pointer;
+        }
+        .dpad-exit:hover { background: var(--rose); color: #fff; }
+
+        /* 2D INTERACTIVE STAGE OVERLAY (WAVE TOWER ELEVATION & 2D FLOORPLAN SVG) */
+        .stage-2d-overlay {
+            position: absolute; top: 78px; left: 254px; right: 414px; bottom: 72px;
+            background: rgba(11, 18, 30, 0.96); backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass); border-radius: 16px;
+            z-index: 28; display: none; flex-direction: column; overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+        }
+        .stage-2d-overlay.active { display: flex; }
+        .s2d-header {
+            padding: 12px 18px; border-bottom: 1px solid var(--border-glass);
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.25);
+        }
+        .s2d-body {
+            flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+            overflow: hidden; padding: 16px;
+        }
+        .s2d-canvas-wrap {
+            position: relative; max-width: 100%; max-height: 100%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .s2d-img {
+            max-width: 100%; max-height: calc(100vh - 230px);
+            border-radius: 10px; display: block; object-fit: contain;
+        }
+        .s2d-svg {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+        }
+        .s2d-unit-path {
+            fill: rgba(148, 163, 184, 0.28); stroke: rgba(255, 255, 255, 0.65);
+            stroke-width: 2; cursor: pointer; transition: all 0.15s;
+        }
+        .s2d-unit-path.avail { fill: rgba(16, 185, 129, 0.42); stroke: #10b981; stroke-width: 2.5; }
+        .s2d-unit-path.locked { fill: rgba(245, 158, 11, 0.42); stroke: #f59e0b; }
+        .s2d-unit-path.sold { fill: rgba(239, 68, 68, 0.42); stroke: #ef4444; }
+        .s2d-unit-path:hover, .s2d-unit-path.active {
+            fill: rgba(250, 204, 21, 0.62) !important; stroke: #fff !important; stroke-width: 3.5 !important;
+        }
+
+        /* BOTTOM STATUS & SUN BAR */
+        .bottom-bar {
+            position: absolute; bottom: 12px; left: 12px; right: 12px; height: 48px;
+            background: var(--bg-panel); backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass); border-radius: 12px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 16px; z-index: 25; font-size: 11.5px;
+        }
+        .sun-box { display: flex; align-items: center; gap: 10px; }
+        .legend-box { display: flex; align-items: center; gap: 14px; }
+        .lg-item { display: flex; align-items: center; gap: 5px; color: #cbd5e1; }
+        .lg-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+        /* MODAL (LAYOUT BLUEPRINT / PTG / COMPARE) */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(4, 9, 18, 0.84);
+            backdrop-filter: blur(12px); z-index: 100; display: none;
+            align-items: center; justify-content: center; padding: 24px;
+        }
+        .modal-backdrop.active { display: flex; }
+        .modal-card {
+            background: #0f172a; border: 1px solid var(--border-glass);
+            border-radius: 16px; width: min(1120px, 95vw); max-height: 90vh;
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+        }
+        .modal-head {
+            padding: 14px 20px; border-bottom: 1px solid var(--border-glass);
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.3);
+        }
+        .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+    
+/* =========================================================================
+   MOBILE & TABLET RESPONSIVE OPTIMIZATIONS (G-HUB HIGH-RISE TWIN)
+   ========================================================================= */
+@media (max-width: 768px) {
+  body, html {
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Header */
+  .top-bar {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    height: auto;
+    min-height: 46px;
+    padding: 5px 8px;
+    border-radius: 12px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .brand-badge {
+    font-size: 9px;
+    padding: 3px 6px;
+  }
+  .brand-title, .brand-sub {
+    display: none !important;
+  }
+  .project-select {
+    font-size: 11.5px;
+    max-width: 130px;
+    padding: 4px 20px 4px 6px;
+  }
+  .mode-tabs {
+    padding: 2px 3px;
+    gap: 3px;
+  }
+  .mode-btn {
+    font-size: 10.5px;
+    padding: 4px 7px;
+    gap: 3px;
+  }
+  .top-actions {
+    gap: 4px;
+  }
+  .action-pill {
+    padding: 4px 8px;
+    font-size: 10px;
+    border-radius: 7px;
+  }
+
+  /* Tower Bar at Bottom */
+  .tower-bar {
+    top: auto !important;
+    bottom: 68px !important;
+    left: 8px !important;
+    right: 8px !important;
+    border-radius: 12px;
+    padding: 4px 6px;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    z-index: 25;
+    background: rgba(15, 23, 42, 0.90) !important;
+  }
+  .tower-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .tower-bar-label {
+    display: none !important;
+  }
+  .t-pill {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Left Floor Slicer - Drawer on Mobile */
+  .floor-slicer {
+    position: fixed !important;
+    top: 60px !important;
+    bottom: 74px !important;
+    left: 8px !important;
+    width: min(270px, 85vw) !important;
+    border-radius: 16px !important;
+    z-index: 48 !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75) !important;
+    transform: translateX(-115%);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .floor-slicer.mobile-open {
+    transform: translateX(0) !important;
+  }
+
+  /* Right Inventory / Unit Drawer - Native Bottom Sheet on Mobile */
+  .right-drawer {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: 75vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.75) !important;
+    z-index: 45 !important;
+    margin: 0 !important;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+  .right-drawer::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: 2px;
+    margin: 8px auto 6px auto;
+  }
+  .right-drawer.collapsed {
+    transform: translateY(calc(100% - 48px)) !important;
+  }
+
+  /* HUD Camera Controls */
+  .hud-controls {
+    right: 8px !important;
+    bottom: 122px !important;
+    gap: 6px !important;
+    z-index: 26;
+  }
+  .hud-btn {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+    font-size: 11px !important;
+  }
+
+  /* Sun Bar */
+  .sun-bar {
+    left: 8px !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    padding: 5px 9px !important;
+    font-size: 10.5px !important;
+    border-radius: 10px !important;
+    z-index: 25;
+    gap: 6px !important;
+  }
+  .sun-bar input[type=range] {
+    width: 75px !important;
+  }
+
+  /* Modals */
+  .modal-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .modal-body {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 88vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    margin: 0 !important;
+    padding: 14px !important;
+  }
+}
+
+    
+/* =========================================================================
+   MOBILE & TABLET RESPONSIVE OPTIMIZATIONS (G-HUB HIGH-RISE TWIN)
+   ========================================================================= */
+@media (max-width: 768px) {
+  body, html {
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Header */
+  .top-bar {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    left: 8px !important;
+    right: 8px !important;
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 5px 8px !important;
+    border-radius: 12px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  .brand-badge {
+    font-size: 9px !important;
+    padding: 3px 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .brand-title, .brand-sub {
+    display: none !important;
+  }
+  .project-select {
+    font-size: 11px !important;
+    max-width: 125px !important;
+    padding: 4px 18px 4px 6px !important;
+  }
+  .mode-tabs {
+    padding: 2px 3px !important;
+    gap: 3px !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: space-between !important;
+  }
+  .mode-btn {
+    font-size: 10px !important;
+    padding: 4px 6px !important;
+    gap: 3px !important;
+    flex: 1 !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .top-actions {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 4px !important;
+    padding-top: 3px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+  }
+  .top-actions::-webkit-scrollbar {
+    display: none;
+  }
+  .action-pill {
+    padding: 3px 6px !important;
+    font-size: 9.5px !important;
+    border-radius: 6px !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Tower Bar at Bottom */
+  .tower-bar {
+    top: auto !important;
+    bottom: 68px !important;
+    left: 8px !important;
+    right: 8px !important;
+    border-radius: 12px !important;
+    padding: 4px 6px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    z-index: 25 !important;
+    background: rgba(15, 23, 42, 0.92) !important;
+  }
+  .tower-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .tower-bar-label {
+    display: none !important;
+  }
+  .t-pill {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Left Floor Slicer - Drawer on Mobile */
+  .floor-slicer {
+    position: fixed !important;
+    top: 60px !important;
+    bottom: 74px !important;
+    left: 8px !important;
+    width: min(270px, 85vw) !important;
+    border-radius: 16px !important;
+    z-index: 48 !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75) !important;
+    transform: translateX(-115%);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .floor-slicer.mobile-open {
+    transform: translateX(0) !important;
+  }
+
+  /* Right Inventory / Unit Drawer - Native Bottom Sheet on Mobile */
+  .right-drawer {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: 75vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.85) !important;
+    z-index: 45 !important;
+    margin: 0 !important;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+  .right-drawer::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: 2px;
+    margin: 8px auto 6px auto;
+  }
+  .right-drawer.collapsed {
+    transform: translateY(calc(100% - 50px)) !important;
+  }
+  .drawer-close-mobile {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    margin-left: auto;
+  }
+
+  /* HUD Camera Controls */
+  .hud-controls {
+    right: 8px !important;
+    bottom: 122px !important;
+    gap: 6px !important;
+    z-index: 26 !important;
+  }
+  .hud-btn {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+    font-size: 11px !important;
+  }
+
+  /* Sun Bar */
+  .sun-bar {
+    left: 8px !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    padding: 5px 9px !important;
+    font-size: 10.5px !important;
+    border-radius: 10px !important;
+    z-index: 25 !important;
+    gap: 6px !important;
+  }
+  .sun-bar input[type=range] {
+    width: 75px !important;
+  }
+
+  /* Modals */
+  .modal-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .modal-body {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 88vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    margin: 0 !important;
+    padding: 14px !important;
+  }
+}
+
+.drawer-close-mobile {
+  display: none;
+}
+
+    </style>
+</head>
+<body>
+
+    <!-- MAP CANVAS -->
+    <div id="map"></div>
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="top-bar">
+        <div class="brand-box">
+            <span class="brand-badge">G-HUB 3D TWIN v2.0</span>
+            <div>
+                <div class="brand-title">MASTERI GRAND COAST — OCEAN PARK 2</div>
+                <div class="brand-sub">7 Tháp Căn Hộ Cao Cấp · Biển Hồ Tạo Sóng 18ha · 328 Căn Bảng Hàng Trực Tuyến</div>
+            </div>
+        </div>
+
+        <div class="mode-tabs">
+            <button class="mode-btn active" id="btnMode3D" onclick="setStageMode('3d')">🏙️ Sa Bàn 3D Siêu Thực</button>
+            <button class="mode-btn" id="btnMode2DTower" onclick="setStageMode('2d-tower')">🏢 Mặt Đứng 2D</button>
+            <button class="mode-btn" id="btnMode2DPlan" onclick="setStageMode('2d-plan')">📐 Mặt Bằng Tầng 2D</button>
+        </div>
+
+        <div class="top-actions">
+            <button class="action-pill active" id="btnToggleFacade" onclick="toggleFacadeShader()">✨ Vỏ Kính 3D: BẬT</button>
+            <button class="action-pill" id="btnMeasure" onclick="toggleMeasureTool()">📏 Đo Khoảng Cách</button>
+            <button class="action-pill" id="btnCompareTray" onclick="openCompareModal()">⚖️ So Sánh (<span id="cmpCount">0</span>)</button>
+            <select onchange="if(this.value) window.location.href=this.value" style="background: rgba(255,255,255,0.08); border: 1px solid var(--border-glass); color: #fff; font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer; outline: none;">
+  <option value="" disabled selected>Đổi Dự Án...</option>
+  <option value="masteri_grand_coast.html" selected>Masteri Grand Coast</option>
+  <option value="the_parkland.html">The Parkland · 9 Tháp</option>
+  <option value="the_cityon.html">The CityOn · A2</option>
+  <option value="vinhomes_green_paradise.html">Vinhomes Green Paradise · 7.599 Lô</option>
+  <option value="vinhomes_global_gate.html">Vinhomes Global Gate · 4.838 Lô</option>
+  <option value="alluvia_city.html">Alluvia City · 719 Lô</option>
+  <option value="index.html">Cổng Tổng Đa Dự Án</option>
+</select>
+<a class="action-pill" href="index.html">⬅️ Portal Đa Dự Án</a>
+        </div>
+    </header>
+
+    <!-- TOWER SELECTOR SUB-BAR -->
+    <nav class="tower-bar" id="towerBar">
+        <span class="tower-bar-label">Chọn Tòa:</span>
+        <button class="t-pill active" data-tower="ALL" onclick="selectTower('ALL')">Toàn Khu (7 Tòa)</button>
+        <div id="towerPillsContainer" style="display:flex; gap:6px;"></div>
+    </nav>
+
+    <!-- LEFT 3D FLOOR SLICER ELEVATOR -->
+    <aside class="floor-slicer" id="floorSlicer">
+        <div class="fs-header">
+            <span class="fs-title" id="fsTowerTitle">TÒA L1 · CẮT TẦNG 3D</span>
+            <button class="fs-reset" onclick="clearFloorSlice()">Hiện Đầy Đủ 27T</button>
+        </div>
+        <div class="fs-group-legend">
+            <div class="g-chip" onmouseenter="hoverFloorGroup(0)" onmouseleave="hoverFloorGroup(null)"><span class="g-dot" style="background:#efd2e2"></span>Penthouse</div>
+            <div class="g-chip" onmouseenter="hoverFloorGroup(1)" onmouseleave="hoverFloorGroup(null)"><span class="g-dot" style="background:#d5e8c8"></span>Duplex</div>
+            <div class="g-chip" onmouseenter="hoverFloorGroup(2)" onmouseleave="hoverFloorGroup(null)"><span class="g-dot" style="background:#c9dcf0"></span>Tầng cao</div>
+            <div class="g-chip" onmouseenter="hoverFloorGroup(3)" onmouseleave="hoverFloorGroup(null)"><span class="g-dot" style="background:#f3d3a4"></span>Tầng thấp</div>
+            <div class="g-chip" onmouseenter="hoverFloorGroup(4)" onmouseleave="hoverFloorGroup(null)"><span class="g-dot" style="background:#f6dfbf"></span>Khối đế</div>
+        </div>
+        <div class="fs-list" id="floorListContainer"></div>
+    </aside>
+
+    <!-- 2D INTERACTIVE STAGE OVERLAY (WAVE TOWER ELEVATION OR 2D FLOORPLAN SVG) -->
+    <section class="stage-2d-overlay" id="stage2DOverlay">
+        <div class="s2d-header">
+            <div>
+                <div style="font-size:15px; font-weight:800; color:#fff;" id="s2dTitle">MẶT BẰNG TẦNG 2D TƯƠNG TÁC</div>
+                <div style="font-size:11.5px; color:var(--gold);" id="s2dSub">Chạm vào từng căn hộ để xem bóc tách Layout & Phiếu Tính Giá</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <div id="duplexLevelSwitch" style="display:none; gap:4px;">
+                    <button class="mini-btn active" id="btnDuplexLower" onclick="setDuplexFloorLevel('lower')">Tầng Dưới (T24)</button>
+                    <button class="mini-btn" id="btnDuplexUpper" onclick="setDuplexFloorLevel('upper')">Tầng Trên (T25)</button>
+                </div>
+                <button class="action-pill" onclick="setStageMode('3d')">❌ Đóng Mặt Bằng 2D (Về 3D)</button>
+            </div>
+        </div>
+        <div class="s2d-body" id="s2dBody"></div>
+    </section>
+
+    <!-- FIRST-PERSON BALCONY EYE-LEVEL HUD -->
+    <div class="balcony-hud" id="balconyHud">
+        <div class="bh-info">
+            <span class="bh-badge">👁️ GÓC NHÌN THỰC TẾ TỪ BAN CÔNG CĂN HỘ</span>
+            <div class="bh-title" id="bhUnitTitle">Căn C5L1-15-08 · Tầng 15</div>
+            <div class="bh-sub" id="bhTelemetry">Độ cao mắt: +48.5m · Hướng ban công: Đông Nam (132°)</div>
+        </div>
+        <div class="dpad-group">
+            <button class="dpad-btn" onclick="stepBalconyFloor(1)" title="Đi thang máy lên 1 tầng cùng trục căn">⬆️ Lên Tầng</button>
+            <button class="dpad-btn" onclick="stepBalconyFloor(-1)" title="Đi thang máy xuống 1 tầng cùng trục căn">⬇️ Xuống Tầng</button>
+            <button class="dpad-btn" onclick="rotateBalconyLook(-22)" title="Quay đầu sang trái">⬅️ Nhìn Trái</button>
+            <button class="dpad-btn" onclick="rotateBalconyLook(22)" title="Quay đầu sang phải">➡️ Nhìn Phải</button>
+            <button class="dpad-exit" onclick="exitBalconyView()">🔄 Thoát Ban Công</button>
+        </div>
+    </div>
+
+    <!-- RIGHT INVENTORY & UNIT INSPECTOR DRAWER -->
+    <aside class="right-drawer" id="rightDrawer">
+        <div class="drawer-tabs">
+            <button class="d-tab active" id="tabBtnStock" onclick="switchDrawerTab('stock')">📦 Bảng Hàng (328)</button>
+            <button class="d-tab" id="tabBtnInspector" onclick="switchDrawerTab('inspector')">🔍 Chi Tiết Căn</button>
+            <button class="d-tab" id="tabBtnLandmarks" onclick="switchDrawerTab('landmarks')">🌊 Tiện Ích & View</button>
+        </div>
+
+        <!-- PANE 1: LIVE INVENTORY MATRIX -->
+        <div class="drawer-pane active" id="paneStock">
+            <div class="kpi-grid">
+                <div class="kpi-box">
+                    <div class="kpi-val" id="kpiTotalStock">328</div>
+                    <div class="kpi-lbl">Tổng bảng hàng</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="kpi-val" style="color:var(--emerald)" id="kpiAvail">328</div>
+                    <div class="kpi-lbl">Còn trống</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="kpi-val" style="color:var(--gold)" id="kpiShowing">328</div>
+                    <div class="kpi-lbl">Đang lọc</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="kpi-val" style="color:var(--cyan)" id="kpiMinPrice">2.57 Tỷ</div>
+                    <div class="kpi-lbl">Giá TTS từ</div>
+                </div>
+            </div>
+
+            <div class="filter-grid">
+                <input type="text" class="f-input" id="fSearch" placeholder="🔎 Tìm mã căn (VD: L1-15, 08, Z3...)" oninput="renderInventoryList()" />
+                <select class="f-select" id="fType" onchange="renderInventoryList()">
+                    <option value="ALL">Tất cả loại căn</option>
+                    <option value="studio">Studio</option>
+                    <option value="1br">1 Phòng ngủ</option>
+                    <option value="1br1">1PN+1</option>
+                    <option value="2br">2 Phòng ngủ</option>
+                    <option value="2br1">2PN+1</option>
+                    <option value="3br">3 Phòng ngủ</option>
+                    <option value="4br">4 Phòng ngủ</option>
+                    <option value="duplex">Duplex Thông Tầng</option>
+                    <option value="ph">Penthouse</option>
+                </select>
+                <select class="f-select" id="fScope" onchange="renderInventoryList()">
+                    <option value="STOCK">Chỉ căn trong Bảng hàng (328)</option>
+                    <option value="ALL3D">Toàn bộ 3,480 căn 3D (7 Tòa)</option>
+                </select>
+                <select class="f-select" id="fSort" onchange="renderInventoryList()">
+                    <option value="PRICE_ASC">Giá tăng dần</option>
+                    <option value="PRICE_DESC">Giá giảm dần</option>
+                    <option value="FLOOR_ASC">Tầng thấp → cao</option>
+                    <option value="AREA_DESC">Diện tích lớn → nhỏ</option>
+                </select>
+            </div>
+
+            <div class="unit-list" id="inventoryListContainer"></div>
+        </div>
+
+        <!-- PANE 2: SELECTED UNIT INSPECTOR & PTG -->
+        <div class="drawer-pane" id="paneInspector">
+            <div id="unitInspectorContent">
+                <div style="text-align:center; padding:36px 16px; color:var(--text-muted);">
+                    Hãy chạm vào bất kỳ tầng hoặc căn hộ nào trên tòa tháp 3D / Bảng hàng để xem bóc tách Layout 2D, Phiếu Tính Giá & Trải nghiệm Đứng ở Ban Công.
+                </div>
+            </div>
+        </div>
+
+        <!-- PANE 3: LANDMARKS & CAMERA PRESETS -->
+        <div class="drawer-pane" id="paneLandmarks">
+            <div style="font-size:12px; font-weight:700; color:var(--gold);">🎥 GÓC MÁY QUAY 3D ĐIỂM NHẤN</div>
+            <div class="unit-list" id="landmarkListContainer"></div>
+        </div>
+    </aside>
+
+    <!-- BOTTOM BAR -->
+    <footer class="bottom-bar">
+        <div class="sun-box">
+            <span>☀️ Giờ nắng 3D:</span>
+            <input type="range" id="sunSlider" min="6" max="18.5" step="0.25" value="15.5" oninput="updateSunTime(this.value)" style="width:120px; accent-color:var(--gold);" />
+            <span id="sunTimeLabel" style="font-weight:700; color:var(--gold);">15:30 Chiều</span>
+            <span id="measureReadout" style="margin-left:14px; color:var(--cyan); font-weight:700;"></span>
+        </div>
+        <div class="legend-box">
+            <div class="lg-item"><span class="lg-dot" style="background:#10b981"></span>Còn trống (Available)</div>
+            <div class="lg-item"><span class="lg-dot" style="background:#f59e0b"></span>Đang chọn / Nổi 4m</div>
+            <div class="lg-item"><span class="lg-dot" style="background:#38bdf8"></span>Nón tầm nhìn 95m</div>
+            <div class="lg-item"><span class="lg-dot" style="background:#22b8cf"></span>Biển hồ Wave Park 18ha</div>
+        </div>
+    </footer>
+
+    <!-- UNIVERSAL MODAL (UNIT LAYOUT BLUEPRINT / PTG / COMPARE) -->
+    <div class="modal-backdrop" id="mainModal" onclick="if(event.target===this)closeModal()">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div style="font-size:16px; font-weight:800; color:var(--gold);" id="modalTitle">CHI TIẾT CĂN HỘ</div>
+                <button class="action-pill" onclick="closeModal()">✖ Đóng</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- DATA & 3D ENGINE SCRIPTS -->
+    <script src="mgc_data.js"></script>
+<script src="project_data_adapter.js"></script>
+    <script src="mgc_3d_engine.js"></script>
+    <script src="cms_state.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        const DATA = window.MGC_DATA;
+        const Engine = window.MGC3DEngine;
+        if (!DATA || !Engine) {
+            alert('Không tìm thấy dữ liệu mgc_data.js hoặc mgc_3d_engine.js!');
+            return;
+        }
+
+        // =====================================================================
+        // STATE
+        // =====================================================================
+        let map = null;
+        let facadeLayer = null;
+        let waveParkLayer = null;
+        let plateLayer = null;
+
+        let stageMode = '3d'; // '3d' | '2d-tower' | '2d-plan'
+        let currentTower = 'L1';
+        let activeTowerFilter = 'ALL';
+        let slicedFloor = null; // integer 1..27 when slicing a floor
+        let selectedUnit = null; // GeoJSON Feature of selected unit
+        let selectedPriceCol = 'price_tts';
+        let facadeEnabled = true;
+        let duplexLevel = 'lower'; // 'lower' | 'upper'
+        let balconyState = null; // { unitFeature, bearing, pitch, altitude, lngLat }
+        let compareUnits = [];
+        let measureActive = false;
+        let measurePts = [];
+
+        const towerMarkers = [];
+        let unitChipMarkers = [];
+
+        // Flatten all 3,480 3D unit features across 7 towers for fast search
+        const allUnitFeatures = [];
+        for (const [tk, fc] of Object.entries(DATA.towerUnits || {})) {
+            for (const feat of (fc.features || [])) {
+                allUnitFeatures.push(feat);
+            }
+        }
+
+        // Format helpers
+        function fmtBillion(vnd) {
+            if (!vnd || vnd <= 0) return 'Liên hệ';
+            return (vnd / 1e9).toFixed(2).replace('.', ',') + ' Tỷ';
+        }
+        function fmtVND(vnd) {
+            if (!vnd || vnd <= 0) return 'Đang cập nhật';
+            return Math.round(vnd).toLocaleString('vi-VN') + ' đ';
+        }
+
+        // =====================================================================
+        // INITIALIZE MAPLIBRE + THREE.JS HYBRID SCENE
+        // =====================================================================
+        function initMap() {
+            const t3d = DATA.config.tower3d;
+            map = new maplibregl.Map({
+                container: 'map',
+                style: {
+                    version: 8,
+                    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+                    sources: {
+                        'esri-sat': {
+                            type: 'raster',
+                            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+                            tileSize: 256,
+                            maxzoom: 19
+                        },
+                        'mgc-ground': {
+                            type: 'image',
+                            url: DATA.groundDataUrl,
+                            coordinates: DATA.groundCoords
+                        },
+                        'mgc-context': {
+                            type: 'geojson',
+                            data: DATA.contextGeo || { type: 'FeatureCollection', features: [] }
+                        },
+                        'mgc-traffic': {
+                            type: 'geojson',
+                            data: DATA.trafficGeo || { type: 'FeatureCollection', features: [] }
+                        },
+                        'mgc-floors': {
+                            type: 'geojson',
+                            data: DATA.allFloorsGeo
+                        },
+                        'mgc-units': {
+                            type: 'geojson',
+                            data: { type: 'FeatureCollection', features: [] }
+                        },
+                        'mgc-unit-frames': {
+                            type: 'geojson',
+                            data: { type: 'FeatureCollection', features: [] }
+                        },
+                        'mgc-cone': {
+                            type: 'geojson',
+                            data: { type: 'FeatureCollection', features: [] }
+                        },
+                        'mgc-measure': {
+                            type: 'geojson',
+                            data: { type: 'FeatureCollection', features: [] }
+                        }
+                    },
+                    layers: [
+                        {
+                            id: 'bg-sky-ground',
+                            type: 'background',
+                            paint: { 'background-color': '#0b1524' }
+                        },
+                        {
+                            id: 'sat-layer',
+                            type: 'raster',
+                            source: 'esri-sat',
+                            paint: {
+                                'raster-opacity': 0.84,
+                                'raster-saturation': -0.08,
+                                'raster-contrast': 0.08
+                            }
+                        },
+                        // Context Water (Lakes & Rivers)
+                        {
+                            id: 'ctx-water',
+                            type: 'fill',
+                            source: 'mgc-context',
+                            filter: ['in', ['get', 'kind'], ['literal', ['water', 'river']]],
+                            paint: {
+                                'fill-color': '#18647e',
+                                'fill-opacity': 0.75
+                            }
+                        },
+                        // Masterplan High-Res Ground Overlay (ground.webp)
+                        {
+                            id: 'ground-overlay',
+                            type: 'raster',
+                            source: 'mgc-ground',
+                            paint: {
+                                'raster-opacity': 0.96,
+                                'raster-fade-duration': 0
+                            }
+                        },
+                        // Animated Traffic Roads
+                        {
+                            id: 'traffic-glow',
+                            type: 'line',
+                            source: 'mgc-traffic',
+                            paint: {
+                                'line-color': '#fbbf24',
+                                'line-width': 3.5,
+                                'line-opacity': 0.55,
+                                'line-dasharray': [2, 3]
+                            }
+                        },
+                        // Context Surrounding 3D Massing (Ocean Park 1/2/3)
+                        {
+                            id: 'ctx-buildings',
+                            type: 'fill-extrusion',
+                            source: 'mgc-context',
+                            filter: ['==', ['get', 'kind'], 'bldg'],
+                            paint: {
+                                'fill-extrusion-color': ['coalesce', ['get', 'c'], '#d8cfc2'],
+                                'fill-extrusion-height': ['coalesce', ['get', 'h'], 18],
+                                'fill-extrusion-base': ['coalesce', ['get', 'min_h'], 0],
+                                'fill-extrusion-opacity': 0.78
+                            }
+                        },
+                        // Tower Floors Pastel Extrusion (with 0.35m inter-floor slab shadow gaps)
+                        {
+                            id: 't3-floors',
+                            type: 'fill-extrusion',
+                            source: 'mgc-floors',
+                            paint: {
+                                'fill-extrusion-color': [
+                                    'case',
+                                    ['==', ['get', 'f'], -1], '#f59e0b',
+                                    ['get', 'gc']
+                                ],
+                                'fill-extrusion-base': ['get', 'base'],
+                                'fill-extrusion-height': ['get', 'top'],
+                                'fill-extrusion-opacity': 0.94
+                            }
+                        },
+                        // Ghost Upper Floors when slicing a floor
+                        {
+                            id: 't3-floors-ghost',
+                            type: 'fill-extrusion',
+                            source: 'mgc-floors',
+                            filter: ['==', ['get', 'f'], -999],
+                            paint: {
+                                'fill-extrusion-color': '#cbd5e1',
+                                'fill-extrusion-base': ['get', 'base'],
+                                'fill-extrusion-height': ['get', 'top'],
+                                'fill-extrusion-opacity': 0.08
+                            }
+                        }
+                    ]
+                },
+                center: t3d.overviewCenter || [105.9845, 20.9502],
+                zoom: t3d.overviewZoom || 16.5,
+                pitch: t3d.overviewPitch || 58,
+                bearing: t3d.overviewBearing || -25,
+                maxPitch: 85,
+                antialias: true
+            });
+
+            map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+
+            map.on('load', () => {
+                // 1. Add Three.js WavePark Layer (Water + 30m Royal Mountain + Waterfalls)
+                waveParkLayer = Engine.createWaveParkLayer(t3d.wavePark, DATA.textures);
+                if (waveParkLayer) {
+                    map.addLayer(waveParkLayer, 't3-floors');
+                }
+
+                // 2. Add Three.js Photorealistic 3D Tower Facade Layer
+                facadeLayer = Engine.createFacadeLayer(t3d.multi, t3d.facade, DATA.textures);
+                if (facadeLayer) {
+                    map.addLayer(facadeLayer);
+                }
+
+                // 3. Add Three.js Floating Floorplate Cutout Layer ('gh-t3-plate')
+                const l1Center = (t3d.multi && t3d.multi.L1 && t3d.multi.L1.center) || [105.9838, 20.9510];
+                plateLayer = Engine.createFloorPlateLayer(l1Center);
+                if (plateLayer) {
+                    map.addLayer(plateLayer);
+                }
+
+                // 4. Add 3D Unit Layers (Available glow, 0.24m white partition wall frames, 4m lifted unit, 95m view cone)
+                map.addLayer({
+                    id: 't3-unit-avail',
+                    type: 'fill-extrusion',
+                    source: 'mgc-units',
+                    filter: ['==', ['get', 'av'], 1],
+                    paint: {
+                        'fill-extrusion-color': '#10b981',
+                        'fill-extrusion-base': ['+', ['get', 'base'], 0.04],
+                        'fill-extrusion-height': ['+', ['get', 'base'], 0.45],
+                        'fill-extrusion-opacity': 0.52
+                    }
+                });
+
+                map.addLayer({
+                    id: 't3-unit-frame',
+                    type: 'fill-extrusion',
+                    source: 'mgc-unit-frames',
+                    paint: {
+                        'fill-extrusion-color': '#ffffff',
+                        'fill-extrusion-base': ['+', ['get', 'base'], 0.05],
+                        'fill-extrusion-height': ['+', ['get', 'base'], 0.28],
+                        'fill-extrusion-opacity': 0.92
+                    }
+                });
+
+                map.addLayer({
+                    id: 't3-unit-wall',
+                    type: 'fill-extrusion',
+                    source: 'mgc-unit-frames',
+                    filter: ['==', ['get', 'uIdx'], -1],
+                    paint: {
+                        'fill-extrusion-color': '#fbbf24',
+                        'fill-extrusion-base': ['get', 'base'],
+                        'fill-extrusion-height': ['+', ['get', 'top'], 4.2],
+                        'fill-extrusion-opacity': 0.96
+                    }
+                });
+
+                map.addLayer({
+                    id: 't3-unit-lift',
+                    type: 'fill-extrusion',
+                    source: 'mgc-units',
+                    filter: ['==', ['get', 'uIdx'], -1],
+                    paint: {
+                        'fill-extrusion-color': '#fde047',
+                        'fill-extrusion-base': ['get', 'base'],
+                        'fill-extrusion-height': ['+', ['get', 'top'], 3.8],
+                        'fill-extrusion-opacity': 0.74
+                    }
+                });
+
+                map.addLayer({
+                    id: 't3-cone',
+                    type: 'fill-extrusion',
+                    source: 'mgc-cone',
+                    paint: {
+                        'fill-extrusion-color': '#38bdf8',
+                        'fill-extrusion-base': ['get', 'base'],
+                        'fill-extrusion-height': ['get', 'top'],
+                        'fill-extrusion-opacity': 0.28
+                    }
+                });
+
+                map.addLayer({
+                    id: 'measure-line',
+                    type: 'line',
+                    source: 'mgc-measure',
+                    paint: {
+                        'line-color': '#22d3ee',
+                        'line-width': 3
+                    }
+                });
+
+                setupMapInteractions();
+                createTower3DPins();
+                updateSunTime(15.5);
+            });
+        }
+
+        // =====================================================================
+        // MAP CLICK & HOVER INTERACTIONS
+        // =====================================================================
+        function setupMapInteractions() {
+            map.on('click', (e) => {
+                if (measureActive) {
+                    handleMeasureClick([e.lngLat.lng, e.lngLat.lat]);
+                    return;
+                }
+
+                // 1. Check if clicked a 3D unit on the sliced floorplate
+                const unitHits = map.queryRenderedFeatures(e.point, {
+                    layers: ['t3-unit-lift', 't3-unit-avail', 't3-unit-frame']
+                });
+                if (unitHits && unitHits.length > 0 && slicedFloor != null) {
+                    const uIdx = unitHits[0].properties.uIdx;
+                    const floorUnits = getUnitsForTowerFloor(currentTower, slicedFloor);
+                    const found = floorUnits.find(u => u.properties.uIdx === uIdx);
+                    if (found) {
+                        selectUnit3D(found);
+                        return;
+                    }
+                }
+
+                // 2. Check if clicked a 3D floor slab
+                const floorHits = map.queryRenderedFeatures(e.point, { layers: ['t3-floors'] });
+                if (floorHits && floorHits.length > 0) {
+                    const fp = floorHits[0].properties;
+                    if (fp.tower && fp.f) {
+                        if (fp.tower !== currentTower) {
+                            selectTower(fp.tower, false);
+                        }
+                        sliceFloor3D(Number(fp.f));
+                    }
+                }
+            });
+
+            map.on('render', update3DOverlayPositions);
+
+            map.on('mousemove', (e) => {
+                const hits = map.queryRenderedFeatures(e.point, {
+                    layers: ['t3-unit-lift', 't3-unit-avail', 't3-unit-frame', 't3-floors']
+                });
+                map.getCanvas().style.cursor = (hits && hits.length > 0) ? 'pointer' : '';
+            });
+        }
+
+        function update3DOverlayPositions() {
+            if (!map) return;
+            // 1. Position 3D Tower Roof Pins at z = height + 6m
+            for (const tm of towerMarkers) {
+                if (slicedFloor != null && tm.key === currentTower) {
+                    tm.el.style.display = 'none';
+                    continue;
+                }
+                const pt = Engine.project3D(map, tm.lngLat, tm.z);
+                if (!pt) {
+                    tm.el.style.display = 'none';
+                } else {
+                    tm.el.style.display = 'flex';
+                    tm.el.style.transform = `translate(-50%, -100%) translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px)`;
+                }
+            }
+            // 2. Position 3D Radial Unit Axis Chips at z = slicedFloor.base + 0.8m
+            for (const uc of unitChipMarkers) {
+                const pt = Engine.project3D(map, uc.lngLat, uc.z);
+                if (!pt) {
+                    uc.el.style.display = 'none';
+                } else {
+                    uc.el.style.display = 'flex';
+                    uc.el.style.transform = `translate(-50%, -50%) translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px)`;
+                }
+            }
+        }
+
+        function createTower3DPins() {
+            for (const m of towerMarkers) {
+                if (m.el && m.el.parentNode) m.el.parentNode.removeChild(m.el);
+            }
+            towerMarkers.length = 0;
+            const container = map.getCanvasContainer();
+
+            for (const [key, st] of Object.entries(DATA.towerStats || {})) {
+                if (!st.center) continue;
+                const el = document.createElement('div');
+                el.className = 'tower-pin-3d';
+                el.style.position = 'absolute';
+                el.style.top = '0';
+                el.style.left = '0';
+                el.style.zIndex = '15';
+                el.innerHTML = `
+                    <div class="tp-name">TÒA ${key}</div>
+                    <div class="tp-sub">${st.availCount} căn trống</div>
+                `;
+                el.onclick = (ev) => {
+                    ev.stopPropagation();
+                    selectTower(key, true);
+                };
+                container.appendChild(el);
+                towerMarkers.push({
+                    key,
+                    el,
+                    lngLat: st.center,
+                    z: (st.height || 94.6) + 5.0
+                });
+            }
+            update3DOverlayPositions();
+        }
+
+        // =====================================================================
+        // TOWER SELECTION & 3D FLOOR SLICING ENGINE
+        // =====================================================================
+        window.selectTower = function (towerKey, fly = true) {
+            activeTowerFilter = towerKey;
+            document.querySelectorAll('.t-pill').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tower === towerKey);
+            });
+
+            if (towerKey === 'ALL') {
+                clearFloorSlice();
+                if (facadeLayer) facadeLayer.setSelectedTower(null);
+                if (fly && map) {
+                    const t3d = DATA.config.tower3d;
+                    map.flyTo({
+                        center: t3d.overviewCenter || [105.9845, 20.9502],
+                        zoom: t3d.overviewZoom || 16.5,
+                        pitch: t3d.overviewPitch || 58,
+                        bearing: t3d.overviewBearing || -25,
+                        duration: 1100
+                    });
+                }
+            } else {
+                currentTower = towerKey;
+                if (facadeLayer) facadeLayer.setSelectedTower(towerKey);
+                renderFloorElevator(towerKey);
+                const tInfo = DATA.config.tower3d.multi[towerKey];
+                if (fly && map && tInfo) {
+                    map.flyTo({
+                        center: tInfo.center,
+                        zoom: tInfo.homeZoom || 17.8,
+                        pitch: tInfo.homePitch || 62,
+                        bearing: tInfo.homeBearing || -35,
+                        duration: 1000
+                    });
+                }
+                if (slicedFloor != null) {
+                    sliceFloor3D(slicedFloor);
+                }
+            }
+            renderInventoryList();
+        };
+
+        function renderFloorElevator(towerKey) {
+            const st = DATA.towerStats[towerKey];
+            const tFloors = (DATA.towerFloors[towerKey] && DATA.towerFloors[towerKey].features) || [];
+            document.getElementById('fsTowerTitle').textContent = `TÒA ${towerKey} · CẮT TẦNG 3D`;
+
+            const container = document.getElementById('floorListContainer');
+            const sorted = [...tFloors].sort((a, b) => b.properties.f - a.properties.f);
+            container.innerHTML = sorted.map(feat => {
+                const p = feat.properties;
+                const f = p.f;
+                const isAct = (slicedFloor === f && currentTower === towerKey);
+                const avail = p.availCount || 0;
+                const badgeCls = avail > 0 ? 'has-avail' : 'sold-out';
+                const badgeTxt = avail > 0 ? `${avail} trống` : (f <= 2 ? 'Shophouse/Sảnh' : 'Hết/Chưa mở');
+                return `
+                    <div class="fl-row ${isAct ? 'active' : ''}" onclick="sliceFloor3D(${f})">
+                        <div class="fl-left">
+                            <span class="fl-swatch" style="background:${p.gc}"></span>
+                            <div>
+                                <div class="fl-num">Tầng ${String(f).padStart(2, '0')}</div>
+                                <div class="fl-plan">${p.base}m – ${p.top}m</div>
+                            </div>
+                        </div>
+                        <span class="fl-badge ${badgeCls}">${badgeTxt}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getUnitsForTowerFloor(towerKey, floorNum) {
+            const fc = DATA.towerUnits[towerKey];
+            if (!fc || !fc.features) return [];
+            return fc.features.filter(u => Number(u.properties.f) === Number(floorNum));
+        }
+
+        window.sliceFloor3D = function (floorNum) {
+            slicedFloor = Number(floorNum);
+            renderFloorElevator(currentTower);
+
+            const tInfo = DATA.config.tower3d.multi[currentTower];
+            const fObj = (tInfo.floors || []).find(fl => Number(fl.f) === slicedFloor);
+            if (!fObj || !map) return;
+
+            // 1. Slice 3D Facade above floorNum - 1 so the sliced floorplate is completely open!
+            if (facadeLayer) {
+                facadeLayer.setSelectedTower(currentTower);
+                facadeLayer.setMaxFloor(currentTower, slicedFloor - 1);
+            }
+
+            // 2. Slice MapLibre fill-extrusion floors for currentTower at slicedFloor so the 3D cutout plate & unit walls at fObj.base are completely visible!
+            map.setFilter('t3-floors', [
+                'all',
+                ['!', ['all', ['==', ['get', 'tower'], currentTower], ['>=', ['get', 'f'], slicedFloor]]]
+            ]);
+            map.setFilter('t3-floors-ghost', ['==', ['get', 'f'], -999]);
+
+            // 3. Set Three.js Floating Floorplate Cutout ('gh-t3-plate') at exact z = fObj.base
+            const plateCfg = tInfo.plates && tInfo.plates[fObj.plan];
+            if (plateLayer) {
+                plateLayer.setPlate(plateCfg, fObj.base);
+            }
+
+            // 4. Populate floor units & 0.24m white partition wall frames
+            const floorUnits = getUnitsForTowerFloor(currentTower, slicedFloor);
+            const unitFC = { type: 'FeatureCollection', features: floorUnits };
+            const frameFC = Engine.buildUnitWallFrames(floorUnits, 0.24);
+            map.getSource('mgc-units').setData(unitFC);
+            map.getSource('mgc-unit-frames').setData(frameFC);
+
+            // 5. Spawn Radial Floating Unit Axis Chips (.gh-t3-uchip) around the tower perimeter at exact floor elevation
+            spawnRadialUnitChips(floorUnits, tInfo.center, fObj.base + 0.8);
+
+            // 6. Auto-select same axis unit if one was already selected, or first available unit
+            let nextUnit = null;
+            if (selectedUnit) {
+                nextUnit = floorUnits.find(u => u.properties.axis === selectedUnit.properties.axis);
+            }
+            if (!nextUnit) {
+                nextUnit = floorUnits.find(u => u.properties.av === 1) || floorUnits[0];
+            }
+            if (nextUnit) {
+                selectUnit3D(nextUnit, false);
+            }
+
+            // 7. Smoothly center camera on (tInfo.center, z = fObj.base)
+            if (!balconyState) {
+                const targetPitch = 52;
+                const targetBrg = map.getBearing();
+                const forwardShiftM = fObj.base * Math.tan(targetPitch * Math.PI / 180);
+                const groundTarget = Engine.offsetLngLat(tInfo.center, targetBrg, forwardShiftM);
+                map.easeTo({
+                    center: groundTarget,
+                    zoom: Math.max(map.getZoom(), 18.6),
+                    pitch: targetPitch,
+                    duration: 650
+                });
+            }
+
+            if (stageMode === '2d-plan') {
+                render2DStage();
+            }
+        };
+
+        window.clearFloorSlice = function () {
+            slicedFloor = null;
+            selectedUnit = null;
+            clearRadialUnitChips();
+            renderFloorElevator(currentTower);
+            update3DOverlayPositions();
+
+            if (facadeLayer) {
+                facadeLayer.setMaxFloor(currentTower, null);
+            }
+            if (plateLayer) {
+                plateLayer.setPlate(null, 0);
+            }
+            if (map && map.getSource('mgc-units')) {
+                map.setFilter('t3-floors', null);
+                map.setFilter('t3-floors-ghost', ['==', ['get', 'f'], -999]);
+                map.setPaintProperty('t3-floors', 'fill-extrusion-color', ['get', 'gc']);
+                map.getSource('mgc-units').setData({ type: 'FeatureCollection', features: [] });
+                map.getSource('mgc-unit-frames').setData({ type: 'FeatureCollection', features: [] });
+                map.getSource('mgc-cone').setData({ type: 'FeatureCollection', features: [] });
+                map.setFilter('t3-unit-lift', ['==', ['get', 'uIdx'], -1]);
+                map.setFilter('t3-unit-wall', ['==', ['get', 'uIdx'], -1]);
+            }
+        };
+
+        function clearRadialUnitChips() {
+            for (const m of unitChipMarkers) {
+                if (m.el && m.el.parentNode) m.el.parentNode.removeChild(m.el);
+            }
+            unitChipMarkers = [];
+        }
+
+        function spawnRadialUnitChips(floorUnits, towerCenter, zElev = 0) {
+            clearRadialUnitChips();
+            if (!floorUnits || !floorUnits.length || !map) return;
+            const container = map.getCanvasContainer();
+
+            for (const u of floorUnits) {
+                const p = u.properties;
+                const lp = Array.isArray(p.lp) ? p.lp : JSON.parse(p.lp || 'null');
+                if (!lp) continue;
+                const brg = Engine.bearingDeg(towerCenter, lp);
+                const chipPos = Engine.offsetLngLat(lp, brg, 4.8);
+
+                const el = document.createElement('button');
+                el.className = 'gh-t3-uchip' + (p.av === 1 ? ' is-avail' : '') + (selectedUnit && selectedUnit.properties.uIdx === p.uIdx ? ' is-active' : '');
+                el.style.position = 'absolute';
+                el.style.top = '0';
+                el.style.left = '0';
+                el.style.zIndex = '20';
+                el.dataset.uidx = p.uIdx;
+                el.innerHTML = `<span>${p.axis}</span>`;
+                el.title = `${p.code} · ${p.unitTypeLabel} · ${p.areaNet}m²`;
+                el.onclick = (ev) => {
+                    ev.stopPropagation();
+                    selectUnit3D(u, true);
+                };
+
+                container.appendChild(el);
+                unitChipMarkers.push({
+                    el,
+                    lngLat: chipPos,
+                    z: zElev
+                });
+            }
+            update3DOverlayPositions();
+        }
+
+        window.hoverFloorGroup = function (groupIdx) {
+            if (facadeLayer) {
+                facadeLayer.setHoverGroup(currentTower, groupIdx);
+            }
+        };
+
+        window.toggleFacadeShader = function () {
+            facadeEnabled = !facadeEnabled;
+            if (facadeLayer) facadeLayer.setVisible(facadeEnabled);
+            const btn = document.getElementById('btnToggleFacade');
+            btn.classList.toggle('active', facadeEnabled);
+            btn.textContent = facadeEnabled ? '✨ Vỏ Kính 3D: BẬT' : '🧱 Vỏ Kính 3D: TẮT (Xem Pastel)';
+        };
+
+        // =====================================================================
+        // SELECT UNIT IN 3D (4M LIFT + 95M VIEW CONE + INSPECTOR)
+        // =====================================================================
+        window.selectUnit3D = function (unitFeature, switchTab = true) {
+            if (!unitFeature) return;
+            selectedUnit = unitFeature;
+            const p = unitFeature.properties;
+
+            if (p.tower !== currentTower || Number(p.f) !== slicedFloor) {
+                currentTower = p.tower;
+                sliceFloor3D(Number(p.f));
+            }
+
+            if (map && map.getLayer('t3-unit-lift')) {
+                map.setFilter('t3-unit-lift', ['==', ['get', 'uIdx'], p.uIdx]);
+                map.setFilter('t3-unit-wall', ['==', ['get', 'uIdx'], p.uIdx]);
+                const coneFC = Engine.buildUnitViewCone(unitFeature, 95, 32);
+                map.getSource('mgc-cone').setData(coneFC);
+            }
+
+            document.querySelectorAll('.gh-t3-uchip').forEach(el => {
+                el.classList.toggle('is-active', Number(el.dataset.uidx) === Number(p.uIdx));
+            });
+
+            renderUnitInspector(unitFeature);
+            if (switchTab) {
+                switchDrawerTab('inspector');
+            }
+            if (stageMode === '2d-plan') {
+                highlight2DUnit(p.axis);
+            }
+        };
+
+        window.selectUnitByCode = function (code) {
+            const found = allUnitFeatures.find(f => f.properties.code === code);
+            if (found) {
+                selectUnit3D(found, true);
+            }
+        };
+
+        // =====================================================================
+        // FIRST-PERSON 3D BALCONY EYE-LEVEL VIEW ("ĐỨNG Ở BAN CÔNG XEM VIEW")
+        // =====================================================================
+        window.enterBalconyView = function () {
+            if (!selectedUnit || !map) return;
+            const p = selectedUnit.properties;
+            const tInfo = DATA.config.tower3d.multi[p.tower];
+            const cam = Engine.computeBalconyCamera(selectedUnit, tInfo && tInfo.center);
+            if (!cam) return;
+
+            balconyState = {
+                unitFeature: selectedUnit,
+                lngLat: cam.lngLat,
+                altitude: cam.altitude,
+                bearing: cam.bearing,
+                pitch: cam.pitch
+            };
+
+            // Hide floating floorplate chips while inside first-person balcony mode
+            clearRadialUnitChips();
+            document.getElementById('balconyHud').classList.add('active');
+            applyBalconyCamera();
+        };
+
+        function applyBalconyCamera() {
+            if (!balconyState || !map) return;
+            const p = balconyState.unitFeature.properties;
+            document.getElementById('bhUnitTitle').textContent = `Căn ${p.code} · Tòa ${p.tower} · Tầng ${String(p.f).padStart(2, '0')} (${p.unitTypeLabel})`;
+            document.getElementById('bhTelemetry').textContent = `Độ cao mắt: +${balconyState.altitude.toFixed(1)}m · Góc nhìn: ${Math.round(balconyState.bearing)}° (${p.direction}) · View: ${p.views}`;
+
+            const pitchDown = balconyState.pitchDown || 12;
+            const d = Math.min(2000, balconyState.altitude / Math.tan(Math.max(pitchDown, 0.5) * Math.PI / 180));
+            const targetLngLat = Engine.offsetLngLat(balconyState.lngLat, balconyState.bearing, d);
+
+            if (typeof map.calculateCameraOptionsFromTo === 'function') {
+                const camOpts = map.calculateCameraOptionsFromTo(
+                    maplibregl.LngLat.convert(balconyState.lngLat),
+                    balconyState.altitude,
+                    maplibregl.LngLat.convert(targetLngLat),
+                    0
+                );
+                map.easeTo({
+                    ...camOpts,
+                    duration: 850
+                });
+            } else {
+                const lookTarget = Engine.offsetLngLat(balconyState.lngLat, balconyState.bearing, 140);
+                map.easeTo({
+                    center: lookTarget,
+                    zoom: 18.2,
+                    pitch: 78,
+                    bearing: balconyState.bearing,
+                    duration: 850
+                });
+            }
+        }
+
+        window.stepBalconyFloor = function (deltaFloor) {
+            if (!balconyState) return;
+            const curP = balconyState.unitFeature.properties;
+            const targetF = Math.max(3, Math.min(27, Number(curP.f) + deltaFloor));
+            if (targetF === Number(curP.f)) return;
+
+            sliceFloor3D(targetF);
+            const floorUnits = getUnitsForTowerFloor(curP.tower, targetF);
+            const sameAxisUnit = floorUnits.find(u => u.properties.axis === curP.axis) || floorUnits[0];
+            if (sameAxisUnit) {
+                selectUnit3D(sameAxisUnit, false);
+                const tInfo = DATA.config.tower3d.multi[curP.tower];
+                const cam = Engine.computeBalconyCamera(sameAxisUnit, tInfo && tInfo.center);
+                if (cam) {
+                    balconyState.unitFeature = sameAxisUnit;
+                    balconyState.lngLat = cam.lngLat;
+                    balconyState.altitude = cam.altitude;
+                    clearRadialUnitChips();
+                    applyBalconyCamera();
+                }
+            }
+        };
+
+        window.rotateBalconyLook = function (deltaDeg) {
+            if (!balconyState) return;
+            balconyState.bearing = (balconyState.bearing + deltaDeg + 360) % 360;
+            applyBalconyCamera();
+        };
+
+        window.exitBalconyView = function () {
+            balconyState = null;
+            document.getElementById('balconyHud').classList.remove('active');
+            if (slicedFloor != null) {
+                sliceFloor3D(slicedFloor);
+            }
+        };
+
+        // =====================================================================
+        // 2D INTERACTIVE STAGE (WAVE TOWER ELEVATION & 2D FLOORPLAN SVG)
+        // =====================================================================
+        window.setStageMode = function (mode) {
+            stageMode = mode;
+            document.getElementById('btnMode3D').classList.toggle('active', mode === '3d');
+            document.getElementById('btnMode2DTower').classList.toggle('active', mode === '2d-tower');
+            document.getElementById('btnMode2DPlan').classList.toggle('active', mode === '2d-plan');
+
+            const overlay = document.getElementById('stage2DOverlay');
+            if (mode === '3d') {
+                overlay.classList.remove('active');
+            } else {
+                overlay.classList.add('active');
+                render2DStage();
+            }
+        };
+
+        window.setDuplexFloorLevel = function (level) {
+            duplexLevel = level;
+            document.getElementById('btnDuplexLower').classList.toggle('active', level === 'lower');
+            document.getElementById('btnDuplexUpper').classList.toggle('active', level === 'upper');
+            render2DStage();
+        };
+
+        function render2DStage() {
+            const body = document.getElementById('s2dBody');
+            const titleEl = document.getElementById('s2dTitle');
+            const subEl = document.getElementById('s2dSub');
+            const duplexSw = document.getElementById('duplexLevelSwitch');
+
+            if (stageMode === '2d-tower') {
+                duplexSw.style.display = 'none';
+                const wt = DATA.config.waveTower || {};
+                const [vw, vh] = wt.viewBox || [1920, 1080];
+                titleEl.textContent = `MẶT ĐỨNG TÒA THÁP 2D — TÒA ${currentTower}`;
+                subEl.textContent = 'Chạm vào phân khu tầng trên phối cảnh để cắt mặt bằng tầng tương ứng';
+
+                const groupsSvg = (wt.floorGroups || []).map(g => {
+                    const targetF = g.floors && g.floors[0] ? g.floors[0] : 15;
+                    return `
+                        <path d="${g.path}" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="3"
+                              style="cursor:pointer" onclick="sliceFloor3D(${targetF}); setStageMode('2d-plan');">
+                            <title>${g.label} — Bấm để xem mặt bằng</title>
+                        </path>
+                    `;
+                }).join('');
+
+                body.innerHTML = `
+                    <div class="s2d-canvas-wrap">
+                        <img class="s2d-img" src="${wt.image}" alt="Wave Tower 2D" />
+                        <svg class="s2d-svg" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="xMidYMid meet">
+                            ${groupsSvg}
+                        </svg>
+                    </div>
+                `;
+                return;
+            }
+
+            // 2D FLOORPLAN MODE
+            const fNum = slicedFloor || 15;
+            const tInfo = DATA.config.tower3d.multi[currentTower];
+            const fObj = (tInfo.floors || []).find(fl => Number(fl.f) === Number(fNum)) || tInfo.floors[10];
+            const planKey = fObj.plan;
+            const planCfg = DATA.config.plans[planKey];
+            if (!planCfg) {
+                body.innerHTML = '<div style="color:#fff">Không tìm thấy bản vẽ mặt bằng tầng này.</div>';
+                return;
+            }
+
+            const hasUpper = !!(planCfg.upper && planCfg.upper.image);
+            duplexSw.style.display = hasUpper ? 'flex' : 'none';
+            const activePlanData = (hasUpper && duplexLevel === 'upper') ? planCfg.upper : planCfg;
+            const [vw, vh] = activePlanData.viewBox || planCfg.viewBox || [2560, 1810];
+
+            titleEl.textContent = `MẶT BẰNG 2D — TÒA ${currentTower} · TẦNG ${String(fNum).padStart(2, '0')} (${planCfg.label})`;
+            subEl.textContent = 'Màu xanh ngọc: Căn còn trống trong bảng hàng · Bấm vào từng căn để xem Layout & Giá';
+
+            const floorUnits = getUnitsForTowerFloor(currentTower, fNum);
+            const unitByAxis = {};
+            for (const fu of floorUnits) {
+                unitByAxis[fu.properties.axis] = fu;
+            }
+
+            const pathsHtml = (activePlanData.units || []).map(uShape => {
+                const ax = String(uShape.axis).padStart(2, '0');
+                const fu = unitByAxis[ax] || unitByAxis[uShape.axis];
+                const st = fu ? fu.properties.status : 'none';
+                const isAvail = fu && fu.properties.av === 1;
+                const isAct = selectedUnit && fu && selectedUnit.properties.uIdx === fu.properties.uIdx;
+                const cls = `s2d-unit-path ${isAvail ? 'avail' : (st === 'locked' ? 'locked' : (st === 'sold' ? 'sold' : ''))} ${isAct ? 'active' : ''}`;
+                return `
+                    <path class="${cls}" data-axis="${ax}" d="${uShape.shape}"
+                          onclick="onClick2DPlanUnit('${ax}')">
+                        <title>Trục ${ax} (${uShape.label || ''})</title>
+                    </path>
+                `;
+            }).join('');
+
+            body.innerHTML = `
+                <div class="s2d-canvas-wrap">
+                    <img class="s2d-img" src="${activePlanData.image}" alt="${planCfg.label}" />
+                    <svg class="s2d-svg" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="xMidYMid meet">
+                        ${pathsHtml}
+                    </svg>
+                </div>
+            `;
+        }
+
+        window.onClick2DPlanUnit = function (axis) {
+            const fNum = slicedFloor || 15;
+            const floorUnits = getUnitsForTowerFloor(currentTower, fNum);
+            const found = floorUnits.find(u => u.properties.axis === axis || u.properties.axis === String(axis).replace(/^0/, ''));
+            if (found) {
+                selectUnit3D(found, true);
+            }
+        };
+
+        function highlight2DUnit(axis) {
+            document.querySelectorAll('.s2d-unit-path').forEach(p => {
+                p.classList.toggle('active', p.dataset.axis === axis);
+            });
+        }
+
+        // =====================================================================
+        // RIGHT DRAWER: INVENTORY LIST & UNIT INSPECTOR
+        // =====================================================================
+        function initTowerPills() {
+            const container = document.getElementById('towerPillsContainer');
+            const keys = Object.keys(DATA.towerStats || {});
+            container.innerHTML = keys.map(k => {
+                const st = DATA.towerStats[k];
+                return `
+                    <button class="t-pill" data-tower="${k}" onclick="selectTower('${k}', true)">
+                        <span>${k}</span>
+                        <span class="cnt">${st.availCount}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.switchDrawerTab = function (tabName) {
+            document.getElementById('tabBtnStock').classList.toggle('active', tabName === 'stock');
+            document.getElementById('tabBtnInspector').classList.toggle('active', tabName === 'inspector');
+            document.getElementById('tabBtnLandmarks').classList.toggle('active', tabName === 'landmarks');
+
+            document.getElementById('paneStock').classList.toggle('active', tabName === 'stock');
+            document.getElementById('paneInspector').classList.toggle('active', tabName === 'inspector');
+            document.getElementById('paneLandmarks').classList.toggle('active', tabName === 'landmarks');
+        };
+
+        window.renderInventoryList = function () {
+            const q = (document.getElementById('fSearch').value || '').trim().toUpperCase();
+            const typeFilter = document.getElementById('fType').value;
+            const scopeFilter = document.getElementById('fScope').value;
+            const sortBy = document.getElementById('fSort').value;
+
+            let list = allUnitFeatures.filter(feat => {
+                const p = feat.properties;
+                if (activeTowerFilter !== 'ALL' && p.tower !== activeTowerFilter) return false;
+                if (scopeFilter === 'STOCK' && p.inStock !== 1) return false;
+                if (typeFilter !== 'ALL' && p.unitType !== typeFilter) return false;
+                if (q && !p.code.toUpperCase().includes(q) && !p.axis.toUpperCase().includes(q) && !p.direction.toUpperCase().includes(q)) return false;
+                return true;
+            });
+
+            list.sort((a, b) => {
+                const pa = a.properties, pb = b.properties;
+                if (sortBy === 'PRICE_ASC') return (pa.priceFullVAT || 9e15) - (pb.priceFullVAT || 9e15);
+                if (sortBy === 'PRICE_DESC') return (pb.priceFullVAT || 0) - (pa.priceFullVAT || 0);
+                if (sortBy === 'FLOOR_ASC') return pa.f - pb.f;
+                if (sortBy === 'AREA_DESC') return (pb.areaNet || 0) - (pa.areaNet || 0);
+                return 0;
+            });
+
+            document.getElementById('kpiShowing').textContent = list.length;
+
+            const container = document.getElementById('inventoryListContainer');
+            const displaySlice = list.slice(0, 120);
+            container.innerHTML = displaySlice.map(feat => {
+                const p = feat.properties;
+                const prices = JSON.parse(p.prices || '{}');
+                const mainPrice = prices.price_tts || p.priceFullVAT || 0;
+                const isAct = selectedUnit && selectedUnit.properties.code === p.code;
+                const stCls = p.status === 'available' ? 'st-available' : (p.status === 'locked' ? 'st-locked' : (p.status === 'sold' ? 'st-sold' : 'st-none'));
+                const stTxt = p.status === 'available' ? 'Còn trống' : (p.status === 'locked' ? 'Đang khóa' : (p.status === 'sold' ? 'Đã bán' : 'Chưa mở'));
+
+                return `
+                    <div class="u-card ${isAct ? 'active' : ''}" onclick="selectUnitByCode('${p.code}')">
+                        <div class="u-card-top">
+                            <span class="u-code">${p.code} <span style="font-size:11px; color:var(--cyan);">(${p.unitTypeLabel})</span></span>
+                            <span class="u-status ${stCls}">${stTxt}</span>
+                        </div>
+                        <div class="u-card-mid">
+                            <span>🏢 Tòa ${p.tower} · Tầng ${String(p.f).padStart(2, '0')}</span>
+                            <span>📐 ${p.areaNet}m² (TT)</span>
+                            <span>🧭 ${p.direction}</span>
+                        </div>
+                        <div class="u-card-btm">
+                            <span class="u-price">${fmtBillion(mainPrice)}</span>
+                            <div class="u-actions">
+                                <button class="mini-btn" onclick="event.stopPropagation(); selectUnitByCode('${p.code}'); enterBalconyView();">👁️ View Ban Công</button>
+                                <button class="mini-btn" onclick="event.stopPropagation(); toggleCompareUnit('${p.code}');">+ So sánh</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        function renderUnitInspector(unitFeature) {
+            const p = unitFeature.properties;
+            const prices = JSON.parse(p.prices || '{}');
+            const duplexPair = p.duplexPair ? JSON.parse(p.duplexPair) : null;
+            const catMeta = (DATA.config.catalog && DATA.config.catalog[p.catalog]) || {};
+            const upperCatMeta = (duplexPair && duplexPair.upper && DATA.config.catalog[duplexPair.upper]) || null;
+
+            const priceCols = [
+                { key: 'price_tts', label: 'Giá Thanh Toán Sớm (TTS)', val: prices.price_tts || p.priceFullVAT },
+                { key: 'price_ttc', label: 'Giá Tiêu Chuẩn (TTC)', val: prices.price_ttc || (p.priceFullVAT * 1.05) },
+                { key: 'price_vay70', label: 'Giá Vay 70% (HTLS 0%)', val: prices.price_vay70 || (p.priceFullVAT * 1.09) },
+                { key: 'price_vay50', label: 'Giá Vay 50% (HTLS 0%)', val: prices.price_vay50 || (p.priceFullVAT * 1.07) }
+            ];
+
+            const activePriceVal = prices[selectedPriceCol] || p.priceFullVAT || 0;
+            const unitPriceM2 = activePriceVal > 0 ? Math.round(activePriceVal / (p.areaNet || 68)) : 0;
+
+            const container = document.getElementById('unitInspectorContent');
+            container.innerHTML = `
+                <div class="inspector-hero">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-size:11px; color:var(--gold); font-weight:700;">TÒA ${p.tower} · TẦNG ${String(p.f).padStart(2, '0')} · TRỤC ${p.axis}</div>
+                            <div style="font-size:20px; font-weight:800; color:#fff; font-family:'Space Grotesk',sans-serif;">${p.code}</div>
+                        </div>
+                        <span class="u-status ${p.av === 1 ? 'st-available' : 'st-none'}">${p.av === 1 ? 'CÒN TRỐNG' : 'ĐÃ KHÓA / CHƯA MỞ'}</span>
+                    </div>
+
+                    <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+                        <div class="kpi-box">
+                            <div class="kpi-val" style="font-size:14px; color:var(--cyan);">${p.unitTypeLabel}</div>
+                            <div class="kpi-lbl">Loại căn</div>
+                        </div>
+                        <div class="kpi-box">
+                            <div class="kpi-val" style="font-size:14px;">${p.areaNet} m²</div>
+                            <div class="kpi-lbl">DT Thông thủy</div>
+                        </div>
+                        <div class="kpi-box">
+                            <div class="kpi-val" style="font-size:14px;">${p.areaGross} m²</div>
+                            <div class="kpi-lbl">DT Tim tường</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size:11.5px; color:#cbd5e1; line-height:1.5; background:rgba(0,0,0,0.25); padding:8px 10px; border-radius:8px;">
+                        <div>🧭 <b>Hướng ban công:</b> ${p.direction} (Góc phương vị ${Math.round(p.bearing)}°)</div>
+                        <div>🌊 <b>Tầm nhìn thực tế:</b> ${p.views}</div>
+                        <div>📏 <b>Cao độ sàn:</b> +${p.base}m (Trần cao ${p.h}m)</div>
+                    </div>
+
+                    <div class="insp-btns">
+                        <button class="cta-btn cta-balcony" onclick="enterBalconyView()">
+                            👁️ Đứng Ở Ban Công Xem View Thực Tế (3D Eye-Level)
+                        </button>
+                        <button class="cta-btn cta-layout" onclick="openLayoutModal()">
+                            📐 Bóc Tách Layout 2D
+                        </button>
+                        <button class="cta-btn cta-ptg" onclick="openPTGModal()">
+                            💰 Phiếu Tính Giá PTG
+                        </button>
+                    </div>
+
+                    <!-- LIVE CMS QUICK STATUS & EDIT BAR -->
+                    <div style="margin-top:6px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.16); display:flex; flex-direction:column; gap:7px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:10.5px; font-weight:800; color:var(--gold); text-transform:uppercase;">⚡ Cập nhật trạng thái tức thời (Live Sync):</span>
+                            <button class="mini-btn" style="background:rgba(229,184,105,0.2); border-color:var(--gold); color:var(--gold-bright);" onclick="window.GHUB_CMS && window.GHUB_CMS.openUnitEditorModal('mgc', '${p.code}')">✏️ Sửa Giá & Thông Số</button>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px;">
+                            <button class="mini-btn" style="${p.status==='available'?'background:#10b981;color:#08111e;font-weight:800;border-color:#10b981;':''}" onclick="window.GHUB_CMS && window.GHUB_CMS.quickSetUnitStatus('mgc', '${p.code}', 'available')">🟢 Trống</button>
+                            <button class="mini-btn" style="${p.status==='locked'?'background:#f59e0b;color:#08111e;font-weight:800;border-color:#f59e0b;':''}" onclick="window.GHUB_CMS && window.GHUB_CMS.quickSetUnitStatus('mgc', '${p.code}', 'locked')">🟡 Khóa/Cọc</button>
+                            <button class="mini-btn" style="${p.status==='sold'?'background:#ef4444;color:#fff;font-weight:800;border-color:#ef4444;':''}" onclick="window.GHUB_CMS && window.GHUB_CMS.quickSetUnitStatus('mgc', '${p.code}', 'sold')">🔴 Đã bán</button>
+                            <button class="mini-btn" style="${(!p.status||p.status==='none')?'background:#64748b;color:#fff;font-weight:800;border-color:#64748b;':''}" onclick="window.GHUB_CMS && window.GHUB_CMS.quickSetUnitStatus('mgc', '${p.code}', 'none')">⚪ Chưa mở</button>
+                        </div>
+                        ${p.cmsNote ? `<div style="font-size:11px; color:#fde047; background:rgba(250,204,21,0.12); border:1px solid rgba(250,204,21,0.3); padding:6px 8px; border-radius:6px;">📝 <b>Ghi chú Bảng hàng:</b> ${p.cmsNote}</div>` : ''}
+                    </div>
+                </div>
+
+                <div style="margin-top:12px;">
+                    <div style="font-size:11.5px; font-weight:800; color:var(--gold); margin-bottom:6px;">
+                        BẢNG GIÁ 4 PHƯƠNG ÁN THANH TOÁN (G-HUB LIVE STOCK)
+                    </div>
+                    <div class="price-methods">
+                        ${priceCols.map(c => `
+                            <div class="pm-card ${selectedPriceCol === c.key ? 'active' : ''}" onclick="setPriceMethod('${c.key}')">
+                                <div class="pm-lbl">${c.label}</div>
+                                <div class="pm-val">${fmtBillion(c.val)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${unitPriceM2 > 0 ? `<div style="font-size:11px; color:var(--text-muted); margin-top:6px; text-align:right;">Đơn giá thông thủy: <b style="color:#fff">${(unitPriceM2/1e6).toFixed(1)} Triệu/m²</b></div>` : ''}
+                </div>
+
+                ${p.layoutImg ? `
+                <div style="margin-top:12px; background:var(--bg-card); border:1px solid var(--border-glass); border-radius:10px; padding:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <span style="font-size:11.5px; font-weight:700; color:#fff;">BẢN VẼ BÓC TÁCH CĂN ${p.label}</span>
+                        <button class="mini-btn" onclick="openLayoutModal()">🔍 Phóng to</button>
+                    </div>
+                    <img src="${p.layoutImg}" alt="${p.label}" style="width:100%; border-radius:8px; cursor:pointer;" onclick="openLayoutModal()" />
+                    ${upperCatMeta ? `
+                        <div style="margin-top:8px; font-size:11px; color:var(--gold); font-weight:700;">✨ Căn Duplex Thông Tầng — Tầng Trên (${upperCatMeta.label}):</div>
+                        <img src="${upperCatMeta.image}" alt="${upperCatMeta.label}" style="width:100%; border-radius:8px; margin-top:4px; cursor:pointer;" onclick="openLayoutModal()" />
+                    ` : ''}
+                </div>
+                ` : ''}
+            `;
+        }
+
+        window.setPriceMethod = function (colKey) {
+            selectedPriceCol = colKey;
+            if (selectedUnit) renderUnitInspector(selectedUnit);
+        };
+
+        // =====================================================================
+        // MODALS: 2D LAYOUT BLUEPRINT, PTG CALCULATOR, COMPARE TRAY
+        // =====================================================================
+        window.openLayoutModal = function () {
+            if (!selectedUnit) return;
+            const p = selectedUnit.properties;
+            const duplexPair = p.duplexPair ? JSON.parse(p.duplexPair) : null;
+            const upperCat = (duplexPair && duplexPair.upper && DATA.config.catalog[duplexPair.upper]) || null;
+
+            document.getElementById('modalTitle').textContent = `BẢN VẼ LAYOUT CHI TIẾT — CĂN ${p.code} (${p.unitTypeLabel} · ${p.areaNet}m²)`;
+            document.getElementById('modalBody').innerHTML = `
+                <div style="display:grid; grid-template-columns:${upperCat ? '1fr 1fr' : '1fr'}; gap:16px; align-items:start;">
+                    <div style="background:#fff; padding:12px; border-radius:12px; text-align:center;">
+                        <div style="color:#0f172a; font-weight:800; margin-bottom:8px;">MẶT BẰNG CĂN HỘ ${p.label} ${upperCat ? '(TẦNG DƯỚI - T24)' : ''}</div>
+                        <img src="${p.layoutImg}" style="max-width:100%; max-height:68vh; object-fit:contain;" />
+                    </div>
+                    ${upperCat ? `
+                    <div style="background:#fff; padding:12px; border-radius:12px; text-align:center;">
+                        <div style="color:#0f172a; font-weight:800; margin-bottom:8px;">MẶT BẰNG TẦNG TRÊN (T25) — ${upperCat.label}</div>
+                        <img src="${upperCat.image}" style="max-width:100%; max-height:68vh; object-fit:contain;" />
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            document.getElementById('mainModal').classList.add('active');
+        };
+
+        window.openPTGModal = function () {
+            if (!selectedUnit) return;
+            const p = selectedUnit.properties;
+            const prices = JSON.parse(p.prices || '{}');
+            const tts = prices.price_tts || p.priceFullVAT || 5500000000;
+            const ttc = prices.price_ttc || tts * 1.05;
+            const vay70 = prices.price_vay70 || tts * 1.09;
+            const vay50 = prices.price_vay50 || tts * 1.07;
+
+            document.getElementById('modalTitle').textContent = `PHIẾU TÍNH GIÁ CHI TIẾT (PTG) — CĂN HỘ ${p.code}`;
+            document.getElementById('modalBody').innerHTML = `
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                    <div style="background:var(--bg-card); padding:16px; border-radius:12px; border:1px solid var(--border-glass);">
+                        <h3 style="color:var(--gold); font-size:15px; margin-bottom:12px;">1. Thông Số Căn Hộ & Bảng Giá Gốc</h3>
+                        <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                            <tr style="border-bottom:1px solid var(--border-glass);"><td style="padding:8px 0; color:var(--text-muted);">Mã căn hộ</td><td style="text-align:right; font-weight:700;">${p.code} (Tòa ${p.tower} - Tầng ${p.f})</td></tr>
+                            <tr style="border-bottom:1px solid var(--border-glass);"><td style="padding:8px 0; color:var(--text-muted);">Loại hình / Diện tích</td><td style="text-align:right; font-weight:700;">${p.unitTypeLabel} · ${p.areaNet} m² (TT) / ${p.areaGross} m² (TTg)</td></tr>
+                            <tr style="border-bottom:1px solid var(--border-glass);"><td style="padding:8px 0; color:var(--text-muted);">Hướng & Tầm nhìn</td><td style="text-align:right; font-weight:700;">${p.direction} · ${p.views}</td></tr>
+                            <tr style="border-bottom:1px solid var(--border-glass);"><td style="padding:8px 0; color:#34d399; font-weight:700;">PA 1: Thanh Toán Sớm (TTS)</td><td style="text-align:right; font-weight:800; color:#34d399; font-size:15px;">${fmtVND(tts)}</td></tr>
+                            <tr style="border-bottom:1px solid var(--border-glass);"><td style="padding:8px 0; color:var(--gold);">PA 2: Thanh Toán Tiêu Chuẩn (TTC)</td><td style="text-align:right; font-weight:700; color:var(--gold);">${fmtVND(ttc)}</td></tr>
+                            <tr style="border-bottom:1px solid var(--border-glass);"><td style="padding:8px 0; color:var(--cyan);">PA 3: Vay Ngân Hàng 70% (HTLS 0%)</td><td style="text-align:right; font-weight:700; color:var(--cyan);">${fmtVND(vay70)}</td></tr>
+                            <tr><td style="padding:8px 0; color:#cbd5e1;">PA 4: Vay Ngân Hàng 50% (HTLS 0%)</td><td style="text-align:right; font-weight:700;">${fmtVND(vay50)}</td></tr>
+                        </table>
+                    </div>
+                    <div style="background:var(--bg-card); padding:16px; border-radius:12px; border:1px solid var(--border-glass);">
+                        <h3 style="color:var(--cyan); font-size:15px; margin-bottom:12px;">2. Ước Tính Dòng Tiền Vay 70% (25 Năm)</h3>
+                        <div style="display:flex; flex-direction:column; gap:10px; font-size:13px;">
+                            <div style="display:flex; justify-content:space-between;"><span>Vốn tự có ban đầu (30%):</span><b style="color:var(--gold-bright)">${fmtVND(vay70 * 0.3)}</b></div>
+                            <div style="display:flex; justify-content:space-between;"><span>Ngân hàng giải ngân (70%):</span><b style="color:var(--cyan)">${fmtVND(vay70 * 0.7)}</b></div>
+                            <div style="display:flex; justify-content:space-between;"><span>Gốc trả hàng tháng (sau HTLS):</span><b>${fmtVND((vay70 * 0.7) / 300)} / tháng</b></div>
+                            <div style="display:flex; justify-content:space-between;"><span>Lãi tạm tính (7.5%/năm):</span><b>${fmtVND((vay70 * 0.7 * 0.075) / 12)} / tháng</b></div>
+                            <div style="margin-top:10px; padding:10px; background:rgba(16,185,129,0.15); border:1px solid var(--emerald); border-radius:8px; color:#a7f3d0;">
+                                ✅ Miễn trả gốc & lãi 0% trong suốt thời gian Hỗ trợ lãi suất theo chính sách Masterise Homes.
+                            </div>
+                            <button class="cta-btn cta-ptg" onclick="window.print()" style="margin-top:8px;">🖨️ In Phiếu Tính Giá (PDF)</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('mainModal').classList.add('active');
+        };
+
+        window.toggleCompareUnit = function (code) {
+            const idx = compareUnits.indexOf(code);
+            if (idx >= 0) {
+                compareUnits.splice(idx, 1);
+            } else {
+                if (compareUnits.length >= 4) compareUnits.shift();
+                compareUnits.push(code);
+            }
+            document.getElementById('cmpCount').textContent = compareUnits.length;
+        };
+
+        window.openCompareModal = function () {
+            if (compareUnits.length === 0 && selectedUnit) {
+                compareUnits.push(selectedUnit.properties.code);
+                document.getElementById('cmpCount').textContent = compareUnits.length;
+            }
+            const feats = compareUnits.map(c => allUnitFeatures.find(f => f.properties.code === c)).filter(Boolean);
+            document.getElementById('modalTitle').textContent = `SO SÁNH CHI TIẾT CĂN HỘ (${feats.length} CĂN)`;
+            if (feats.length === 0) {
+                document.getElementById('modalBody').innerHTML = '<div style="padding:24px; text-align:center;">Hãy bấm nút "+ So sánh" trên các thẻ căn hộ ở Bảng hàng để đưa vào khay so sánh.</div>';
+            } else {
+                document.getElementById('modalBody').innerHTML = `
+                    <div style="display:grid; grid-template-columns:repeat(${feats.length}, 1fr); gap:14px;">
+                        ${feats.map(f => {
+                            const p = f.properties;
+                            const pr = JSON.parse(p.prices || '{}');
+                            return `
+                                <div style="background:var(--bg-card); border:1px solid var(--border-glass); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px;">
+                                    <div style="font-size:17px; font-weight:800; color:var(--gold);">${p.code}</div>
+                                    <div style="font-size:12px;">🏢 Tòa ${p.tower} · Tầng ${p.f} · Trục ${p.axis}</div>
+                                    <div style="font-size:12px;">🛏️ Loại: <b>${p.unitTypeLabel}</b></div>
+                                    <div style="font-size:12px;">📐 Diện tích: <b>${p.areaNet}m²</b> (TT) / ${p.areaGross}m²</div>
+                                    <div style="font-size:12px;">🧭 Hướng: <b>${p.direction}</b></div>
+                                    <div style="font-size:12px;">🌊 View: ${p.views}</div>
+                                    <div style="font-size:14px; font-weight:800; color:#34d399; margin-top:4px;">TTS: ${fmtBillion(pr.price_tts || p.priceFullVAT)}</div>
+                                    <div style="font-size:12px; color:var(--gold);">TTC: ${fmtBillion(pr.price_ttc)}</div>
+                                    <div style="font-size:12px; color:var(--cyan);">Vay 70%: ${fmtBillion(pr.price_vay70)}</div>
+                                    ${p.layoutImg ? `<img src="${p.layoutImg}" style="width:100%; border-radius:8px; margin-top:6px; background:#fff; padding:4px;" />` : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+            document.getElementById('mainModal').classList.add('active');
+        };
+
+        window.closeModal = function () {
+            document.getElementById('mainModal').classList.remove('active');
+        };
+
+        // =====================================================================
+        // LANDMARKS, SUN TIME & MEASURE TOOL
+        // =====================================================================
+        function initLandmarksList() {
+            const container = document.getElementById('landmarkListContainer');
+            const presets = [
+                { name: '🌊 Công Viên Biển Hồ VinWonders Wave Park 18ha', sub: 'Núi Hoàng Gia 30m & 6 bể tạo sóng', center: [105.9873, 20.9502], zoom: 17.3, pitch: 64, bearing: 65 },
+                { name: '🏙️ Cụm 3 Tháp Mặt Biển Hồ (L1 - Z1 - L2)', sub: 'Tầm nhìn trực diện Hồ Tạo Sóng', center: [105.9844, 20.9511], zoom: 17.8, pitch: 62, bearing: 105 },
+                { name: '🏢 Cụm 4 Tháp Nội Khu & Quảng Trường (Z2 - L3 - L4 - Z3)', sub: 'Bể bơi resort nội khu & công viên', center: [105.9848, 20.9491], zoom: 17.7, pitch: 60, bearing: -40 },
+                { name: '俯 Toàn Cảnh Masteri Grand Coast (Overview)', sub: '7 tòa tháp 27 tầng & đại lộ', center: [105.9845, 20.9502], zoom: 16.5, pitch: 58, bearing: -25 }
+            ];
+            container.innerHTML = presets.map((pr, i) => `
+                <div class="u-card" onclick="flyToPreset(${pr.center[0]}, ${pr.center[1]}, ${pr.zoom}, ${pr.pitch}, ${pr.bearing})">
+                    <div class="u-code" style="font-size:12.5px;">${pr.name}</div>
+                    <div style="font-size:11px; color:var(--text-muted);">${pr.sub}</div>
+                </div>
+            `).join('');
+        }
+
+        window.flyToPreset = function (lng, lat, zoom, pitch, bearing) {
+            if (!map) return;
+            map.flyTo({ center: [lng, lat], zoom, pitch, bearing, duration: 1200 });
+        };
+
+        window.updateSunTime = function (val) {
+            const hr = parseFloat(val);
+            const hInt = Math.floor(hr);
+            const mInt = Math.round((hr - hInt) * 60);
+            document.getElementById('sunTimeLabel').textContent = `${String(hInt).padStart(2, '0')}:${String(mInt).padStart(2, '0')}`;
+            if (!map || !map.isStyleLoaded()) return;
+
+            const t = (hr - 6) / 12.5;
+            const polar = Math.abs(hr - 12.25) * 11 + 18;
+            const azimuthal = (t * 180 + 90) % 360;
+            const isGolden = (hr < 8 || hr > 16.5);
+            map.setLight({
+                anchor: 'map',
+                color: isGolden ? '#ffd8a8' : '#ffffff',
+                intensity: isGolden ? 0.62 : 0.48,
+                position: [1.5, azimuthal, polar]
+            });
+        };
+
+        window.toggleMeasureTool = function () {
+            measureActive = !measureActive;
+            measurePts = [];
+            document.getElementById('btnMeasure').classList.toggle('active', measureActive);
+            document.getElementById('measureReadout').textContent = measureActive ? 'Chạm 2 điểm trên bản đồ để đo khoảng cách...' : '';
+            if (map && map.getSource('mgc-measure')) {
+                map.getSource('mgc-measure').setData({ type: 'FeatureCollection', features: [] });
+            }
+        };
+
+        function handleMeasureClick(pt) {
+            measurePts.push(pt);
+            if (measurePts.length > 2) measurePts = [pt];
+            if (measurePts.length === 2) {
+                const d = Engine.distMeters(measurePts[0], measurePts[1]);
+                document.getElementById('measureReadout').textContent = `📏 Khoảng cách: ${d.toFixed(1)} mét`;
+                map.getSource('mgc-measure').setData({
+                    type: 'FeatureCollection',
+                    features: [{
+                        type: 'Feature',
+                        geometry: { type: 'LineString', coordinates: measurePts }
+                    }]
+                });
+            }
+        }
+
+        // =====================================================================
+        // LIVE CMS BRIDGE & REFRESH HOOK
+        // =====================================================================
+        function refreshAllFromCMS() {
+            // 1. Recompute floor & tower availability counts and global KPI stats
+            let totalInStock = 0;
+            let totalAvail = 0;
+            let minPrice = Infinity;
+
+            for (const [tk, fc] of Object.entries(DATA.towerUnits || {})) {
+                const floorAvailMap = {};
+                let towerAvail = 0;
+                for (const u of (fc.features || [])) {
+                    const p = u.properties;
+                    if (p.inStock === 1) totalInStock++;
+                    if (p.av === 1) {
+                        totalAvail++;
+                        towerAvail++;
+                        floorAvailMap[p.f] = (floorAvailMap[p.f] || 0) + 1;
+                        let pr = p.priceFullVAT || 0;
+                        try {
+                            const parsed = JSON.parse(p.prices || '{}');
+                            if (parsed.price_tts > 0) pr = parsed.price_tts;
+                        } catch (e) {}
+                        if (pr > 0 && pr < minPrice) minPrice = pr;
+                    }
+                }
+                if (DATA.towerStats && DATA.towerStats[tk]) {
+                    DATA.towerStats[tk].availCount = towerAvail;
+                }
+                if (DATA.towerFloors && DATA.towerFloors[tk] && DATA.towerFloors[tk].features) {
+                    for (const flFeat of DATA.towerFloors[tk].features) {
+                        flFeat.properties.availCount = floorAvailMap[flFeat.properties.f] || 0;
+                    }
+                }
+            }
+
+            if (DATA.allFloorsGeo && DATA.allFloorsGeo.features) {
+                for (const flFeat of DATA.allFloorsGeo.features) {
+                    const tk = flFeat.properties.tower;
+                    const fNum = flFeat.properties.f;
+                    const tf = DATA.towerFloors[tk] && DATA.towerFloors[tk].features.find(x => x.properties.f === fNum);
+                    if (tf) flFeat.properties.availCount = tf.properties.availCount;
+                }
+            }
+
+            // 2. Update KPI Strip
+            const elTotal = document.getElementById('kpiTotalStock');
+            const elAvail = document.getElementById('kpiAvail');
+            const elMinPr = document.getElementById('kpiMinPrice');
+            const tabBtnStock = document.getElementById('tabBtnStock');
+            if (elTotal) elTotal.textContent = totalInStock;
+            if (elAvail) elAvail.textContent = totalAvail;
+            if (elMinPr) elMinPr.textContent = minPrice < Infinity ? fmtBillion(minPrice) : 'Liên hệ';
+            if (tabBtnStock) tabBtnStock.textContent = `📦 Bảng Hàng (${totalInStock})`;
+
+            // 3. Re-render Tower Pills (preserve active state)
+            initTowerPills();
+            document.querySelectorAll('.t-pill').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tower === activeTowerFilter);
+            });
+
+            // 4. Refresh 3D Tower Roof Pins, Floor Elevator & Inventory List
+            if (map) createTower3DPins();
+            renderFloorElevator(currentTower);
+            renderInventoryList();
+
+            // 5. Refresh 3D Sliced Floor Units & Radial Chips if slicing a floor
+            if (slicedFloor != null && map && map.getSource('mgc-units')) {
+                const floorUnits = getUnitsForTowerFloor(currentTower, slicedFloor);
+                map.getSource('mgc-units').setData({ type: 'FeatureCollection', features: floorUnits });
+                const tInfo = DATA.config.tower3d.multi[currentTower];
+                const fObj = (tInfo && tInfo.floors || []).find(fl => Number(fl.f) === slicedFloor);
+                if (tInfo && fObj && !balconyState) {
+                    spawnRadialUnitChips(floorUnits, tInfo.center, fObj.base + 0.8);
+                }
+            }
+
+            // 6. Refresh 2D Floorplan SVG if open
+            if (stageMode !== '3d') {
+                render2DStage();
+            }
+
+            // 7. Refresh Unit Inspector if a unit is currently selected
+            if (selectedUnit) {
+                renderUnitInspector(selectedUnit);
+            }
+        }
+
+        window.MGC_APP = {
+            getMap: () => map,
+            getData: () => DATA,
+            getEngine: () => Engine,
+            getCurrentTower: () => currentTower,
+            getSlicedFloor: () => slicedFloor,
+            getSelectedUnit: () => selectedUnit,
+            allUnitFeatures: allUnitFeatures,
+            refreshAll: refreshAllFromCMS,
+            initLandmarksList: initLandmarksList
+        };
+
+        // =====================================================================
+        // BOOTSTRAP
+        // =====================================================================
+        initTowerPills();
+        renderFloorElevator('L1');
+        renderInventoryList();
+        initLandmarksList();
+        initMap();
+    })();
+    
+        // Mobile Drawer Auto-Collapse & Expansion
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.innerWidth <= 768) {
+                const rd = document.getElementById('rightDrawer');
+                if (rd) rd.classList.add('collapsed');
+            }
+        });
+        function toggleMobileDrawer(e) {
+            if (e) e.stopPropagation();
+            const rd = document.getElementById('rightDrawer');
+            if (rd) rd.classList.toggle('collapsed');
+        }
+    
+    </script>
+    <script src="cms_sync_engine.js"></script>
+</body>
+</html>

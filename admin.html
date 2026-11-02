@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>G-Hub Digital Twin — Trung Tâm Quản Trị Hệ Thống (CMS Admin)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151f32;
+      --border: rgba(255, 255, 255, 0.08);
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --emerald: #10b981;
+      --gold: #f59e0b;
+      --rose: #ef4444;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .badge {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary-hover);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); color: #f87171; }
+    .btn-danger:hover { background: var(--rose); color: #fff; }
+
+    /* Login Screen */
+    #loginScreen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+    .login-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .login-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .form-input {
+      width: 100%;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .form-input:focus { border-color: var(--primary); }
+
+    /* Dashboard */
+    #dashboardScreen {
+      display: none;
+      flex: 1;
+      padding: 24px;
+      max-width: 1300px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .tab-nav {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: rgba(59, 130, 246, 0.15);
+      color: var(--primary);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(0,0,0,0.2);
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      display: inline-block;
+    }
+    .status-available { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .status-deposit { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .status-sold { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="badge">SECURE CMS</span>
+      <span class="title">G-Hub Digital Twin Studio</span>
+    </div>
+    <div id="authHeaderActions" style="display: none; align-items: center; gap: 12px;">
+      <span id="adminGreeting" style="font-size: 12px; color: var(--text-muted);"></span>
+      <a href="/" target="_blank" class="btn">🌐 Mở Sa Bàn 3D</a>
+      <button id="btnExportJson" class="btn" onclick="exportCmsDbJson()">📥 Tải cms_db.json</button>
+      <button class="btn btn-danger" onclick="logout()">Đăng Xuất</button>
+    </div>
+  </header>
+
+  <!-- 1. LOGIN SCREEN -->
+  <main id="loginScreen">
+    <div class="login-card">
+      <h2 class="login-title">Đăng Nhập Quản Trị</h2>
+      <p class="login-sub">Đăng nhập để quản lý bảng hàng và nội dung dự án.</p>
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Tên đăng nhập</label>
+          <input type="text" id="loginUser" class="form-input" required placeholder="admin" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="loginPass" class="form-input" required placeholder="••••••••••••" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 11px;">
+          Đăng Nhập An Toàn
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- 2. DASHBOARD SCREEN -->
+  <main id="dashboardScreen">
+    <div id="fallbackNotice" style="display: none; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 10px; padding: 14px 20px; margin-bottom: 20px; color: #fde68a; font-size: 13px; line-height: 1.5; justify-content: space-between; align-items: center; gap: 15px;">
+      <div>
+        <strong>ℹ️ Chế độ Quản trị Trực tiếp (Local Fallback Mode):</strong> Bạn đang chỉnh sửa và lưu trữ dữ liệu trực tiếp trong trình duyệt. Mọi cập nhật trạng thái căn, giá bán, điểm ghim đều có hiệu lực ngay lập tức.
+        <div style="margin-top: 4px; color: #cbd5e1; font-size: 12px;">Để kích hoạt đồng bộ đám mây Cloudflare Edge API toàn cầu qua JWT, chỉ cần dán nội dung file <code>_worker.js</code> vào tab <strong>Code</strong> của Worker <code>ghub-digital-twin</code>.</div>
+      </div>
+      <button class="btn" style="white-space: nowrap; font-size: 11.5px; background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.5); color: #fef08a;" onclick="showSetupGuideModal()">📖 Xem Hướng Dẫn</button>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('units')">📦 Quản Lý Căn & Bảng Hàng</button>
+      <button class="tab-btn" onclick="switchTab('pins')">📍 Điểm Ghim 3D</button>
+      <button class="tab-btn" onclick="switchTab('projects')">🏢 Thông Tin Dự Án</button>
+      <button class="tab-btn" onclick="switchTab('excel')">📊 Nhập / Xuất Excel (CSV)</button>
+      <button class="tab-btn" onclick="switchTab('audit')">📜 Nhật Ký Hoạt Động</button>
+    </nav>
+
+    <!-- Tab 1: Units -->
+    <section id="panelUnits" class="panel active">
+      <div class="card">
+        <div class="card-title">
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <span>Dự án:</span>
+            <select id="selProject" class="form-input" style="width: 250px; padding: 6px 12px;" onchange="loadProjectUnits()">
+              <option value="cityon">The CityOn · Tháp A2 (601 căn)</option>
+              <option value="parkland">The Parkland · 9 Tháp (1.915 căn)</option>
+              <option value="mgc">Masteri Grand Coast · 7 Tháp (328 căn)</option>
+              <option value="alluvia">Alluvia City · 719 Lô Biệt Thự</option>
+              <option value="vgg">Vinhomes Global Gate · 4.838 Lô</option>
+              <option value="vgp">Vinhomes Green Paradise · 7.599 Lô</option>
+            </select>
+          </div>
+          <input type="text" id="unitSearch" class="form-input" placeholder="🔎 Tìm mã căn / lô..." style="width: 220px; padding: 6px 12px;" oninput="filterUnitsTable()">
+        </div>
+        <div style="overflow-x: auto; max-height: 550px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã Căn / Lô</th>
+                <th>Tòa / Phân Khu</th>
+                <th>Loại Hình</th>
+                <th>Diện Tích</th>
+                <th>Trạng Thái</th>
+                <th>Giá (Triệu / Tỷ VNĐ)</th>
+                <th>Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody id="unitsTableBody">
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Đang tải dữ liệu...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Pins -->
+    <section id="panelPins" class="panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Danh Sách Điểm Ghim & Góc Máy 3D</span>
+          <button class="btn btn-primary" onclick="openNewPinModal()">+ Thêm Điểm Ghim Mới</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Tiêu Đề</th>
+              <th>Dự Án</th>
+              <th>Danh Mục</th>
+              <th>Tọa Độ [Lng, Lat]</th>
+              <th>Màu Sắc</th>
+              <th>Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="pinsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Projects -->
+    <section id="panelProjects" class="panel">
+      <div class="card">
+        <div class="card-title">Cập Nhật Tiêu Đề & Mô Tả Dự Án</div>
+        <div id="projectsConfigContainer" style="display: flex; flex-direction: column; gap: 16px;"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Excel / CSV -->
+    <section id="panelExcel" class="panel">
+      <div class="card">
+        <div class="card-title">Nhập / Xuất Bảng Hàng Hàng Loạt</div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+          Tải file CSV mẫu, cập nhật trạng thái (available / deposit / sold) và giá bán, sau đó tải lên để cập nhật toàn bộ bảng hàng trong tích tắc.
+        </p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="btn btn-primary" onclick="exportCurrentProjectCSV()">📥 Xuất File CSV Dự Án Hiện Tại</button>
+          <label class="btn" style="cursor: pointer;">
+            📤 Nhập File CSV Cập Nhật
+            <input type="file" accept=".csv" style="display: none;" onchange="importCSVFile(event)">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Audit Log -->
+    <section id="panelAudit" class="panel">
+      <div class="card">
+        <div class="card-title">Lịch Sử Hoạt Động & Chỉnh Sửa</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Thời Gian</th>
+              <th>Người Dùng</th>
+              <th>Hành Động</th>
+              <th>Đối Tượng</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let token = sessionStorage.getItem('ghub_cms_jwt') || '';
+    let currentState = null;
+    localStorage.removeItem('ghub_cms_jwt');
+    localStorage.removeItem('ghub_cms_mode');
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    window.addEventListener('unhandledrejection', event => {
+      event.preventDefault();
+      showToast(event.reason?.message || 'Không thể lưu thay đổi. Vui lòng thử lại.');
+    });
+    window.addEventListener('DOMContentLoaded', () => { if (token) showDashboard(); });
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...options.headers } });
+      let data;
+      try { data = await res.json(); } catch { throw new Error('Máy chủ trả về dữ liệu không hợp lệ.'); }
+      if (!res.ok || !data.ok) {
+        if (res.status === 401) logout();
+        throw new Error(data.error || 'Yêu cầu chưa được máy chủ lưu.');
+      }
+      return data;
+    }
+    async function handleLogin(e) {
+      e?.preventDefault();
+      try {
+        const data = await api('/api/admin/auth', { method: 'POST', body: JSON.stringify({ username: document.getElementById('loginUser').value.trim(), password: document.getElementById('loginPass').value }) });
+        token = data.token;
+        sessionStorage.setItem('ghub_cms_jwt', token);
+        document.getElementById('loginPass').value = '';
+        await showDashboard();
+      } catch (error) { showToast(error.message); }
+    }
+    function logout() {
+      token = '';
+      sessionStorage.removeItem('ghub_cms_jwt');
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('dashboardScreen').style.display = 'none';
+      document.getElementById('authHeaderActions').style.display = 'none';
+    }
+    async function showDashboard() {
+      try {
+        const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+        if (!claims.exp || claims.exp <= Date.now() / 1000) { logout(); return; }
+        const data = await api('/api/admin/session');
+        currentState = data.state;
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('dashboardScreen').style.display = 'block';
+        document.getElementById('authHeaderActions').style.display = 'flex';
+        const greeting = document.getElementById('adminGreeting');
+        if (greeting) greeting.textContent = '● Đã đăng nhập: ' + claims.sub;
+        const notice = document.getElementById('fallbackNotice');
+        if (notice) notice.style.display = 'none';
+        loadProjectUnits(); renderPins(); renderProjects(); renderAudit();
+      } catch (error) { logout(); showToast(error.message); }
+    }
+    async function refreshState() { currentState = (await api('/api/cms/state')).state; }
+    async function commitState(action, payload) {
+      const data = await api('/api/admin/save', { method: 'POST', body: JSON.stringify({ action, payload }) });
+      currentState = data.state;
+      renderAudit();
+      return data;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.innerText.toLowerCase().includes(name));
+      if (btn) btn.classList.add('active');
+      const p = document.getElementById('panel' + name.charAt(0).toUpperCase() + name.slice(1));
+      if (p) p.classList.add('active');
+    }
+
+    function loadProjectUnits() {
+      const proj = document.getElementById('selProject').value;
+      const tbody = document.getElementById('unitsTableBody');
+      tbody.innerHTML = '';
+      
+      const projUnits = (currentState && currentState.units && currentState.units[proj]) || {};
+      const sampleCodes = Object.keys(projUnits).slice(0, 80);
+      
+      if (sampleCodes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">
+          Chưa có căn nào được ghi nhận tùy chỉnh trong database dự án này.<br>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="addQuickSampleUnit('${proj}')">➕ Thêm căn mẫu nhanh</button>
+        </td></tr>`;
+        return;
+      }
+
+      sampleCodes.forEach(code => {
+        const u = projUnits[code] || {};
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(code)}</strong></td>
+          <td>${escapeHtml(u.tower || u.zone || '-')}</td>
+          <td>${escapeHtml(u.kind || u.type || '-')}</td>
+          <td>${u.area ? u.area + ' m²' : '-'}</td>
+          <td><span class="status-pill status-${u.status || 'available'}">${u.status || 'available'}</span></td>
+          <td>${escapeHtml(u.price || '-')}</td>
+          <td>
+            <button class="btn" style="padding:4px 8px; font-size:11px;" onclick="editUnit('${proj}', '${escapeHtml(code)}')">✏️ Sửa</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addQuickSampleUnit(proj) {
+      const code = prompt('Nhập mã căn cần thêm/sửa:', proj === 'vgp' ? 'VT56-26' : (proj === 'cityon' ? 'A2-1508' : 'P1-0812'));
+      if (!code) return;
+      const status = prompt('Trạng thái (available: Còn hàng / deposit: Đặt cọc / sold: Đã bán):', 'available');
+      if (!status) return;
+      const price = prompt('Giá bán (ví dụ: 12.5 Tỷ):', '12.5 Tỷ');
+      const area = prompt('Diện tích m² (ví dụ: 85.5):', '85.5');
+
+      commitState('update_unit', {
+        project: proj,
+        code: code,
+        changes: { status, price: price || '', area: area || '', tower: proj.toUpperCase() }
+      }).then(() => {
+        loadProjectUnits();
+        showToast(`Đã thêm/sửa căn ${escapeHtml(code)}!`);
+      });
+    }
+
+    async function editUnit(proj, code) {
+      const current = (currentState && currentState.units && currentState.units[proj] && currentState.units[proj][code]) || {};
+      const newStatus = prompt(`Cập nhật trạng thái cho ${escapeHtml(code)} (available / deposit / sold):`, current.status || 'available');
+      if (!newStatus) return;
+      const newPrice = prompt(`Cập nhật giá bán cho ${escapeHtml(code)}:`, current.price || '');
+
+      await commitState('update_unit', {
+        project: proj,
+        code: code,
+        changes: { status: newStatus, price: newPrice }
+      });
+      loadProjectUnits();
+      showToast(`Đã lưu cập nhật cho ${escapeHtml(code)}!`);
+    }
+
+    function renderPins() {
+      const tbody = document.getElementById('pinsTableBody');
+      tbody.innerHTML = '';
+      const pins = (currentState && currentState.customPins) || [];
+      if (pins.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Chưa có điểm ghim nào.</td></tr>';
+        return;
+      }
+      pins.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(p.title)}</strong></td>
+          <td>${escapeHtml(p.project)}</td>
+          <td>${escapeHtml(p.category)}</td>
+          <td>[${p.lng}, ${p.lat}]</td>
+          <td><span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:${p.color}; vertical-align:middle; margin-right:4px;"></span> ${p.color}</td>
+          <td>
+            <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deletePin('${p.id}')">🗑️ Xóa</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function deletePin(id) {
+      if (!confirm('Bạn có chắc muốn xóa điểm ghim này?')) return;
+      await commitState('delete_pin', { id });
+      renderPins();
+      showToast('Đã xóa điểm ghim!');
+    }
+
+    function renderProjects() {
+      const box = document.getElementById('projectsConfigContainer');
+      box.innerHTML = '';
+      const projs = (currentState && currentState.projects) || {};
+      for (const [k, v] of Object.entries(projs)) {
+        const div = document.createElement('div');
+        div.style.cssText = 'background:rgba(0,0,0,0.25); padding:14px; border-radius:10px; border:1px solid var(--border);';
+        div.innerHTML = `
+          <h4 style="margin-bottom:8px; color:var(--gold);">${k.toUpperCase()}</h4>
+          <div style="display:grid; grid-template-columns:1fr 2fr auto; gap:10px; align-items:center;">
+            <input type="text" class="form-input" id="title_${k}" value="${escapeHtml(v.title || '')}" placeholder="Tiêu đề dự án">
+            <input type="text" class="form-input" id="sub_${k}" value="${escapeHtml(v.subtitle || '')}" placeholder="Mô tả phụ">
+            <button class="btn btn-primary" onclick="saveProjectInfo('${k}')">Lưu</button>
+          </div>
+        `;
+        box.appendChild(div);
+      }
+    }
+
+    async function saveProjectInfo(k) {
+      const title = document.getElementById('title_' + k).value;
+      const subtitle = document.getElementById('sub_' + k).value;
+      await commitState('update_project', { project: k, info: { title, subtitle } });
+      showToast(`Đã lưu thông tin dự án ${k}!`);
+    }
+
+    function renderAudit() {
+      const tbody = document.getElementById('auditTableBody');
+      tbody.innerHTML = '';
+      const logs = (currentState && currentState.auditLog) || [];
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Chưa có hoạt động nào được ghi nhận.</td></tr>';
+        return;
+      }
+      logs.forEach(l => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${new Date(l.time).toLocaleString('vi-VN')}</td>
+          <td><strong>${escapeHtml(l.user)}</strong></td>
+          <td>${escapeHtml(l.action)}</td>
+          <td>${escapeHtml(l.target)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportCurrentProjectCSV() {
+      const project = document.getElementById('selProject').value;
+      const rows = [['code', 'status', 'price', 'area'], ...Object.entries(currentState?.units?.[project] || {}).map(([code, u]) => [code, u.status || 'available', u.price || '', u.area || ''])];
+      const csv = '\uFEFF' + rows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = project + '-inventory.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+    async function importCSVFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 1024 * 1024) throw new Error('File CSV tối đa 1 MiB.');
+      const text = (await file.text()).replace(/^\uFEFF/, '');
+      const rows = []; let row = [], field = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (c === '"') { if (quoted && text[i + 1] === '"') { field += '"'; i++; } else quoted = !quoted; }
+        else if (c === ',' && !quoted) { row.push(field); field = ''; }
+        else if ((c === '\n' || c === '\r') && !quoted) { if (c === '\r' && text[i + 1] === '\n') i++; row.push(field); if (row.some(Boolean)) rows.push(row); row = []; field = ''; }
+        else field += c;
+      }
+      if (quoted) throw new Error('CSV có dấu ngoặc kép chưa đóng.');
+      row.push(field); if (row.some(Boolean)) rows.push(row);
+      if (rows.shift()?.join(',') !== 'code,status,price,area') throw new Error('Hãy dùng file CSV mẫu gồm code,status,price,area.');
+      const updates = {};
+      for (const [code, status, price, area] of rows) { if (!code?.trim()) continue; updates[code.trim()] = { status: status || 'available', price: price || '', area: area || '' }; }
+      await commitState('bulk_units', { project: document.getElementById('selProject').value, updates });
+      loadProjectUnits(); showToast('Đã nhập bảng hàng.'); event.target.value = '';
+    }
+    function openNewPinModal() {
+      const title = prompt('Tên điểm ghim:'); if (!title) return;
+      const lng = prompt('Kinh độ:'); if (lng === null) return;
+      const lat = prompt('Vĩ độ:'); if (lat === null) return;
+      return commitState('save_pin', { pin: { id: 'pin_' + Date.now(), project: document.getElementById('selProject').value, title, lng: Number(lng), lat: Number(lat), color: '#10b981', category: 'Tiện ích' } }).then(() => { renderPins(); showToast('Đã lưu điểm ghim.'); });
+    }
+    function exportCmsDbJson() {
+      if (!currentState) return alert('Không có dữ liệu');
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(currentState, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute('href', dataStr);
+      downloadAnchor.setAttribute('download', 'cms_db.json');
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      showToast('Đã tải xuống cms_db.json!');
+    }
+
+    function showSetupGuideModal() {
+      alert('Xem README.md để kết nối GitHub với Cloudflare Workers, cấu hình ADMIN_USER, ADMIN_PASS và JWT_SECRET. Dữ liệu CMS được lưu bền vững bằng Durable Object.');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+  </script>
+</body>
+</html>

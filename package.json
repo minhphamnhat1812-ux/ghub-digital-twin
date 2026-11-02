@@ -1,0 +1,38 @@
+{
+  "name": "ghub-3d-digital-twin-webapp",
+  "version": "2.1.0",
+  "description": "Web App Sa Bàn 3D/2D Bất Động Sản Tương Tác, Quản Trị Bảng Hàng & Đồng Bộ Thời Gian Thực (Masteri Grand Coast, Vinhomes Olympic, Hanoi Seasons Garden, Lumiere Essence Peak)",
+  "main": "server.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "prestart": "npm run build",
+    "start": "node server.js",
+    "predev": "npm run build",
+    "dev": "node server.js",
+    "deploy": "npm run check && npm test && npm run build && wrangler deploy",
+    "deploy:check": "npm run build && wrangler deploy --dry-run",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "private": true,
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.64.1",
+    "wrangler": "4.156.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "real-estate",
+    "3d-map",
+    "maplibre",
+    "threejs",
+    "digital-twin",
+    "live-sync",
+    "cms"
+  ],
+  "license": "MIT"
+}
+

@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit actual secrets.
+ADMIN_USER=admin
+ADMIN_PASS=replace-with-a-unique-long-password
+JWT_SECRET=replace-with-a-random-secret-at-least-32-characters

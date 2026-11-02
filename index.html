@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khu đô thị Thể thao Quốc tế Hà Nội | Bản đồ Quy hoạch Không gian 3D</title>
+  <meta name="description" content="Bản đồ quy hoạch chuẩn xác Khu đô thị thể thao Quốc tế Hà Nội (Vinhomes Olympic) quy mô 10.418 ha, 4 phân khu chức năng, hệ thống giao thông và cơ cấu sử dụng đất.">
+  <meta name="author" content="Galaxy Group / G-Hub / Vinhomes">
+
+  <!-- Google Fonts: Outfit & Inter & Noto Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Noto+Sans:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+
+  <!-- MapLibre GL JS & Three.js -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css?v=3.0">
+</head>
+<body>
+
+  <!-- WebGL Map Canvas Container -->
+  <div id="map"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <!-- Project Switcher Brand Header -->
+    <div class="brand-badge project-picker">
+      <div class="logo-icon" id="brandLogo">V</div>
+      <div class="brand-meta">
+        <div class="project-title-row">
+          <select id="projectSelect" class="project-dropdown-select" title="Chọn dự án hiển thị">
+            <option value="vinhomes" selected>Vinhomes Olympic · 10.418 ha</option>
+            <option value="hsg">Hanoi Seasons Garden · 8.28 ha</option>
+            <option value="lep">Lumiere Essence Peak · 1.51 ha</option>
+            <option value="mgc">Masteri Grand Coast · 7 Tháp 3D</option>
+            <option value="parkland">The Parkland · 9 Tháp 35 Tầng (1.915 căn)</option>
+            <option value="cityon">The CityOn · Tháp A2 35 Tầng (601 căn)</option>
+            <option value="alluvia">Alluvia City · Phân khu Alluvia Onsen (719 Lô Biệt Thự)</option>
+            <option value="vgg">Vinhomes Global Gate · 4.838 Lô & Grand Expo (385 ha)</option>
+            <option value="vgp">Vinhomes Green Paradise · Cần Giờ 7.599 Lô & Tháp 108T (2.870 ha)</option>
+          </select>
+          <svg class="dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <p id="brandSubtitle">Khu đô thị Thể thao Quốc tế Hà Nội · 4 Phân khu</p>
+      </div>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="search-wrapper">
+      <div class="search-box">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+        </svg>
+        <input type="text" id="searchInput" class="search-input" placeholder="Tìm phân khu, tòa nhà, căn hộ, phường xã..." autocomplete="off">
+      </div>
+      <div id="searchResults" class="search-results"></div>
+    </div>
+
+    <!-- Actions / Base Switcher -->
+    <div class="header-actions">
+      <div class="glass-btn">
+        <select id="baseStyleSelect" style="background: transparent; border: none; color: inherit; font-size: inherit; font-weight: inherit; outline: none; cursor: pointer;">
+          <option value="positron" selected style="background: #ffffff; color: #000;">☀️ Nền Mặt Bằng Gốc (Positron)</option>
+          <option value="dark" style="background: #ffffff; color: #000;">🌙 Nền Tối (Dark Matter)</option>
+          <option value="satellite" style="background: #ffffff; color: #000;">🛰️ Bản đồ Vệ tinh (ESRI)</option>
+        </select>
+      </div>
+
+      <button id="btnExportScreenshot" class="glass-btn primary" title="Xuất ảnh Canvas WebGL độ phân giải cao">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+        Tải Ảnh Mặt Bằng
+      </button>
+
+      <button id="btnExportData" class="glass-btn" title="Xuất toàn bộ GeoJSON">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Dữ liệu GeoJSON
+      </button>
+
+      <button id="btnToggleUI" class="glass-btn" title="Ẩn/Hiện thanh công cụ (Phím tắt: H)">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Ẩn Giao Diện
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Restore UI Button (shows only when UI is hidden) -->
+  <button id="btnShowUI" class="glass-btn primary" title="Hiện lại giao diện (Phím tắt: H hoặc Esc)">
+    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    Hiện Giao Diện (H)
+  </button>
+
+  <!-- Zone Navigation Ribbon for Vinhomes Olympic -->
+  <nav class="zone-nav-bar" id="navVinhomes" aria-label="Phân khu dự án">
+    <button class="zone-chip zone-all active" data-zone="all">
+      <span class="zone-dot"></span>
+      Toàn Dự Án (10.418 ha)
+    </button>
+    <button class="zone-chip zone-a" data-zone="a">
+      <span class="zone-dot"></span>
+      Phân khu A (1.897 ha)
+    </button>
+    <button class="zone-chip zone-b" data-zone="b">
+      <span class="zone-dot"></span>
+      Phân khu B (4.212 ha)
+    </button>
+    <button class="zone-chip zone-c" data-zone="c">
+      <span class="zone-dot"></span>
+      Phân khu C (1.825 ha)
+    </button>
+    <button class="zone-chip zone-d" data-zone="d">
+      <span class="zone-dot"></span>
+      Phân khu D (2.484 ha)
+    </button>
+  </nav>
+
+  <!-- Navigation Ribbon for Hanoi Seasons Garden -->
+  <nav class="zone-nav-bar" id="navHSG" aria-label="Góc nhìn Hanoi Seasons Garden" style="display: none;">
+    <button class="zone-chip active" data-hsg-view="all">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Toàn Khu 3D (8.28 ha · 10 Tòa)
+    </button>
+    <button class="zone-chip" data-hsg-view="l1">
+      <span class="zone-dot" style="background: #f59e0b;"></span>
+      Tòa L1 (46 Tầng · 147 Căn)
+    </button>
+    <button class="zone-chip" data-hsg-view="l2">
+      <span class="zone-dot" style="background: #3b82f6;"></span>
+      Tòa L2 (43 Tầng · 370 Căn)
+    </button>
+    <button class="zone-chip" data-hsg-view="bloom">
+      <span class="zone-dot" style="background: #ec4899;"></span>
+      Vườn The Bloom & Bể Bơi
+    </button>
+    <button class="zone-chip" data-hsg-view="metro">
+      <span class="zone-dot" style="background: #6366f1;"></span>
+      Ga Metro Thượng Đình
+    </button>
+  </nav>
+
+  <!-- Navigation Ribbon for LUMIÈRE Essence Peak -->
+  <nav class="zone-nav-bar" id="navLEP" aria-label="Góc nhìn LUMIÈRE Essence Peak" style="display: none;">
+    <button class="zone-chip active" data-lep-view="all">
+      <span class="zone-dot" style="background: #c49a52;"></span>
+      Toàn Khu 3D (2 Tháp 45 Tầng)
+    </button>
+    <button class="zone-chip" data-lep-view="y2">
+      <span class="zone-dot" style="background: #eab308;"></span>
+      Tháp Peak I (Y2 · 43 Tầng · 302 Căn)
+    </button>
+    <button class="zone-chip" data-lep-view="y3">
+      <span class="zone-dot" style="background: #f97316;"></span>
+      Tháp Peak II (Y3 · 42 Tầng · 223 Căn)
+    </button>
+    <button class="zone-chip" data-lep-view="floor13">
+      <span class="zone-dot" style="background: #06b6d4;"></span>
+      Tiện Ích Tầng 13 (Hồ Bơi & Gym)
+    </button>
+    <button class="zone-chip" data-lep-view="pool">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Bể Bơi Resort & Vườn Nghệ Thuật
+    </button>
+    <button class="zone-chip" data-lep-view="expo">
+      <span class="zone-dot" style="background: #8b5cf6;"></span>
+      Grand Expo · Vinhomes Global Gate
+    </button>
+  </nav>
+
+  <!-- Navigation Ribbon for Masteri Grand Coast -->
+  <nav class="zone-nav-bar" id="navMGC" aria-label="Góc nhìn Masteri Grand Coast" style="display: none;">
+    <button class="zone-chip active" data-mgc-view="all">
+      <span class="zone-dot" style="background: #f59e0b;"></span>
+      Toàn Cảnh 7 Tháp 3D
+    </button>
+    <button class="zone-chip" data-mgc-view="L1">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Tòa L1 (56 trống)
+    </button>
+    <button class="zone-chip" data-mgc-view="Z1">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Tòa Z1 (27 trống)
+    </button>
+    <button class="zone-chip" data-mgc-view="L2">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Tòa L2 (49 trống)
+    </button>
+    <button class="zone-chip" data-mgc-view="Z2">
+      <span class="zone-dot" style="background: #38bdf8;"></span>
+      Tòa Z2 (45 trống)
+    </button>
+    <button class="zone-chip" data-mgc-view="L3">
+      <span class="zone-dot" style="background: #38bdf8;"></span>
+      Tòa L3 (60 trống)
+    </button>
+    <button class="zone-chip" data-mgc-view="L4">
+      <span class="zone-dot" style="background: #38bdf8;"></span>
+      Tòa L4 (31 trống)
+    </button>
+    <button class="zone-chip" data-mgc-view="Z3">
+      <span class="zone-dot" style="background: #a855f7;"></span>
+      Tòa Z3 (60 trống)
+    </button>
+    <button class="zone-chip" data-mgc-view="wavepark">
+      <span class="zone-dot" style="background: #06b6d4;"></span>
+      Biển Hồ Wave Park 18ha
+    </button>
+  </nav>
+
+  <!-- Navigation Ribbon for The Parkland -->
+  <nav class="zone-nav-bar" id="navParkland" aria-label="Góc nhìn The Parkland" style="display: none;">
+    <button class="zone-chip active" data-pk-view="all">
+      <span class="zone-dot" style="background: #f59e0b;"></span>
+      Toàn Cảnh 9 Tháp 3D
+    </button>
+    <button class="zone-chip" data-pk-view="spring">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Spring Garden (P1·P2·P3·P5)
+    </button>
+    <button class="zone-chip" data-pk-view="forest">
+      <span class="zone-dot" style="background: #059669;"></span>
+      Forest Garden (P6·P8)
+    </button>
+    <button class="zone-chip" data-pk-view="prime">
+      <span class="zone-dot" style="background: #d97706;"></span>
+      Prime Garden (M1·M2·M3)
+    </button>
+    <button class="zone-chip" data-pk-view="park">
+      <span class="zone-dot" style="background: #06b6d4;"></span>
+      Công Viên Trung Tâm 3,6ha
+    </button>
+    <button class="zone-chip" data-pk-view="P1"><span class="zone-dot" style="background: #10b981;"></span>Tòa P1</button>
+    <button class="zone-chip" data-pk-view="P2"><span class="zone-dot" style="background: #10b981;"></span>Tòa P2</button>
+    <button class="zone-chip" data-pk-view="P3"><span class="zone-dot" style="background: #10b981;"></span>Tòa P3</button>
+    <button class="zone-chip" data-pk-view="P5"><span class="zone-dot" style="background: #10b981;"></span>Tòa P5</button>
+    <button class="zone-chip" data-pk-view="P6"><span class="zone-dot" style="background: #059669;"></span>Tòa P6</button>
+    <button class="zone-chip" data-pk-view="P8"><span class="zone-dot" style="background: #059669;"></span>Tòa P8</button>
+    <button class="zone-chip" data-pk-view="M1"><span class="zone-dot" style="background: #d97706;"></span>Tòa M1</button>
+    <button class="zone-chip" data-pk-view="M2"><span class="zone-dot" style="background: #d97706;"></span>Tòa M2</button>
+    <button class="zone-chip" data-pk-view="M3"><span class="zone-dot" style="background: #d97706;"></span>Tòa M3</button>
+  </nav>
+
+  <!-- Navigation Ribbon for The CityOn -->
+  <nav class="zone-nav-bar" id="navCityOn" aria-label="Góc nhìn The CityOn" style="display: none;">
+    <button class="zone-chip active" data-cityon-view="all">
+      <span class="zone-dot" style="background: #f59e0b;"></span>
+      Toàn Khu The CityOn (Tháp A2 35T)
+    </button>
+    <button class="zone-chip" data-cityon-view="A2">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Tháp A2 (601 Căn Hộ)
+    </button>
+    <button class="zone-chip" data-cityon-view="school">
+      <span class="zone-dot" style="background: #06b6d4;"></span>
+      Trường Học & Cụm Tiện Ích
+    </button>
+    <button class="zone-chip" data-cityon-view="plaza">
+      <span class="zone-dot" style="background: #8b5cf6;"></span>
+      Quảng Trường Ánh Sáng
+    </button>
+    <a href="the_cityon.html" class="zone-chip" style="background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; text-decoration: none; color: #fbbf24;">
+      🏙️ Mở Sa Bàn 3D Chuyên Sâu
+    </a>
+  </nav>
+
+  <!-- Navigation Ribbon for Alluvia City -->
+  <nav class="zone-nav-bar" id="navAlluvia" aria-label="Góc nhìn Alluvia City" style="display: none;">
+    <button class="zone-chip active" data-alluvia-view="all">
+      <span class="zone-dot" style="background: #14b8a6;"></span>
+      Toàn Bộ Alluvia Onsen (719 Lô)
+    </button>
+    <button class="zone-chip" data-alluvia-view="tk1">
+      <span class="zone-dot" style="background: #e0703a;"></span>
+      Tiểu Khu 1 (203 Lô)
+    </button>
+    <button class="zone-chip" data-alluvia-view="tk2">
+      <span class="zone-dot" style="background: #3f8fd0;"></span>
+      Tiểu Khu 2 (200 Lô)
+    </button>
+    <button class="zone-chip" data-alluvia-view="onsen-villas">
+      <span class="zone-dot" style="background: #16b3b0;"></span>
+      Tiểu Khu 4 · Onsen (99 Lô)
+    </button>
+    <button class="zone-chip" data-alluvia-view="tk5">
+      <span class="zone-dot" style="background: #8bbf3a;"></span>
+      Tiểu Khu 5 (217 Lô)
+    </button>
+    <button class="zone-chip" data-alluvia-view="hotel">
+      <span class="zone-dot" style="background: #eab308;"></span>
+      Khách Sạn Onsen 15T
+    </button>
+    <a href="alluvia_city.html" class="zone-chip" style="background: rgba(20, 184, 166, 0.2); border-color: #14b8a6; text-decoration: none; color: #5eead4;">
+      ♨️ Mở Sa Bàn Khoáng Nóng 3D
+    </a>
+  </nav>
+
+  <!-- Navigation Ribbon for Vinhomes Global Gate -->
+  <nav class="zone-nav-bar" id="navVGG" aria-label="Góc nhìn Vinhomes Global Gate" style="display: none;">
+    <button class="zone-chip active" data-vgg-view="all">
+      <span class="zone-dot" style="background: #3b82f6;"></span>
+      Toàn Đại Đô Thị (4.838 Lô · 385 ha)
+    </button>
+    <button class="zone-chip" data-vgg-view="tinh-hoa">
+      <span class="zone-dot" style="background: #2f6fd0;"></span>
+      Phân khu Tinh Hoa (1.832 Lô)
+    </button>
+    <button class="zone-chip" data-vgg-view="thinh-vuong">
+      <span class="zone-dot" style="background: #e0902a;"></span>
+      Phân khu Thịnh Vượng (962 Lô)
+    </button>
+    <button class="zone-chip" data-vgg-view="cat-tuong">
+      <span class="zone-dot" style="background: #c0398a;"></span>
+      Phân khu Cát Tường (2.044 Lô)
+    </button>
+    <button class="zone-chip" data-vgg-view="expo">
+      <span class="zone-dot" style="background: #f59e0b;"></span>
+      Grand Expo 90ha
+    </button>
+    <button class="zone-chip" data-vgg-view="lake">
+      <span class="zone-dot" style="background: #06b6d4;"></span>
+      Hồ Trung Tâm 32ha
+    </button>
+    <a href="vinhomes_global_gate.html" class="zone-chip" style="background: rgba(59, 130, 246, 0.2); border-color: #3b82f6; text-decoration: none; color: #93c5fd;">
+      🌐 Mở Sa Bàn 3D Chuyên Sâu
+    </a>
+  </nav>
+
+    <!-- Navigation Ribbon for Vinhomes Green Paradise -->
+  <nav class="zone-nav-bar" id="navVGP" aria-label="Góc nhìn Vinhomes Green Paradise" style="display: none;">
+    <button class="zone-chip active" data-vgp-view="all">
+      <span class="zone-dot" style="background: #10b981;"></span>
+      Toàn Siêu Đô Thị (7.599 Lô · 2.870 ha)
+    </button>
+    <button class="zone-chip" data-vgp-view="vinh-tien">
+      <span class="zone-dot" style="background: #1f9d55;"></span>
+      Khu A · Vịnh Tiên (3.126 Lô)
+    </button>
+    <button class="zone-chip" data-vgp-view="vinh-ngoc">
+      <span class="zone-dot" style="background: #e0902a;"></span>
+      Khu B · Vịnh Ngọc (4.473 Lô)
+    </button>
+    <button class="zone-chip" data-vgp-view="tower108">
+      <span class="zone-dot" style="background: #d9a441;"></span>
+      Tháp Hải Đăng 108 Tầng (500m)
+    </button>
+    <button class="zone-chip" data-vgp-view="lagoon">
+      <span class="zone-dot" style="background: #06b6d4;"></span>
+      Biển Hồ Lagoon 800ha
+    </button>
+    <button class="zone-chip" data-vgp-view="vinwonders">
+      <span class="zone-dot" style="background: #84cc16;"></span>
+      VinWonders 122ha & Sân Golf 155ha
+    </button>
+    <button class="zone-chip" onclick="openVgpTourModal()" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(16, 185, 129, 0.25)); border-color: #06b6d4; color: #67e8f9; font-weight: 700;">
+      <span class="zone-dot" style="background: #06b6d4;"></span>
+      🌀 Sa Bàn Ảo 360° (7 Điểm VR)
+    </button>
+    <button class="zone-chip" onclick="openVgpTvcModal()" style="background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5;">
+      <span class="zone-dot" style="background: #ef4444;"></span>
+      🎬 TVC Dự Án 4K
+    </button>
+    <button class="zone-chip" onclick="openVgpVillaModal()" style="background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.5); color: #fde68a;">
+      <span class="zone-dot" style="background: #f59e0b;"></span>
+      🏡 Nhà Mẫu & Phối Cảnh
+    </button>
+    <a href="vinhomes_green_paradise.html" class="zone-chip" style="background: rgba(16, 185, 129, 0.2); border-color: #10b981; text-decoration: none; color: #6ee7b7;">
+      🌴 Mở Showroom 3D Cần Giờ
+    </a>
+  </nav>
+
+  <!-- Floating HUD Camera Controls -->
+  <div class="hud-camera-controls">
+    <div class="hud-group">
+      <button id="btnTilt3D" class="hud-btn active" title="Đổi chế độ 2D / 3D">
+        <span class="label" style="font-size: 11px; font-weight: 800; font-family: var(--font-heading);">3D</span>
+        <span class="tooltip">Phối cảnh 3D / Mặt bằng 2D</span>
+      </button>
+      <button id="btnOrbit" class="hud-btn" title="Xoay toàn cảnh 360 liên tục">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        <span class="tooltip">Xoay toàn cảnh 360°</span>
+      </button>
+      <button id="btnResetNorth" class="hud-btn" title="Về hướng Bắc">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
+        <span class="tooltip">Khôi phục hướng Bắc</span>
+      </button>
+    </div>
+
+    <div class="hud-group">
+      <button id="btnZoomIn" class="hud-btn" title="Phóng to">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg>
+        <span class="tooltip">Phóng to (+)</span>
+      </button>
+      <button id="btnZoomOut" class="hud-btn" title="Thu nhỏ">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/></svg>
+        <span class="tooltip">Thu nhỏ (-)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Left Floating Drawer: Layers & Planning Legend -->
+  <aside class="side-panel" id="sidePanel">
+    <div class="panel-header" onclick="document.getElementById('sidePanel').classList.toggle('collapsed')">
+      <div class="panel-title">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        Lớp Bản Đồ & Chú Giải
+      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+
+    <div class="panel-body">
+      <!-- Vinhomes Panel Section -->
+      <div id="panelVinhomes">
+        <!-- Layer Switches -->
+        <div class="layer-control-section">
+          <div class="section-label">Lớp Không Gian</div>
+          
+          <div class="layer-row">
+            <span>Ranh giới 4 Phân khu</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleZones" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Ranh giới xã / phường QH</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleWards" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Mạng lưới 13.866 đoạn đường</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleRoads" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Trục cao tốc & Vành đai 4</span>
+            <label class="switch">
+              <input type="checkbox" id="togglePlanLines" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Sân golf & Phối cảnh 3D</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle3DLandmarks" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Nhà 3D & Chung cư Olympic</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle3DHouses" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Đại đô thị Vinhomes</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleVinhomesPins" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Land use kinds filter -->
+        <div class="legend-section">
+          <div class="section-label">Cơ cấu sử dụng đất (Bấm để lọc)</div>
+          <div class="legend-grid" id="legendGrid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Hanoi Seasons Garden Panel Section -->
+      <div id="panelHSG" style="display: none;">
+        <!-- HSG 3D Layer Switches -->
+        <div class="layer-control-section">
+          <div class="section-label">Lớp Phối Cảnh 3D · Seasons Garden</div>
+
+          <div class="layer-row">
+            <span>Ảnh vệ tinh mặt bằng (TMB + Vườn)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHsgRasters" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Tòa L1 (3D 46 tầng bóc lớp)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHsgL1" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Tòa L2 (145.8m kiến trúc)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHsgL2" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Lam nhôm kiến trúc (5.626 fins)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHsgFins" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Bể bơi & Vườn The Bloom 3D</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHsgAmenities" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>8 Tòa tương lai & Trường học</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHsgSoon" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quỹ căn phân phối & Tra cứu tầng -->
+        <div class="hsg-inventory-section">
+          <div class="section-label">Quỹ Căn & Chi Tiết Tầng</div>
+          <div class="hsg-summary-badge">
+            <span class="hsg-badge-dot"></span>
+            <span>Tổng quỹ căn: <strong id="hsgTotalUnitsCount">517 căn</strong></span>
+          </div>
+
+          <div class="hsg-tower-tabs">
+            <button class="hsg-tab-btn active" data-hsg-tower="L1">
+              <span>Tòa L1</span>
+              <span class="tab-count">147 căn</span>
+            </button>
+            <button class="hsg-tab-btn" data-hsg-tower="L2">
+              <span>Tòa L2</span>
+              <span class="tab-count">370 căn</span>
+            </button>
+          </div>
+
+          <div class="hsg-filter-chips">
+            <button class="hsg-filter-chip active" data-unit-type="all">Tất cả</button>
+            <button class="hsg-filter-chip" data-unit-type="1br">1BR / Studio</button>
+            <button class="hsg-filter-chip" data-unit-type="1br+">1BR+1</button>
+            <button class="hsg-filter-chip" data-unit-type="2br">2BR</button>
+            <button class="hsg-filter-chip" data-unit-type="2br+">2BR+1</button>
+            <button class="hsg-filter-chip" data-unit-type="3br+">3BR+1</button>
+          </div>
+
+          <div class="hsg-floor-container">
+            <div class="hsg-floor-head">
+              <span>Chọn Tầng để Bóc Lớp 3D</span>
+              <span class="hint">Bấm tầng để xem căn</span>
+            </div>
+            <div class="hsg-floor-grid" id="hsgFloorGrid">
+              <!-- Dynamically rendered floors -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LUMIÈRE Essence Peak Panel Section -->
+      <div id="panelLEP" style="display: none;">
+        <!-- LEP 3D Layer Switches -->
+        <div class="layer-control-section">
+          <div class="section-label">Lớp Phối Cảnh 3D · LUMIÈRE Essence Peak</div>
+
+          <div class="layer-row">
+            <span>Mặt bằng cảnh quan & Cây xanh</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleLepGround" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Tháp Peak I (Y2 · 43 Tầng bóc lớp)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleLepY2" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Tháp Peak II (Y3 · 42 Tầng bóc lớp)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleLepY3" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Vương miện Crown Gold 152m</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleLepCrown" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>24 Điểm tiện ích & Tuyến giao thông</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleLepAmenities" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quỹ căn phân phối & Tra cứu tầng -->
+        <div class="lep-inventory-section">
+          <div class="section-label">Quỹ Căn Hạng Sang & Chi Tiết Tầng</div>
+          <div class="lep-summary-badge">
+            <span class="lep-badge-dot"></span>
+            <span>Tổng quỹ căn: <strong id="lepTotalUnitsCount">525 căn hộ</strong></span>
+          </div>
+
+          <div class="lep-tower-tabs">
+            <button class="lep-tab-btn active" data-lep-tower="Y2">
+              <span>Tháp Peak I (Y2)</span>
+              <span class="tab-count">302 căn</span>
+            </button>
+            <button class="lep-tab-btn" data-lep-tower="Y3">
+              <span>Tháp Peak II (Y3)</span>
+              <span class="tab-count">223 căn</span>
+            </button>
+          </div>
+
+          <div class="lep-filter-chips">
+            <button class="lep-filter-chip active" data-unit-type="all">Tất cả</button>
+            <button class="lep-filter-chip" data-unit-type="studio">Studio</button>
+            <button class="lep-filter-chip" data-unit-type="1br">1BR</button>
+            <button class="lep-filter-chip" data-unit-type="1br+">1BR+</button>
+            <button class="lep-filter-chip" data-unit-type="2br">2BR</button>
+            <button class="lep-filter-chip" data-unit-type="2br+">2BR+</button>
+            <button class="lep-filter-chip" data-unit-type="3br">3BR / 4BR</button>
+            <button class="lep-filter-chip" data-unit-type="lift">Thang máy riêng</button>
+          </div>
+
+          <div class="lep-floor-container">
+            <div class="lep-floor-head">
+              <span>Chọn Tầng để Bóc Lớp 3D</span>
+              <span class="hint">Bấm tầng để xem căn</span>
+            </div>
+            <div class="lep-floor-grid" id="lepFloorGrid">
+              <!-- Dynamically rendered floors -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Masteri Grand Coast Panel Section -->
+      <div id="panelMGC" style="display: none;">
+        <div class="layer-control-section">
+          <div class="section-label">Masteri Grand Coast · Ocean Park 2</div>
+          <a href="masteri_grand_coast.html" class="glass-btn primary" style="width:100%; justify-content:center; margin-bottom:10px; text-decoration:none;">
+            🏙️ Mở Showroom 3D/2D Chuyên Sâu (Full 12 Tính Năng)
+          </a>
+
+          <div class="layer-row">
+            <span>Vỏ Kính Kiến Trúc 3D (Three.js Shader)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleMgcFacade" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Biển Hồ Wave Park 3D & Núi 30m</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleMgcWavePark" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Mặt bằng Tổng thể (Ground WebP)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleMgcGround" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="lep-inventory-section">
+          <div class="section-label">7 Tòa Tháp & Bảng Hàng (328 Căn)</div>
+          <div id="mgcPortalFloorGrid" class="lep-floor-grid" style="max-height:280px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- The Parkland Panel Section -->
+      <div id="panelParkland" style="display: none;">
+        <div class="layer-control-section">
+          <div class="section-label">The Parkland · Imperia Ocean City</div>
+          <a href="the_parkland.html" class="glass-btn primary" style="width:100%; justify-content:center; margin-bottom:10px; text-decoration:none;">
+            🏙️ Mở Showroom 3D/2D The Parkland (Full 12 Tính Năng)
+          </a>
+
+          <div class="layer-row">
+            <span>Vỏ Kính Kiến Trúc 3D (Spring/Forest/Prime)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleParklandFacade" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-row">
+            <span>Mặt bằng Tổng thể 4-Tile (Ground WebP)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleParklandGround" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="lep-inventory-section">
+          <div class="section-label">9 Tòa Tháp & Bảng Hàng (1.915 Căn)</div>
+          <div id="parklandPortalFloorGrid" class="lep-floor-grid" style="max-height:280px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Detail Inspector Card -->
+  <div class="inspector-card" id="inspectorCard">
+    <div class="inspector-header">
+      <div>
+        <span class="inspector-tag" id="inspectorType">Phân khu quy hoạch</span>
+        <h3 class="inspector-title" id="inspectorTitle">Phân khu A</h3>
+      </div>
+      <button class="close-btn" id="closeInspectorBtn" title="Đóng">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="inspector-stats">
+      <div class="stat-box">
+        <div class="label">Diện tích quy mô</div>
+        <div class="val" id="inspectorArea">1.897 ha</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Trạng thái</div>
+        <div class="val" style="color: #16a34a;">Đã duyệt QH 1/500</div>
+      </div>
+    </div>
+
+    <p class="inspector-desc" id="inspectorDesc">
+      Thông tin phân khu chức năng thuộc dự án Khu đô thị Thể thao Quốc tế Hà Nội.
+    </p>
+
+    <button id="inspectorFlyBtn" class="glass-btn primary" style="width: 100%; justify-content: center;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      Bay Tới Góc Nhìn Chi Tiết
+    </button>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toastMsg" class="toast-msg"></div>
+
+  
+  <!-- VGP SA BÀN ẢO 360 & VR TOUR MODAL -->
+  <div id="vgpModalTour" class="vgp-modal-overlay" onclick="closeVgpTourModal(event)">
+    <div class="vgp-modal-box" onclick="event.stopPropagation()">
+      <div class="vgp-modal-header">
+        <div class="vgp-modal-title">
+          <span class="vgp-badge-tag">Vinhomes 360 VR</span>
+          <span id="vgpTourHeaderTitle">Sa Bàn Ảo 360° · Vinhomes Green Paradise Cần Giờ</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <a id="vgpTourExternalLink" href="https://greenparadise.vinhomes.vn/sabanao/" target="_blank" class="action-pill" style="font-size: 11px; padding: 4px 10px; text-decoration: none; color: #67e8f9; border-color: #06b6d4;">
+            ↗️ Mở Sa Bàn Ảo Gốc (vinhomes.vn)
+          </a>
+          <button class="vgp-close-btn" onclick="closeVgpTourModalDirect()" title="Đóng">✕</button>
+        </div>
+      </div>
+      <div class="vgp-scene-chips-bar" id="vgpSceneChipsBar" style="display:flex;"></div>
+      <div class="vgp-iframe-wrapper" style="position:relative; width:100%; height:calc(100% - 100px); min-height:480px;">
+        <iframe id="vgpTourIframe" src="" style="width:100%; height:100%; border:none; display:block;" allowfullscreen="true" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- VGP TVC 4K VIDEO MODAL -->
+  <div id="vgpModalTvc" class="vgp-modal-overlay" onclick="closeVgpTvcModal(event)">
+    <div class="vgp-modal-box" style="max-width: 860px;" onclick="event.stopPropagation()">
+      <div class="vgp-modal-header">
+        <div class="vgp-modal-title">
+          <span class="vgp-badge-tag" style="background: #ef4444;">4K Trailer</span>
+          <span>TVC Giới Thiệu Dự Án Vinhomes Green Paradise Cần Giờ</span>
+        </div>
+        <button class="vgp-close-btn" onclick="closeVgpTvcModalDirect()" title="Đóng">✕</button>
+      </div>
+      <div class="vgp-iframe-wrapper" style="height: 52vh; min-height: 380px;">
+        <iframe id="vgpTvcIframe" src="" allowfullscreen="true" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- VGP VILLA & MASTER PLANS MODAL -->
+  <div id="vgpModalVilla" class="vgp-modal-overlay" onclick="closeVgpVillaModal(event)">
+    <div class="vgp-modal-box" onclick="event.stopPropagation()">
+      <div class="vgp-modal-header">
+        <div class="vgp-modal-title">
+          <span class="vgp-badge-tag" style="background: #f59e0b;">Kiến Trúc & Mặt Bằng</span>
+          <span>Bộ Sưu Tập Phối Cảnh & Nhà Mẫu (Indochine · Zen Garden · 1/500)</span>
+        </div>
+        <button class="vgp-close-btn" onclick="closeVgpVillaModalDirect()" title="Đóng">✕</button>
+      </div>
+      <div class="vgp-gallery-grid" id="vgpVillaGalleryGrid"></div>
+    </div>
+  </div>
+
+  <!-- Embed Data & Scripts -->
+  <script src="data.js"></script>
+  <script src="blocks_data.js"></script>
+  <script src="house_generator.js"></script>
+  <script src="overlays.js"></script>
+  <script src="mgc_3d_engine.js"></script>
+  <script src="parkland_3d_engine.js"></script>
+  <script src="cityon_3d_engine.js"></script>
+  <script src="lot_roof_labels.js?v=2.5"></script>
+  <script src="cms_state.js"></script>
+<script src="project_data_adapter.js"></script>
+  <script src="app.js?v=2.5"></script>
+  <script src="cms_sync_engine.js"></script>
+<script>
+    function switchIndexVgpTourMode(mode) {
+      const container = document.getElementById('vgpIndex360Container');
+      const iframe = document.getElementById('vgpTourIframe');
+      const btnOverlay = document.getElementById('btnTabVgpOverlay');
+      const btnIframe = document.getElementById('btnTabVgpIframe');
+      const chips = document.getElementById('vgpSceneChipsBar');
+
+      if (mode === 'overlay') {
+        if (container) container.style.display = 'block';
+        if (iframe) iframe.style.display = 'none';
+        if (chips) chips.style.display = 'none';
+        if (btnOverlay) { btnOverlay.classList.add('active'); btnOverlay.style.background = '#0284c7'; btnOverlay.style.color = '#fff'; }
+        if (btnIframe) { btnIframe.classList.remove('active'); btnIframe.style.background = 'rgba(255,255,255,0.05)'; btnIframe.style.color = '#94a3b8'; }
+        if (window.Vgp360Viewer && typeof window.Vgp360Viewer.init === 'function') {
+          window.Vgp360Viewer.init('vgpIndex360Container');
+        }
+      } else {
+        if (container) container.style.display = 'none';
+        if (iframe) iframe.style.display = 'block';
+        if (chips) chips.style.display = 'flex';
+        if (btnIframe) { btnIframe.classList.add('active'); btnIframe.style.background = '#0284c7'; btnIframe.style.color = '#fff'; }
+        if (btnOverlay) { btnOverlay.classList.remove('active'); btnOverlay.style.background = 'rgba(255,255,255,0.05)'; btnOverlay.style.color = '#94a3b8'; }
+        if (iframe && (!iframe.src || iframe.src === 'about:blank')) {
+          iframe.src = (window.VGP_VIRTUAL_TOUR && window.VGP_VIRTUAL_TOUR.sabanaoUrl) || 'https://greenparadise.vinhomes.vn/sabanao/';
+        }
+      }
+    }
+    window.switchIndexVgpTourMode = switchIndexVgpTourMode;
+    </script>
+</body>
+</html>
