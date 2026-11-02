@@ -6,7 +6,7 @@
     <title>The Magnolia — Sa Bàn 3D/2D & Bảng Hàng Trực Tuyến (G-Hub Digital Twin)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <link rel="manifest" href="manifest.json" />
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -81,6 +81,23 @@
         .action-pill:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
         .action-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
 
+        .search-box {
+            position: relative; display: flex; align-items: center;
+        }
+        .search-input {
+            background: rgba(0, 0, 0, 0.45); border: 1.5px solid rgba(229, 184, 105, 0.5);
+            color: #fff; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700;
+            padding: 7px 12px 7px 32px; border-radius: 8px; outline: none; width: 220px;
+            transition: all 0.2s;
+        }
+        .search-input:focus {
+            border-color: var(--gold-bright); width: 260px;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+        }
+        .search-icon {
+            position: absolute; left: 10px; color: var(--gold); font-size: 13px; pointer-events: none;
+        }
+
         /* TOWER & VIEW BAR */
         .tower-bar {
             position: absolute; top: 78px; left: 12px; z-index: 25;
@@ -135,6 +152,87 @@
             font-size: 9px; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.3); color: #e2e8f0;
         }
 
+        /* 3D FLOATING UNIT CODE CHIPS */
+        .gh-unit-code-chip {
+            position: absolute; top: 0; left: 0; z-index: 20;
+            background: rgba(11, 18, 30, 0.94); backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 99px;
+            padding: 3px 9px; font-family: 'Space Grotesk', sans-serif;
+            font-size: 11px; font-weight: 800; cursor: pointer;
+            display: flex; align-items: center; gap: 5px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+            transition: transform 0.12s, background 0.15s, border-color 0.15s;
+            white-space: nowrap; pointer-events: auto;
+            color: #fff;
+        }
+        .gh-unit-code-chip:hover {
+            transform: translate(-50%, -50%) scale(1.18) !important;
+            border-color: var(--gold-bright);
+            z-index: 55;
+            box-shadow: 0 6px 20px rgba(229, 184, 105, 0.55);
+        }
+        .gh-unit-code-chip.is-avail {
+            background: rgba(6, 78, 59, 0.95); border-color: #10b981; color: #ecfdf5;
+        }
+        .gh-unit-code-chip.is-avail .chip-dot {
+            background: #34d399; box-shadow: 0 0 6px #34d399;
+        }
+        .gh-unit-code-chip.is-locked {
+            background: rgba(120, 53, 15, 0.95); border-color: #f59e0b; color: #fef3c7;
+        }
+        .gh-unit-code-chip.is-locked .chip-dot {
+            background: #fbbf24; box-shadow: 0 0 6px #fbbf24;
+        }
+        .gh-unit-code-chip.is-deposited {
+            background: rgba(88, 28, 135, 0.95); border-color: #a855f7; color: #f3e8ff;
+        }
+        .gh-unit-code-chip.is-deposited .chip-dot {
+            background: #c084fc; box-shadow: 0 0 6px #c084fc;
+        }
+        .gh-unit-code-chip.is-sold {
+            background: rgba(127, 29, 29, 0.95); border-color: #ef4444; color: #fee2e2;
+        }
+        .gh-unit-code-chip.is-sold .chip-dot {
+            background: #f87171; box-shadow: 0 0 6px #f87171;
+        }
+        .gh-unit-code-chip.is-active {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #08111e; border-color: #fff; transform: translate(-50%, -50%) scale(1.25) !important;
+            z-index: 60; font-weight: 800;
+        }
+        .gh-unit-code-chip .chip-dot {
+            width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+        }
+        .gh-unit-code-chip .chip-code {
+            font-weight: 800; letter-spacing: 0.3px;
+        }
+
+        /* CURSOR HOVER TOOLTIP */
+        .unit-hover-tooltip {
+            position: absolute; pointer-events: none; z-index: 100;
+            background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(14px);
+            border: 1px solid var(--gold); border-radius: 10px;
+            padding: 8px 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+            display: none; flex-direction: column; gap: 3px;
+            transform: translate(14px, 14px);
+            transition: opacity 0.15s ease;
+        }
+        .unit-hover-tooltip .uht-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .unit-hover-tooltip .uht-code {
+            font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 800; color: var(--gold-bright);
+        }
+        .unit-hover-tooltip .uht-badge {
+            font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+        }
+        .unit-hover-tooltip .uht-info {
+            font-size: 11px; color: #cbd5e1; font-weight: 600;
+        }
+        .unit-hover-tooltip .uht-price {
+            font-size: 12px; font-weight: 800; color: #34d399; margin-top: 2px;
+        }
+
         /* RIGHT INVENTORY & UNIT DRAWER */
         .drawer-panel {
             position: absolute; top: 78px; right: 12px; bottom: 24px; width: 380px;
@@ -154,6 +252,35 @@
             font-size: 18px; cursor: pointer; padding: 4px 8px;
         }
         .drawer-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+        /* FLOOR UNIT GRID IN DRAWER */
+        .floor-unit-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+            max-height: 520px; overflow-y: auto; padding-right: 4px;
+        }
+        .f-unit-card {
+            background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px; padding: 10px; cursor: pointer;
+            display: flex; flex-direction: column; gap: 4px;
+            transition: all 0.15s;
+        }
+        .f-unit-card:hover {
+            background: rgba(255, 255, 255, 0.1); border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+        .f-unit-card.active {
+            background: rgba(229, 184, 105, 0.18); border-color: var(--gold-bright);
+            box-shadow: 0 0 12px rgba(229, 184, 105, 0.35);
+        }
+        .f-unit-code {
+            font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 800; color: var(--gold-bright);
+        }
+        .f-unit-type {
+            font-size: 11px; color: #94a3b8; font-weight: 600;
+        }
+        .f-unit-price {
+            font-size: 12px; font-weight: 800; color: #fff;
+        }
 
         /* UNIT DETAIL MODAL CARD */
         .unit-card {
@@ -220,6 +347,16 @@
 <body>
     <div id="map"></div>
 
+    <!-- CURSOR HOVER TOOLTIP -->
+    <div id="unitHoverTooltip" class="unit-hover-tooltip">
+        <div class="uht-header">
+            <span class="uht-code" id="uhtCode">M.1508</span>
+            <span class="uht-badge status-available" id="uhtStatus">Đang mở bán</span>
+        </div>
+        <div class="uht-info" id="uhtInfo">3PN-M · Tầng 15 · 101.5 m²</div>
+        <div class="uht-price" id="uhtPrice">8.68 Tỷ</div>
+    </div>
+
     <!-- TOP HEADER -->
     <header class="top-bar">
         <div class="brand-box">
@@ -237,6 +374,13 @@
         </div>
 
         <div class="top-actions">
+            <!-- QUICK UNIT SEARCH -->
+            <div class="search-box">
+                <span class="search-icon">🔎</span>
+                <input type="text" id="unitSearchInput" class="search-input" placeholder="Tìm mã căn (VD: M.1508, 08...)" oninput="searchUnitCode(this.value)" />
+            </div>
+
+            <button class="action-pill active" id="btnToggleUnitCodes" onclick="toggleUnitCodes()">🏷️ Mã Căn: BẬT</button>
             <button class="action-pill active" id="btnToggleGround" onclick="toggleGround()">🗺️ Nền Vệ Tinh 3D</button>
             <a class="action-pill" href="index.html">⬅️ Master Portal</a>
             <a class="action-pill" href="admin.html">⚙️ Quản Trị</a>
@@ -267,7 +411,7 @@
             <button class="drawer-close" onclick="closeDrawer()">✕</button>
         </div>
         <div class="drawer-body" id="drawerBody">
-            <!-- Populated on unit click -->
+            <!-- Populated on unit click or floor selection -->
         </div>
     </aside>
 
@@ -294,13 +438,24 @@
         let map = null;
         let selectedFloor = null;
         let selectedUnitCode = null;
+        let unitCodesEnabled = true;
+        let unitChipMarkers = [];
         const DATA = window.MAGNOLIA_DATA;
+        const allUnits = (DATA.geojsons && DATA.geojsons.unitsByTower && DATA.geojsons.unitsByTower.M && DATA.geojsons.unitsByTower.M.features) || [];
 
         function showToast(text) {
             const toast = document.getElementById('toastMsg');
             toast.innerText = text;
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function formatPrice(val) {
+            if (!val || Number(val) <= 0) return 'Liên hệ';
+            const num = Number(val);
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + ' tỷ';
+            if (num < 1000) return num.toFixed(2) + ' tỷ';
+            return num.toLocaleString('vi-VN') + ' đ';
         }
 
         // Initialize MapLibre
@@ -354,7 +509,13 @@
                 setupLayers();
                 buildFloorSlicer();
                 setupInteractions();
+
+                // By default, select floor 15 or 28 to showcase 3D unit code labels immediately
+                selectFloor(15);
             });
+
+            map.on('render', update3DUnitChipPositions);
+            map.on('move', update3DUnitChipPositions);
         }
 
         function setupLayers() {
@@ -445,6 +606,7 @@
                 paint: {
                     'fill-extrusion-color': [
                         'case',
+                        ['==', ['get', 'code'], selectedUnitCode || ''], '#fcd34d',
                         ['==', ['get', 'status'], 'available'], '#10b981',
                         ['==', ['get', 'status'], 'locked'], '#f59e0b',
                         ['==', ['get', 'status'], 'deposited'], '#a855f7',
@@ -452,7 +614,7 @@
                     ],
                     'fill-extrusion-height': ['get', 'top'],
                     'fill-extrusion-base': ['get', 'base'],
-                    'fill-extrusion-opacity': 0.92
+                    'fill-extrusion-opacity': 0.94
                 }
             });
 
@@ -461,6 +623,113 @@
                 const facadeLayer = window.Magnolia3DEngine.createFacadeLayer('magnolia-facade-3d');
                 if (facadeLayer) map.addLayer(facadeLayer);
             }
+        }
+
+        /* =====================================================================
+           3D FLOATING UNIT CODE CHIPS ENGINE
+           ===================================================================== */
+        function clearUnitCodeChips() {
+            for (const m of unitChipMarkers) {
+                if (m.el && m.el.parentNode) m.el.parentNode.removeChild(m.el);
+            }
+            unitChipMarkers = [];
+        }
+
+        function renderUnitCodeChips(unitsToRender) {
+            clearUnitCodeChips();
+            if (!unitCodesEnabled || !unitsToRender || !unitsToRender.length || !map) return;
+            const container = map.getCanvasContainer();
+
+            unitsToRender.forEach(u => {
+                const p = u.properties;
+                const pos = p.lp || p.center;
+                if (!pos) return;
+
+                const el = document.createElement('button');
+                el.className = `gh-unit-code-chip is-${p.status || 'avail'}` + (selectedUnitCode === p.code ? ' is-active' : '');
+                el.dataset.code = p.code;
+                el.title = `${p.code} · ${p.unitTypeLabel || p.unitType} · ${p.areaNet}m²`;
+                el.innerHTML = `
+                    <span class="chip-dot"></span>
+                    <span class="chip-code">${p.code}</span>
+                `;
+
+                el.onclick = (e) => {
+                    e.stopPropagation();
+                    openUnitDetail(p);
+                };
+
+                el.onmouseenter = () => {
+                    if (map && map.getLayer('magnolia-units-extrusion')) {
+                        map.setPaintProperty('magnolia-units-extrusion', 'fill-extrusion-color', [
+                            'case',
+                            ['==', ['get', 'code'], p.code], '#fcd34d',
+                            ['==', ['get', 'status'], 'available'], '#10b981',
+                            ['==', ['get', 'status'], 'locked'], '#f59e0b',
+                            ['==', ['get', 'status'], 'deposited'], '#a855f7',
+                            '#ef4444'
+                        ]);
+                    }
+                };
+
+                el.onmouseleave = () => {
+                    if (map && map.getLayer('magnolia-units-extrusion')) {
+                        map.setPaintProperty('magnolia-units-extrusion', 'fill-extrusion-color', [
+                            'case',
+                            ['==', ['get', 'code'], selectedUnitCode || ''], '#fcd34d',
+                            ['==', ['get', 'status'], 'available'], '#10b981',
+                            ['==', ['get', 'status'], 'locked'], '#f59e0b',
+                            ['==', ['get', 'status'], 'deposited'], '#a855f7',
+                            '#ef4444'
+                        ]);
+                    }
+                };
+
+                container.appendChild(el);
+                unitChipMarkers.push({
+                    el,
+                    lngLat: pos,
+                    z: (Number(p.top) || 30) + 0.6
+                });
+            });
+
+            update3DUnitChipPositions();
+        }
+
+        function update3DUnitChipPositions() {
+            if (!map || !window.Magnolia3DEngine) return;
+            const project = window.Magnolia3DEngine.project3D;
+            if (!project) return;
+
+            unitChipMarkers.forEach(uc => {
+                const pt = project(map, uc.lngLat, uc.z);
+                if (!pt) {
+                    uc.el.style.display = 'none';
+                } else {
+                    uc.el.style.display = 'flex';
+                    uc.el.style.transform = `translate(-50%, -50%) translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px)`;
+                }
+            });
+        }
+
+        function toggleUnitCodes() {
+            unitCodesEnabled = !unitCodesEnabled;
+            const btn = document.getElementById('btnToggleUnitCodes');
+            btn.classList.toggle('active', unitCodesEnabled);
+            btn.textContent = unitCodesEnabled ? '🏷️ Mã Căn: BẬT' : '🏷️ Mã Căn: TẮT';
+
+            if (!unitCodesEnabled) {
+                clearUnitCodeChips();
+            } else {
+                if (selectedFloor !== null) {
+                    const floorUnits = allUnits.filter(u => u.properties.f === selectedFloor);
+                    renderUnitCodeChips(floorUnits);
+                } else {
+                    // Show representative units
+                    renderUnitCodeChips(allUnits.filter((_, i) => i % 15 === 0));
+                }
+            }
+            showToast(unitCodesEnabled ? 'Đã bật hiển thị mã căn 3D' : 'Đã ẩn mã căn 3D');
         }
 
         function buildFloorSlicer() {
@@ -500,11 +769,20 @@
             if (map && map.getLayer('magnolia-floors-extrusion')) {
                 map.setFilter('magnolia-floors-extrusion', ['==', ['get', 'f'], fNum]);
             }
-            showToast(`Đang hiển thị mặt bằng 3D Tầng ${fNum}`);
+
+            // Spawn 3D Unit Code Chips for this floor
+            const floorUnits = allUnits.filter(u => u.properties.f === fNum);
+            renderUnitCodeChips(floorUnits);
+
+            // Populate unit inventory in drawer
+            renderFloorUnitsList(fNum, floorUnits);
+
+            showToast(`Đang hiển thị mặt bằng 3D & Mã căn Tầng ${fNum} (${floorUnits.length} Căn)`);
         }
 
         function resetFloorFilter() {
             selectedFloor = null;
+            selectedUnitCode = null;
             document.querySelectorAll('.fs-item').forEach(el => el.classList.remove('active'));
             if (map && map.getLayer('magnolia-units-extrusion')) {
                 map.setFilter('magnolia-units-extrusion', null);
@@ -512,37 +790,163 @@
             if (map && map.getLayer('magnolia-floors-extrusion')) {
                 map.setFilter('magnolia-floors-extrusion', null);
             }
+            clearUnitCodeChips();
+            closeDrawer();
             showToast('Hiển thị toàn bộ 33 tầng');
         }
 
+        function renderFloorUnitsList(fNum, floorUnits) {
+            const drawer = document.getElementById('drawerPanel');
+            const title = document.getElementById('drawerTitle');
+            const body = document.getElementById('drawerBody');
+            drawer.style.display = 'flex';
+            title.textContent = `MẶT BẰNG TẦNG ${fNum < 10 ? '0' + fNum : fNum} (${floorUnits.length} CĂN)`;
+
+            let html = `
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">
+                    Bấm vào mã căn để xem chi tiết căn hộ, sơ đồ mặt bằng và giá thanh toán:
+                </div>
+                <div class="floor-unit-grid">
+            `;
+
+            floorUnits.forEach(u => {
+                const p = u.properties;
+                let prices = {};
+                try { prices = typeof p.prices === 'string' ? JSON.parse(p.prices) : p.prices || {}; } catch {}
+                const priceTTS = formatPrice(prices.price_tts || p.priceFullVAT);
+
+                html += `
+                    <div class="f-unit-card ${selectedUnitCode === p.code ? 'active' : ''}" onclick="openUnitDetailByCode('${p.code}')">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span class="f-unit-code">${p.code}</span>
+                            <span class="unit-badge-status status-${p.status}" style="font-size:9px; padding:2px 6px;">${p.status === 'available' ? 'Còn hàng' : p.status}</span>
+                        </div>
+                        <div class="f-unit-type">${p.unitTypeLabel || p.unitType} · ${p.areaNet} m²</div>
+                        <div class="f-unit-price">${priceTTS}</div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            body.innerHTML = html;
+        }
+
+        function searchUnitCode(query) {
+            const q = query.trim().toUpperCase();
+            if (!q) return;
+
+            const found = allUnits.find(u => {
+                const code = (u.properties.code || '').toUpperCase();
+                const axis = (u.properties.axis || '').toUpperCase();
+                return code === q || code === 'M.' + q || code.endsWith(q);
+            });
+
+            if (found) {
+                const p = found.properties;
+                selectFloor(p.f);
+                openUnitDetail(p);
+                if (p.center) {
+                    map.flyTo({
+                        center: p.center,
+                        zoom: 18.2,
+                        pitch: 62,
+                        bearing: p.bearing || 25,
+                        duration: 1200
+                    });
+                }
+            }
+        }
+
         function setupInteractions() {
+            const tooltip = document.getElementById('unitHoverTooltip');
+            const uhtCode = document.getElementById('uhtCode');
+            const uhtStatus = document.getElementById('uhtStatus');
+            const uhtInfo = document.getElementById('uhtInfo');
+            const uhtPrice = document.getElementById('uhtPrice');
+
+            // Mouse hover over 3D apartments: Show live Mã Căn tooltip
+            map.on('mousemove', 'magnolia-units-extrusion', (e) => {
+                if (e.features && e.features[0]) {
+                    map.getCanvas().style.cursor = 'pointer';
+                    const p = e.features[0].properties;
+
+                    let prices = {};
+                    try { prices = typeof p.prices === 'string' ? JSON.parse(p.prices) : p.prices || {}; } catch {}
+                    const priceTTS = formatPrice(prices.price_tts || p.priceFullVAT);
+
+                    uhtCode.textContent = p.code;
+                    uhtStatus.className = `uht-badge status-${p.status || 'available'}`;
+                    uhtStatus.textContent = p.status === 'available' ? 'Đang mở bán' : (p.status === 'locked' ? 'Đã khóa' : p.status);
+                    uhtInfo.textContent = `${p.unitTypeLabel || p.unitType} · Tầng ${p.f} · ${p.areaNet} m²`;
+                    uhtPrice.textContent = `Giá VAT: ${priceTTS}`;
+
+                    tooltip.style.display = 'flex';
+                    tooltip.style.left = `${e.point.x}px`;
+                    tooltip.style.top = `${e.point.y}px`;
+                }
+            });
+
+            map.on('mouseleave', 'magnolia-units-extrusion', () => {
+                map.getCanvas().style.cursor = '';
+                tooltip.style.display = 'none';
+            });
+
             map.on('click', 'magnolia-units-extrusion', (e) => {
                 if (e.features && e.features[0]) {
                     const p = e.features[0].properties;
                     openUnitDetail(p);
                 }
             });
+        }
 
-            map.on('mouseenter', 'magnolia-units-extrusion', () => { map.getCanvas().style.cursor = 'pointer'; });
-            map.on('mouseleave', 'magnolia-units-extrusion', () => { map.getCanvas().style.cursor = ''; });
+        function openUnitDetailByCode(code) {
+            const found = allUnits.find(u => u.properties.code === code);
+            if (found) openUnitDetail(found.properties);
         }
 
         function openUnitDetail(u) {
             selectedUnitCode = u.code;
             const drawer = document.getElementById('drawerPanel');
+            const title = document.getElementById('drawerTitle');
             const body = document.getElementById('drawerBody');
             drawer.style.display = 'flex';
+            title.textContent = `CĂN HỘ ${u.code}`;
+
+            // Highlight selected unit chip
+            document.querySelectorAll('.gh-unit-code-chip').forEach(el => {
+                el.classList.toggle('is-active', el.dataset.code === u.code);
+            });
+
+            // Highlight selected unit in 3D layer
+            if (map && map.getLayer('magnolia-units-extrusion')) {
+                map.setPaintProperty('magnolia-units-extrusion', 'fill-extrusion-color', [
+                    'case',
+                    ['==', ['get', 'code'], u.code], '#fcd34d',
+                    ['==', ['get', 'status'], 'available'], '#10b981',
+                    ['==', ['get', 'status'], 'locked'], '#f59e0b',
+                    ['==', ['get', 'status'], 'deposited'], '#a855f7',
+                    '#ef4444'
+                ]);
+            }
 
             let prices = {};
             try { prices = typeof u.prices === 'string' ? JSON.parse(u.prices) : u.prices || {}; } catch {}
 
-            const priceTTS = prices.price_tts ? (prices.price_tts / 1e9).toFixed(2) + ' tỷ' : 'Liên hệ';
-            const priceTTC = prices.price_ttc ? (prices.price_ttc / 1e9).toFixed(2) + ' tỷ' : 'Liên hệ';
+            const priceTTS = formatPrice(prices.price_tts || u.priceFullVAT);
+            const priceTTC = formatPrice(prices.price_ttc || u.priceFullVAT);
 
             body.innerHTML = `
+                <div style="margin-bottom:8px;">
+                    <button class="action-pill" style="font-size:11px; padding:4px 8px;" onclick="renderFloorUnitsList(${u.f}, allUnits.filter(x => x.properties.f === ${u.f}))">
+                        ⬅️ Quay lại danh sách căn tầng ${u.f}
+                    </button>
+                </div>
                 <div class="unit-card">
                     <div class="unit-title-row">
-                        <span class="unit-code">${u.code}</span>
+                        <div>
+                            <span class="unit-code">${u.code}</span>
+                            <div style="font-size:11px; color:var(--text-muted); font-weight:600;">Trục căn: ${u.axis || '-'} · ${u.label || ''}</div>
+                        </div>
                         <span class="unit-badge-status status-${u.status}">${u.status === 'available' ? 'Đang mở bán' : u.status}</span>
                     </div>
 
@@ -579,7 +983,7 @@
                         </div>
                     </div>
 
-                    ${u.layoutImg ? `<div><img src="${u.layoutImg}" class="layout-preview-img" alt="Layout căn hộ" /></div>` : ''}
+                    ${u.layoutImg ? `<div><div style="font-size:11px; font-weight:700; color:var(--gold); margin-bottom:6px;">SƠ ĐỒ THIẾT KẾ MẶT BẰNG CĂN HỘ</div><img src="${u.layoutImg}" class="layout-preview-img" alt="Layout căn hộ ${u.code}" /></div>` : ''}
                 </div>
             `;
         }
@@ -602,7 +1006,6 @@
         }
 
         function setCameraRegion() {
-            // Camera requested by user in URL: c=105.65850,21.19565,11.39,180,45
             map.flyTo({
                 center: [105.65850, 21.19565],
                 zoom: 11.39,
@@ -636,4 +1039,3 @@
     </script>
 </body>
 </html>
-

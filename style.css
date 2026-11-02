@@ -1928,3 +1928,48 @@ body.ui-hidden #btnShowUI {
 .vgp-lot-360-badge.is-poi .poi-icon {
   font-size: 13px !important;
 }
+
+
+/* Master Portal Floating Cursor Tooltip for Units & Lots */
+.portal-hover-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 100;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--accent-gold);
+  border-radius: 10px;
+  padding: 8px 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  transform: translate(14px, 14px);
+  max-width: 280px;
+}
+.pht-code {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+}
+.pht-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.pht-badge.status-available { background: rgba(16, 185, 129, 0.25); color: #34d399; border: 1px solid #10b981; }
+.pht-badge.status-locked { background: rgba(245, 158, 11, 0.25); color: #fbbf24; border: 1px solid #f59e0b; }
+.pht-badge.status-deposited { background: rgba(168, 85, 247, 0.25); color: #c084fc; border: 1px solid #a855f7; }
+.pht-badge.status-sold { background: rgba(239, 68, 68, 0.25); color: #f87171; border: 1px solid #ef4444; }
+.pht-info {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.pht-price {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-gold);
+}

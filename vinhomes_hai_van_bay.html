@@ -12,6 +12,7 @@
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script src="hvb_data.js"></script>
     <script src="project_data_adapter.js"></script>
+    <script src="lot_roof_labels.js"></script>
     <style>
         :root {
             --bg-dark: rgba(11, 18, 30, 0.88);
@@ -196,6 +197,24 @@
             transition: opacity 0.3s; opacity: 0;
         }
         .toast-msg.show { opacity: 1; }
+    
+        /* CURSOR HOVER TOOLTIP */
+        .lot-hover-tooltip {
+            position: absolute; pointer-events: none; z-index: 100;
+            background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(14px);
+            border: 1px solid var(--gold); border-radius: 10px;
+            padding: 8px 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+            display: none; flex-direction: column; gap: 3px;
+            transform: translate(14px, 14px);
+            transition: opacity 0.15s ease;
+            max-width: 260px;
+        }
+        .lht-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .lht-code { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 800; color: #fff; }
+        .lht-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; }
+        .lht-info { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+        .lht-price { font-size: 12px; color: var(--gold-bright); font-weight: 700; }
+
     </style>
 </head>
 <body>
@@ -217,6 +236,7 @@
         </div>
 
         <div class="top-actions">
+            <button class="action-pill active" id="btnToggleLabels" onclick="toggleLotLabels()">🏷️ Mã Căn: BẬT</button>
             <button class="action-pill active" id="btnToggleGround" onclick="toggleGround()">🗺️ Nền Vệ Tinh</button>
             <button class="action-pill" id="btnOrbit" onclick="toggleOrbit()">🔄 Xoay 360°</button>
             <a class="action-pill" href="index.html">⬅️ Master Portal</a>
@@ -254,6 +274,17 @@
         <div class="stat-item" style="color:#34d399">Đang mở bán: <span class="stat-val" id="stAvail" style="color:#34d399">-</span></div>
         <div class="stat-item" style="color:#fcd34d">Đã cọc: <span class="stat-val" id="stDep" style="color:#fcd34d">-</span></div>
         <div class="stat-item" style="color:#f87171">Đã bán: <span class="stat-val" id="stSold" style="color:#f87171">-</span></div>
+    </div>
+
+    
+    <!-- CURSOR HOVER TOOLTIP -->
+    <div class="lot-hover-tooltip" id="lotHoverTooltip">
+        <div class="lht-row">
+            <span class="lht-code" id="lhtCode">-</span>
+            <span class="lht-badge status-available" id="lhtStatus">Đang mở bán</span>
+        </div>
+        <div class="lht-info" id="lhtInfo">-</div>
+        <div class="lht-price" id="lhtPrice">-</div>
     </div>
 
     <div class="toast-msg" id="toastMsg"></div>
@@ -411,6 +442,18 @@
                     }
                 });
             }
+        
+            // 5. Lot Roof Labels (WebGL 3D text)
+            if (window.createLotRoofLabelsLayer && LOTS_3D && LOTS_3D.features && LOTS_3D.features.length) {
+                const roofLabelsLayer = window.createLotRoofLabelsLayer(
+                    'hvb-lot-roof-labels',
+                    cfg.center,
+                    LOTS_3D.features,
+                    LOTS_META,
+                    () => is3D
+                );
+                map.addLayer(roofLabelsLayer);
+            }
         }
 
         function buildZoneBar() {
@@ -444,15 +487,46 @@
         }
 
         function setupInteractions() {
-            const layerId = 'hvb-lots3d-layer';
-            map.on('click', layerId, (e) => {
-                if (e.features && e.features[0]) {
-                    const code = e.features[0].properties.code;
-                    openLotDetail(code);
-                }
+            const tooltip = document.getElementById('lotHoverTooltip');
+            const lhtCode = document.getElementById('lhtCode');
+            const lhtStatus = document.getElementById('lhtStatus');
+            const lhtInfo = document.getElementById('lhtInfo');
+            const lhtPrice = document.getElementById('lhtPrice');
+
+            const layers = ['hvb-lots3d-layer', 'hvb-lots2d-fill'];
+            layers.forEach(lyr => {
+                map.on('click', lyr, (e) => {
+                    if (e.features && e.features[0]) {
+                        const code = e.features[0].properties.code;
+                        openLotDetail(code);
+                    }
+                });
+
+                map.on('mousemove', lyr, (e) => {
+                    if (e.features && e.features[0] && e.features[0].properties) {
+                        map.getCanvas().style.cursor = 'pointer';
+                        const p = e.features[0].properties;
+                        const meta = LOTS_META[p.code] || p;
+                        lhtCode.textContent = meta.code || p.code;
+                        const st = meta.status || p.status || 'available';
+                        lhtStatus.className = 'lht-badge status-' + st;
+                        lhtStatus.textContent = st === 'available' ? 'Đang mở bán' : (st === 'locked' ? 'Đang khóa' : (st === 'deposited' ? 'Đã cọc' : 'Đã bán'));
+                        lhtInfo.textContent = (meta.kind || p.kind || 'Biệt thự/Liền kề') + ' · ' + (meta.area || p.area || 0) + ' m²';
+                        lhtPrice.textContent = meta.price ? 'Giá: ' + meta.price + ' tỷ VNĐ' : 'Giá: Liên hệ';
+
+                        if (tooltip) {
+                            tooltip.style.display = 'flex';
+                            tooltip.style.left = e.point.x + 'px';
+                            tooltip.style.top = e.point.y + 'px';
+                        }
+                    }
+                });
+
+                map.on('mouseleave', lyr, () => {
+                    map.getCanvas().style.cursor = '';
+                    if (tooltip) tooltip.style.display = 'none';
+                });
             });
-            map.on('mouseenter', layerId, () => { map.getCanvas().style.cursor = 'pointer'; });
-            map.on('mouseleave', layerId, () => { map.getCanvas().style.cursor = ''; });
         }
 
         function openLotDetail(code) {
@@ -556,12 +630,38 @@
             }
         }
 
+        let showLotLabels = true;
+        function toggleLotLabels() {
+            showLotLabels = !showLotLabels;
+            const btn = document.getElementById('btnToggleLabels');
+            if (btn) {
+                btn.classList.toggle('active', showLotLabels);
+                btn.innerHTML = showLotLabels ? '🏷️ Mã Căn: BẬT' : '🏷️ Mã Căn: TẮT';
+            }
+            if (map && map.getLayer('hvb-lot-roof-labels')) {
+                map.setLayoutProperty('hvb-lot-roof-labels', 'visibility', showLotLabels ? 'visible' : 'none');
+            }
+            showToast(showLotLabels ? 'Đã bật hiển thị mã căn / lô trên mái' : 'Đã ẩn hiển thị mã căn / lô trên mái');
+        }
+
         function onSearchLot(val) {
             const q = val.trim().toUpperCase();
             if (!q) return;
-            const code = Object.keys(LOTS_META).find(c => c.toUpperCase() === q);
+            const code = Object.keys(LOTS_META).find(c => {
+                const uc = c.toUpperCase();
+                return uc === q || uc.endsWith('-' + q) || uc.includes(q);
+            });
             if (code) {
                 openLotDetail(code);
+                const u = LOTS_META[code];
+                if (u && u.center) {
+                    map.flyTo({
+                        center: u.center,
+                        zoom: 18.2,
+                        pitch: is3D ? 60 : 0,
+                        duration: 1200
+                    });
+                }
             }
         }
 

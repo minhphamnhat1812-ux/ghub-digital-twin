@@ -2767,7 +2767,34 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Interactive Hover & Click Events
-  function setupInteractions() {
+    function setupInteractions() {
+    const tooltip = document.getElementById('portalHoverTooltip');
+    const phtCode = document.getElementById('phtCode');
+    const phtBadge = document.getElementById('phtBadge');
+    const phtInfo = document.getElementById('phtInfo');
+    const phtPrice = document.getElementById('phtPrice');
+
+    function showTooltip(point, code, status, info, price) {
+      if (!tooltip) return;
+      if (phtCode) phtCode.textContent = code;
+      const st = status || 'available';
+      if (phtBadge) {
+        phtBadge.className = 'pht-badge status-' + st;
+        phtBadge.textContent = st === 'available' ? 'Đang mở bán' : (st === 'locked' ? 'Đang khóa' : (st === 'deposited' ? 'Đã cọc' : 'Đã bán'));
+      }
+      if (phtInfo) phtInfo.textContent = info;
+      if (phtPrice) phtPrice.textContent = price || '';
+      tooltip.style.display = 'flex';
+      tooltip.style.left = point.x + 'px';
+      tooltip.style.top = point.y + 'px';
+    }
+
+    function hideTooltip() {
+      if (tooltip) tooltip.style.display = 'none';
+      map.getCanvas().style.cursor = '';
+    }
+
+    // Olympic Master Planning Zones
     map.on('mousemove', 'gh-zone-fill', () => {
       map.getCanvas().style.cursor = 'pointer';
     });
@@ -2789,6 +2816,127 @@ document.addEventListener('DOMContentLoaded', () => {
         bbox: props.bbox ? JSON.parse(props.bbox) : null
       });
     });
+
+    // Low-Rise and High-Rise Projects Lot/Unit Extrusion Layers
+    const interactiveExtrusions = [
+      {
+        layer: 'kingpark-lots-extrusion',
+        meta: () => window.KINGPARK_LOTS_META,
+        type: 'Vinhomes King Park · Bắc Ninh',
+        url: 'vinhomes_king_park.html',
+        btnText: '👑 Mở Sa Bàn 3D King Park'
+      },
+      {
+        layer: 'hvb-lots-extrusion',
+        meta: () => window.HVB_LOTS_META,
+        type: 'Vinhomes Hải Vân Bay · Đà Nẵng',
+        url: 'vinhomes_hai_van_bay.html',
+        btnText: '🌊 Mở Sa Bàn 3D Hải Vân Bay'
+      },
+      {
+        layer: 'vhhl-lots-extrusion',
+        meta: () => window.VHHL_LOTS_META,
+        type: 'Vinhomes Global Gate Hạ Long · Quảng Ninh',
+        url: 'vinhomes_global_gate_ha_long.html',
+        btnText: '🏰 Mở Sa Bàn 3D Hạ Long'
+      },
+      {
+        layer: 'vgp-lots-extrusion',
+        meta: () => window.VGP_LOTS_META,
+        type: 'Vinhomes Green Paradise · Cần Giờ',
+        url: 'vinhomes_green_paradise.html',
+        btnText: '🌴 Mở Sa Bàn 3D Cần Giờ'
+      },
+      {
+        layer: 'vgg-lots-extrusion',
+        meta: () => window.VGG_LOTS_META,
+        type: 'Vinhomes Global Gate · Cổ Loa',
+        url: 'vinhomes_global_gate.html',
+        btnText: '🏛️ Mở Sa Bàn 3D Cổ Loa'
+      },
+      {
+        layer: 'alluvia-lots-extrusion',
+        meta: () => window.ALLUVIA_LOTS_META,
+        type: 'Alluvia City · Hưng Yên',
+        url: 'alluvia_city.html',
+        btnText: '♨️ Mở Sa Bàn 3D Alluvia City'
+      }
+    ];
+
+    interactiveExtrusions.forEach(item => {
+      map.on('mousemove', item.layer, (e) => {
+        if (!e.features || !e.features[0] || !e.features[0].properties) return;
+        map.getCanvas().style.cursor = 'pointer';
+        const p = e.features[0].properties;
+        const meta = (item.meta && item.meta() && item.meta()[p.code]) || p;
+        const code = meta.code || p.code || 'Lô';
+        const st = meta.status || p.status || 'available';
+        const info = `${meta.kind || p.kind || 'Biệt thự/Liền kề'} · ${meta.area || p.area || 0} m²`;
+        const price = meta.price ? `Giá: ${meta.price} tỷ VNĐ` : 'Giá: Liên hệ';
+        showTooltip(e.point, code, st, info, price);
+      });
+
+      map.on('mouseleave', item.layer, hideTooltip);
+
+      map.on('click', item.layer, (e) => {
+        if (!e.features || !e.features[0] || !e.features[0].properties) return;
+        const p = e.features[0].properties;
+        const meta = (item.meta && item.meta() && item.meta()[p.code]) || p;
+        const code = meta.code || p.code;
+        const priceStr = meta.price ? `${meta.price} tỷ VNĐ` : 'Liên hệ';
+        const stStr = meta.status === 'available' ? 'Đang mở bán' : (meta.status === 'locked' ? 'Đang khóa' : (meta.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
+        showInspector({
+          type: item.type,
+          title: `Mã Lô: ${code}`,
+          area: `${meta.area || p.area || 0} m² · ${meta.kind || p.kind || 'Biệt thự'}`,
+          desc: `Phân khu: <strong>${meta.zone || p.zone || 'Khu đô thị'}</strong><br>Trạng thái: <strong>${stStr}</strong><br>Giá tham khảo: <strong>${priceStr}</strong><br><br><a href="${item.url}" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">${item.btnText}</a>`,
+          bbox: null,
+          center: meta.center,
+          zoom: 18.2
+        });
+      });
+    });
+
+    // Magnolia Tower floors & units interactions
+    const magLayers = ['magnolia-portal-floors', 'magnolia-portal-units'];
+    magLayers.forEach(l => {
+      map.on('mousemove', l, (e) => {
+        if (!e.features || !e.features[0] || !e.features[0].properties) return;
+        map.getCanvas().style.cursor = 'pointer';
+        const p = e.features[0].properties;
+        const code = p.code || ('Tầng ' + (p.f || p.floorNum || ''));
+        const st = p.status || 'available';
+        const info = `Căn hộ hạng sang · Tầng ${p.f || p.floorNum || ''} · ${p.areaNet || p.area || 68.5} m²`;
+        let price = 'Giá: Liên hệ';
+        try {
+          const pr = typeof p.prices === 'string' ? JSON.parse(p.prices) : p.prices;
+          if (pr && pr.price_tts) price = `Giá: ${(pr.price_tts / 1e9).toFixed(2)} tỷ VNĐ`;
+        } catch {}
+        showTooltip(e.point, code, st, info, price);
+      });
+
+      map.on('mouseleave', l, hideTooltip);
+
+      map.on('click', l, (e) => {
+        if (!e.features || !e.features[0] || !e.features[0].properties) return;
+        const p = e.features[0].properties;
+        const code = p.code || ('Tầng ' + (p.f || p.floorNum || ''));
+        let price = 'Liên hệ';
+        try {
+          const pr = typeof p.prices === 'string' ? JSON.parse(p.prices) : p.prices;
+          if (pr && pr.price_tts) price = `${(pr.price_tts / 1e9).toFixed(2)} tỷ VNĐ`;
+        } catch {}
+        showInspector({
+          type: 'The Magnolia · Galaxy Group',
+          title: `Căn Hộ ${code}`,
+          area: `${p.areaNet || p.area || 68.5} m² · ${p.unitTypeLabel || p.unitType || 'Căn hộ'}`,
+          desc: `Tòa tháp biểu tượng M ven sông Hồng & sông Đuống.<br>Tầng: <strong>${p.f || p.floorNum || ''}</strong><br>Giá VAT: <strong>${price}</strong><br><br><a href="the_magnolia.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🏙️ Mở Sa Bàn 3D The Magnolia</a>`,
+          bbox: null,
+          center: [105.87022, 21.05935],
+          zoom: 18.2
+        });
+      });
+    });
   }
 
   // Inspector card controller
@@ -2807,6 +2955,8 @@ document.addEventListener('DOMContentLoaded', () => {
       flyBtn.onclick = () => {
         if (info.bbox) {
           map.fitBounds(info.bbox, { padding: 60, pitch: 55, duration: 1600 });
+        } else if (info.center) {
+          map.flyTo({ center: info.center, zoom: info.zoom || 18, pitch: info.pitch || 55, duration: 1400 });
         }
       };
     }
@@ -4375,6 +4525,101 @@ document.addEventListener('DOMContentLoaded', () => {
                 selectLepFloor(parseInt(u.floorCode, 10), u.buildingCode);
               }
             });
+          });
+        }
+      }
+
+      
+      // The Magnolia units
+      if (val.startsWith('m.') || val.includes('magnolia') || 'the magnolia'.includes(val)) {
+        results.push({
+          title: 'The Magnolia · Tòa M (33 Tầng)',
+          sub: 'Căn hộ hạng sang ven sông Hồng & sông Đuống',
+          action: () => switchProject('magnolia')
+        });
+        if (window.MAGNOLIA_DATA && window.MAGNOLIA_DATA.geojsons && window.MAGNOLIA_DATA.geojsons.unitsByTower) {
+          const mUnits = window.MAGNOLIA_DATA.geojsons.unitsByTower.M?.features || [];
+          mUnits.slice(0, 150).forEach(u => {
+            const p = u.properties;
+            if (p.code && p.code.toLowerCase().includes(val)) {
+              results.push({
+                title: `Căn hộ ${p.code} · The Magnolia`,
+                sub: `Tầng ${p.f} · ${p.unitTypeLabel || p.unitType || 'Căn hộ'} · ${p.areaNet} m²`,
+                action: async () => {
+                  if (currentProject !== 'magnolia') await switchProject('magnolia');
+                  map.flyTo({ center: [105.87022, 21.05935], zoom: 18.2, pitch: 60, duration: 1400 });
+                }
+              });
+            }
+          });
+        }
+      }
+
+      // Vinhomes King Park lots
+      if (val.startsWith('dlth') || 'vinhomes king park'.includes(val) || 'king park'.includes(val)) {
+        results.push({
+          title: 'Vinhomes King Park · Bắc Ninh',
+          sub: '1.210 Lô Biệt Thự & Liền Kề Thấp Tầng',
+          action: () => switchProject('kingpark')
+        });
+        if (window.KINGPARK_LOTS_META) {
+          Object.values(window.KINGPARK_LOTS_META).forEach(lot => {
+            if (lot.code && (lot.code.toLowerCase() === val || lot.code.toLowerCase().endsWith('-' + val) || lot.code.toLowerCase().includes(val))) {
+              results.push({
+                title: `Lô ${lot.code} · King Park`,
+                sub: `${lot.kind} · ${lot.area} m² · ${lot.price ? lot.price + ' tỷ' : 'Liên hệ'}`,
+                action: async () => {
+                  if (currentProject !== 'kingpark') await switchProject('kingpark');
+                  if (lot.center) map.flyTo({ center: lot.center, zoom: 18.2, pitch: 58, duration: 1400 });
+                }
+              });
+            }
+          });
+        }
+      }
+
+      // Vinhomes Hải Vân Bay lots
+      if (val.startsWith('vk') || 'vinhomes hải vân bay'.includes(val) || 'hải vân bay'.includes(val)) {
+        results.push({
+          title: 'Vinhomes Hải Vân Bay · Đà Nẵng',
+          sub: '5.582 Lô Nghỉ Dưỡng Sinh Thái Ven Biển',
+          action: () => switchProject('hvb')
+        });
+        if (window.HVB_LOTS_META) {
+          Object.values(window.HVB_LOTS_META).slice(0, 1000).forEach(lot => {
+            if (lot.code && (lot.code.toLowerCase() === val || lot.code.toLowerCase().endsWith('-' + val) || lot.code.toLowerCase().includes(val))) {
+              results.push({
+                title: `Lô ${lot.code} · Hải Vân Bay`,
+                sub: `${lot.kind} · ${lot.area} m² · ${lot.price ? lot.price + ' tỷ' : 'Liên hệ'}`,
+                action: async () => {
+                  if (currentProject !== 'hvb') await switchProject('hvb');
+                  if (lot.center) map.flyTo({ center: lot.center, zoom: 18.2, pitch: 58, duration: 1400 });
+                }
+              });
+            }
+          });
+        }
+      }
+
+      // Vinhomes Global Gate Hạ Long lots
+      if (val.startsWith('bm') || 'hạ long'.includes(val) || 'global gate hạ long'.includes(val)) {
+        results.push({
+          title: 'Vinhomes Global Gate Hạ Long · Quảng Ninh',
+          sub: '4.690 Lô Thấp Tầng Bên Vịnh Hạ Long',
+          action: () => switchProject('vhhl')
+        });
+        if (window.VHHL_LOTS_META) {
+          Object.values(window.VHHL_LOTS_META).slice(0, 1000).forEach(lot => {
+            if (lot.code && (lot.code.toLowerCase() === val || lot.code.toLowerCase().endsWith('-' + val) || lot.code.toLowerCase().includes(val))) {
+              results.push({
+                title: `Lô ${lot.code} · Hạ Long`,
+                sub: `${lot.kind} · ${lot.area} m² · ${lot.price ? lot.price + ' tỷ' : 'Liên hệ'}`,
+                action: async () => {
+                  if (currentProject !== 'vhhl') await switchProject('vhhl');
+                  if (lot.center) map.flyTo({ center: lot.center, zoom: 18.2, pitch: 58, duration: 1400 });
+                }
+              });
+            }
           });
         }
       }
