@@ -4496,7 +4496,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const label = document.createElement('div');
     label.className = 'selected-unit-code';
     label.textContent = entry.code;
-    selectedUnitMarker = new maplibregl.Marker({ element: label, anchor: 'bottom' }).setLngLat(center).addTo(map);
+    // Project the label at the roof/floor elevation, so it cannot appear on the next lot in a tilted view.
+    const height = Number(p.top || p.height || p.h || 0);
+    const coordinate = maplibregl.MercatorCoordinate.fromLngLat(center, height);
+    const anchorId = 'gh-selected-unit-anchor';
+    label.style.position = 'absolute';
+    label.style.zIndex = '5';
+    label.style.transform = 'translate(-50%, -100%)';
+    map.getContainer().appendChild(label);
+    map.addLayer({
+      id: anchorId, type: 'custom', renderingMode: '3d',
+      render(gl, projection) {
+        const matrix = projection?.defaultProjectionData?.mainMatrix || projection;
+        if (!matrix) return;
+        const z = is3D ? coordinate.z : 0;
+        const w = matrix[3] * coordinate.x + matrix[7] * coordinate.y + matrix[11] * z + matrix[15];
+        label.style.display = w > 0 ? 'block' : 'none';
+        if (w <= 0) return;
+        const x = matrix[0] * coordinate.x + matrix[4] * coordinate.y + matrix[8] * z + matrix[12];
+        const y = matrix[1] * coordinate.x + matrix[5] * coordinate.y + matrix[9] * z + matrix[13];
+        const canvas = map.getCanvas();
+        label.style.left = `${(x / w + 1) * canvas.clientWidth / 2}px`;
+        label.style.top = `${(1 - y / w) * canvas.clientHeight / 2}px`;
+      },
+      onRemove() { label.remove(); }
+    });
+    selectedUnitMarker = { remove() { if (map.getLayer(anchorId)) map.removeLayer(anchorId); label.remove(); } };
     map.flyTo({ center, zoom: info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0, duration: 1000 });
   }
 

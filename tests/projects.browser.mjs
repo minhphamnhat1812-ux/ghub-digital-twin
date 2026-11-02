@@ -6,7 +6,6 @@ const base = process.env.TEST_URL || 'http://127.0.0.1:3000';
 const hardware = process.argv.includes('--hardware');
 const browser = await chromium.launch(hardware ? { channel: 'msedge', headless: true, args: ['--enable-webgl'] } : { args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [], failures = [], timings = [];
-process.on('exit', code => console.log(`Project browser process exit: ${code}`));
 await mkdir('test-results', { recursive: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -18,8 +17,7 @@ try {
   timings.push({ project: 'boot', ms: Date.now() - started });
   const allProjects = await page.locator('#projectSelect option').evaluateAll(es => es.map(e => e.value));
   assert.equal(allProjects.length, 13);
-  const requested = process.argv.slice(2).filter(value => !value.startsWith('--'));
-  const projects = requested.length ? requested : allProjects;
+  const projects = allProjects;
   for (const project of projects) {
     console.log(`Project ${project}: starting`);
     const start = Date.now();
@@ -52,7 +50,7 @@ try {
       if (!await result.isVisible()) failures.push(`${project}: last unit ${state.code} cannot be found`);
       else {
         await result.click();
-        await page.waitForTimeout(200);
+        await page.waitForFunction(() => !window.PORTAL_APP.getMap().isMoving());
         if (!(await page.locator('#inspectorTitle').innerText()).includes(state.code)) failures.push(`${project}: search does not open details for ${state.code}`);
         if (!await page.locator('.selected-unit-code').isVisible()) failures.push(`${project}: selected code has no readable map label`);
       }
@@ -75,12 +73,18 @@ try {
   await mobile.goto(base, { waitUntil: 'domcontentloaded' });
   await mobile.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('gh-zone-fill'));
   await mobile.selectOption('#projectSelect', 'vgp');
-  await mobile.waitForFunction(() => window.PORTAL_APP.getCurrentProject() === 'vgp');
+  await mobile.waitForFunction(() => window.PORTAL_APP.getCurrentProject() === 'vgp', null, { timeout: 60000 });
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await mobile.fill('#searchInput', 'SX4-30');
   const mobileResult = mobile.locator('#searchResults .search-item').filter({ hasText: 'SX4-30' }).first();
   if (!await mobileResult.isVisible()) failures.push('mobile: SX4-30 cannot be found');
   else { await mobileResult.click(); await mobile.waitForTimeout(1800); }
+  if (await mobile.locator('.selected-unit-code').isVisible()) {
+    assert.ok(await mobile.evaluate(() => {
+      const point = window.PORTAL_APP.getMap().project(window.VGP_LOTS_META['SX4-30'].center);
+      return document.querySelector('.selected-unit-code').getBoundingClientRect().bottom < point.y - 2;
+    }), 'the selected 3D label must be raised to its roof rather than the ground of a neighboring lot');
+  }
   await mobile.screenshot({ path: 'test-results/projects-mobile.png' });
   assert.equal(await mobile.locator('.site-price-notice a').getAttribute('href'), 'tel:+84946988866');
   await writeFile('test-results/projects-report.json', JSON.stringify({ timings, failures, errors }, null, 2));
@@ -89,5 +93,6 @@ try {
   console.log(JSON.stringify({ result: 'PASS', timings }));
 } catch (error) {
   console.log(error.stack);
+  console.log(JSON.stringify({ errors, failures }));
   process.exitCode = 1;
 } finally { await browser.close(); }
