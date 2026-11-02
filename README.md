@@ -1,6 +1,6 @@
 # G-Hub Digital Twin
 
-Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate và Vinhomes Green Paradise.
+Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate, Vinhomes Green Paradise, The Magnolia, Vinhomes King Park, Vinhomes Hải Vân Bay và Vinhomes Global Gate Hạ Long.
 
 Website: [ghub-digital-twin.minh-phamnhat1812.workers.dev](https://ghub-digital-twin.minh-phamnhat1812.workers.dev). [Trang quản trị](https://ghub-digital-twin.minh-phamnhat1812.workers.dev/admin).
 

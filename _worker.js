@@ -1,7 +1,7 @@
 /** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
 import initialCmsState from './cms_db.json' with { type: 'json' };
 const encoder = new TextEncoder();
-const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp']);
+const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl']);
 const ACTIONS = new Set(['update_unit', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
 const MAX_BODY = 1024 * 1024;
 

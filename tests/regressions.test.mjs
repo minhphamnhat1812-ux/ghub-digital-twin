@@ -97,7 +97,7 @@ test('login throttling bounds password guessing attempts', async () => {
 
 test('tower exports provide the geometry, ground and inventory consumed by the portal', async () => {
   const adapter = await readFile(new URL('../project_data_adapter.js', import.meta.url), 'utf8');
-  for (const project of ['mgc', 'parkland', 'cityon']) {
+  for (const project of ['mgc', 'parkland', 'cityon', 'magnolia']) {
     const window = {};
     const context = vm.createContext({ window });
     vm.runInContext(await readFile(new URL(`../${project}_data.js`, import.meta.url), 'utf8'), context);
@@ -115,18 +115,22 @@ test('admin prices and statuses reach high-rise and low-rise runtime inventory',
   const unit = { code: 'L1-01', status: 'available', prices: '{}' };
   const window = {
     MGC_DATA: { config: {}, geojsons: { unitsByTower: { L1: { features: [{ properties: unit }] } } } },
-    VGP_LOTS_META: { 'VT-01': { status: 'available', price: 10 } }
+    VGP_LOTS_META: { 'VT-01': { status: 'available', price: 10 } },
+    KINGPARK_LOTS_META: { 'KP-01': { status: 'available', price: 8 } }
   };
   vm.runInNewContext(adapter, { window });
   window.GHUB_DATA.applyOverrides({ units: {
     mgc: { 'L1-01': { status: 'sold', price: '12.5 Tỷ' } },
-    vgp: { 'VT-01': { status: 'deposit', price: '23,5 Tỷ' } }
+    vgp: { 'VT-01': { status: 'deposit', price: '23,5 Tỷ' } },
+    kingpark: { 'KP-01': { status: 'sold', price: '9.2 Tỷ' } }
   } });
   assert.equal(unit.status, 'sold');
   assert.equal(unit.priceFullVAT, 12500000000);
   assert.equal(JSON.parse(unit.prices).price_tts, 12500000000);
   assert.equal(window.VGP_LOTS_META['VT-01'].status, 'deposit');
   assert.equal(window.VGP_LOTS_META['VT-01'].price, 23.5);
+  assert.equal(window.KINGPARK_LOTS_META['KP-01'].status, 'sold');
+  assert.equal(window.KINGPARK_LOTS_META['KP-01'].price, 9.2);
 });
 
 test('public CMS reads retain inventory and prices while excluding private data, even with an admin token', async () => {

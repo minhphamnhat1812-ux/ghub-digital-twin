@@ -19,8 +19,8 @@
     return data;
   }
   function normalizeAll() {
-    for (const key of ['MGC_DATA', 'PARKLAND_DATA', 'CITYON_DATA']) normalizeTower(window[key]);
-    for (const project of ['alluvia', 'vgg', 'vgp']) {
+    for (const key of ['MGC_DATA', 'PARKLAND_DATA', 'CITYON_DATA', 'MAGNOLIA_DATA']) normalizeTower(window[key]);
+    for (const project of ['alluvia', 'vgg', 'vgp', 'kingpark', 'hvb', 'vhhl']) {
       const config = window[project.toUpperCase() + '_CONFIG'];
       // The legacy tile URLs return 404. Keep the packaged masterplan as the ground layer.
       if (config?.overlay) { delete config.overlay.tiles; delete config.overlay.under; }
@@ -31,7 +31,7 @@
     return Number.isFinite(number) && number > 0 ? (number < 10000 ? number * 1e9 : number) : 0;
   }
   function applyOverrides(state) {
-    for (const [project, key] of [['mgc', 'MGC_DATA'], ['parkland', 'PARKLAND_DATA'], ['cityon', 'CITYON_DATA']]) {
+    for (const [project, key] of [['mgc', 'MGC_DATA'], ['parkland', 'PARKLAND_DATA'], ['cityon', 'CITYON_DATA'], ['magnolia', 'MAGNOLIA_DATA']]) {
       const data = normalizeTower(window[key]);
       if (!data) continue;
       const overrides = state.units?.[project] || {};
@@ -59,7 +59,7 @@
         if (changes.price !== undefined) { unit.listedPrice = amount(changes.price); unit.priceFullVAT = unit.listedPrice; }
       }
     }
-    for (const project of ['alluvia', 'vgg', 'vgp']) {
+    for (const project of ['alluvia', 'vgg', 'vgp', 'kingpark', 'hvb', 'vhhl']) {
       const meta = window[project.toUpperCase() + '_LOTS_META'];
       for (const [code, changes] of Object.entries(state.units?.[project] || {})) {
         if (!meta?.[code]) continue;

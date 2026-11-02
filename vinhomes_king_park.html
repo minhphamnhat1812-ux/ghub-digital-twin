@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vinhomes King Park — Sa Bàn 3D/2D Thấp Tầng (1.210 Lô) | G-Hub Digital Twin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <link rel="manifest" href="manifest.json" />
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="kingpark_data.js"></script>
+    <script src="project_data_adapter.js"></script>
+    <style>
+        :root {
+            --bg-dark: rgba(11, 18, 30, 0.88);
+            --bg-panel: rgba(15, 23, 38, 0.94);
+            --bg-card: rgba(26, 37, 58, 0.78);
+            --gold: #e5b869;
+            --gold-bright: #fcd34d;
+            --cyan: #22d3ee;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --rose: #ef4444;
+            --theme-color: #0ea5e9;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-glass: rgba(255, 255, 255, 0.12);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            width: 100%; height: 100%; overflow: hidden;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background: #08111e; color: var(--text-main);
+            user-select: none;
+        }
+        #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+        /* TOP HEADER BAR */
+        .top-bar {
+            position: absolute; top: 12px; left: 12px; right: 12px; height: 58px;
+            background: var(--bg-panel); backdrop-filter: blur(18px);
+            border: 1px solid var(--border-glass); border-radius: 14px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 16px; z-index: 30;
+            box-shadow: 0 12px 34px rgba(0,0,0,0.45);
+        }
+        .brand-box { display: flex; align-items: center; gap: 12px; }
+        .brand-badge {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: #fff; font-weight: 800; font-size: 11px; letter-spacing: 0.8px;
+            padding: 5px 10px; border-radius: 8px; text-transform: uppercase;
+        }
+        .brand-title { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.2px; }
+        .brand-sub { font-size: 11px; color: var(--gold); font-weight: 600; }
+
+        /* MODE TABS */
+        .mode-tabs {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(8, 13, 23, 0.75); padding: 4px; border-radius: 10px;
+            border: 1px solid var(--border-glass);
+        }
+        .mode-btn {
+            background: transparent; border: none; color: var(--text-muted);
+            font-family: inherit; font-size: 12px; font-weight: 700;
+            padding: 7px 13px; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+        }
+        .mode-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .top-actions { display: flex; align-items: center; gap: 8px; }
+        .action-pill {
+            background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-glass);
+            color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 600;
+            padding: 7px 12px; border-radius: 8px; cursor: pointer; text-decoration: none;
+            display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+        }
+        .action-pill:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+        .action-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+        /* ZONE RIBBON */
+        .zone-bar {
+            position: absolute; top: 78px; left: 12px; z-index: 25;
+            display: flex; align-items: center; gap: 6px;
+            background: var(--bg-dark); backdrop-filter: blur(14px);
+            padding: 6px 12px; border-radius: 12px; border: 1px solid var(--border-glass);
+            max-width: calc(100vw - 420px); overflow-x: auto;
+        }
+        .zone-bar-label { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; margin-right: 4px; white-space: nowrap; }
+        .z-pill {
+            background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-glass);
+            color: var(--text-muted); font-size: 11px; font-weight: 700;
+            padding: 5px 12px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            white-space: nowrap; display: flex; align-items: center; gap: 6px;
+        }
+        .z-pill:hover, .z-pill.active {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: #fff; border-color: var(--gold);
+        }
+
+        /* SEARCH BAR */
+        .search-box {
+            position: absolute; top: 126px; left: 12px; z-index: 25;
+            background: var(--bg-panel); backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass); border-radius: 10px;
+            padding: 4px 10px; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+        }
+        .search-input {
+            background: transparent; border: none; outline: none;
+            color: #fff; font-family: inherit; font-size: 12px; font-weight: 600;
+            width: 160px;
+        }
+        .search-input::placeholder { color: var(--text-muted); }
+
+        /* RIGHT INVENTORY & UNIT DRAWER */
+        .drawer-panel {
+            position: absolute; top: 78px; right: 12px; bottom: 24px; width: 380px;
+            background: var(--bg-panel); backdrop-filter: blur(24px);
+            border: 1px solid var(--border-glass); border-radius: 16px;
+            display: flex; flex-direction: column; z-index: 25;
+            box-shadow: 0 20px 48px rgba(0,0,0,0.6); overflow: hidden;
+        }
+        .drawer-header {
+            padding: 14px 18px; border-bottom: 1px solid var(--border-glass);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .drawer-title { font-size: 14px; font-weight: 800; color: #fff; }
+        .drawer-close {
+            background: transparent; border: none; color: var(--text-muted);
+            font-size: 18px; cursor: pointer; padding: 4px 8px;
+        }
+        .drawer-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+        /* UNIT DETAIL MODAL CARD */
+        .unit-card {
+            background: var(--bg-card); border: 1px solid var(--border-glass);
+            border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .unit-title-row { display: flex; align-items: center; justify-content: space-between; }
+        .unit-code { font-size: 18px; font-weight: 800; color: var(--gold-bright); font-family: 'Space Grotesk', sans-serif; }
+        .unit-badge-status {
+            padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase;
+        }
+        .status-available { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+        .status-locked { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+        .status-deposited { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid #a855f7; }
+        .status-sold { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+
+        .unit-metric-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+        }
+        .metric-box {
+            background: rgba(15, 23, 42, 0.6); padding: 8px 10px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .metric-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+        .metric-val { font-size: 13px; font-weight: 700; color: #fff; margin-top: 2px; }
+
+        .price-hero {
+            background: linear-gradient(135deg, rgba(217, 119, 6, 0.25), rgba(180, 83, 9, 0.15));
+            border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 10px;
+            padding: 12px; text-align: center;
+        }
+        .price-label { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
+        .price-val { font-size: 22px; font-weight: 800; color: #fff; font-family: 'Space Grotesk', sans-serif; margin-top: 2px; }
+
+        .facade-preview-img {
+            width: 100%; height: 190px; object-fit: cover; background: #0c1524;
+            border-radius: 10px; border: 1px solid var(--border-glass);
+        }
+
+        /* QUICK STATS CHIPS */
+        .stats-bar {
+            position: absolute; bottom: 12px; left: 12px; z-index: 20;
+            display: flex; align-items: center; gap: 10px;
+            background: var(--bg-dark); backdrop-filter: blur(14px);
+            padding: 6px 14px; border-radius: 12px; border: 1px solid var(--border-glass);
+            font-size: 11px; font-weight: 600; color: var(--text-muted);
+        }
+        .stat-item { display: flex; align-items: center; gap: 6px; }
+        .stat-val { color: #fff; font-weight: 800; }
+
+        /* FLOATING TOAST */
+        .toast-msg {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--bg-panel); color: #fff; padding: 10px 20px;
+            border-radius: 10px; border: 1px solid var(--border-glass);
+            font-size: 12px; font-weight: 700; z-index: 100;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); pointer-events: none;
+            transition: opacity 0.3s; opacity: 0;
+        }
+        .toast-msg.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <!-- TOP HEADER -->
+    <header class="top-bar">
+        <div class="brand-box">
+            <span class="brand-badge">KING PARK 3D</span>
+            <div>
+                <div class="brand-title">VINHOMES KING PARK · BẮC NINH</div>
+                <div class="brand-sub">Khu đô thị mới phía Tây Bắc TP Bắc Ninh · 1.210 Lô Thấp Tầng</div>
+            </div>
+        </div>
+
+        <div class="mode-tabs">
+            <button class="mode-btn active" id="btnMode3D" onclick="setMode3D()">🏙️ Sa Bàn 3D (1.210 Lô)</button>
+            <button class="mode-btn" id="btnMode2D" onclick="setMode2D()">🗺️ Mặt Bằng 2D</button>
+        </div>
+
+        <div class="top-actions">
+            <button class="action-pill active" id="btnToggleGround" onclick="toggleGround()">🗺️ Nền Vệ Tinh</button>
+            <button class="action-pill" id="btnOrbit" onclick="toggleOrbit()">🔄 Xoay 360°</button>
+            <a class="action-pill" href="index.html">⬅️ Master Portal</a>
+            <a class="action-pill" href="admin.html">⚙️ Quản Trị</a>
+        </div>
+    </header>
+
+    <!-- ZONE SELECTION RIBBON -->
+    <nav class="zone-bar" id="zoneBar">
+        <span class="zone-bar-label">Phân khu:</span>
+        <button class="z-pill active" onclick="selectZone('ALL')">Toàn Dự Án (1.210 Lô)</button>
+        <!-- Populated dynamically -->
+    </nav>
+
+    <!-- SEARCH LOT -->
+    <div class="search-box">
+        <span>🔎</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="Tìm mã lô (vd: DLTH-135)..." oninput="onSearchLot(this.value)">
+    </div>
+
+    <!-- RIGHT DRAWER -->
+    <aside class="drawer-panel" id="drawerPanel" style="display: none;">
+        <div class="drawer-header">
+            <span class="drawer-title" id="drawerTitle">CHI TIẾT LÔ ĐẤT</span>
+            <button class="drawer-close" onclick="closeDrawer()">✕</button>
+        </div>
+        <div class="drawer-body" id="drawerBody">
+            <!-- Populated on lot click -->
+        </div>
+    </aside>
+
+    <!-- BOTTOM STATS -->
+    <div class="stats-bar">
+        <div class="stat-item">Tổng số lô: <span class="stat-val">1.210</span></div>
+        <div class="stat-item" style="color:#34d399">Đang mở bán: <span class="stat-val" id="stAvail" style="color:#34d399">-</span></div>
+        <div class="stat-item" style="color:#fcd34d">Đã cọc: <span class="stat-val" id="stDep" style="color:#fcd34d">-</span></div>
+        <div class="stat-item" style="color:#f87171">Đã bán: <span class="stat-val" id="stSold" style="color:#f87171">-</span></div>
+    </div>
+
+    <div class="toast-msg" id="toastMsg"></div>
+
+    <script src="cms_sync_engine.js"></script>
+
+    <script>
+        window.SHOWROOM_KEY = 'kingpark';
+        const DATA_CONFIG = window.KINGPARK_CONFIG;
+        const LOTS_META = window.KINGPARK_LOTS_META || {};
+        const LOTS_2D = window.KINGPARK_LOTS_2D;
+        const LOTS_3D = window.KINGPARK_LOTS_3D;
+        const ZONES = window.KINGPARK_ZONES || {};
+        const ZONES_GEO = window.KINGPARK_ZONES_GEOJSON;
+        const LANDMARKS_GEO = window.KINGPARK_LANDMARKS_GEOJSON;
+
+        let map = null;
+        let is3D = true;
+        let isOrbiting = false;
+        let orbitTimer = null;
+        let activeZone = 'ALL';
+
+        function showToast(text) {
+            const toast = document.getElementById('toastMsg');
+            toast.innerText = text;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function initMap() {
+            const cfg = DATA_CONFIG;
+            map = new maplibregl.Map({
+                container: 'map',
+                style: {
+                    version: 8,
+                    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+                    sources: {
+                        'esri-sat': {
+                            type: 'raster',
+                            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+                            tileSize: 256,
+                            maxzoom: 19
+                        },
+                        'kingpark-ground-src': {
+                            type: 'image',
+                            url: cfg.overlay.ground,
+                            coordinates: cfg.overlay.corners
+                        }
+                    },
+                    layers: [
+                        {
+                            id: 'esri-sat-layer',
+                            type: 'raster',
+                            source: 'esri-sat',
+                            paint: { 'raster-opacity': 0.85 }
+                        },
+                        {
+                            id: 'kingpark-ground-layer',
+                            type: 'raster',
+                            source: 'kingpark-ground-src',
+                            paint: { 'raster-opacity': 0.95 }
+                        }
+                    ]
+                },
+                center: cfg.center,
+                zoom: cfg.zoom,
+                bearing: cfg.bearing,
+                pitch: cfg.pitch,
+                antialias: true
+            });
+
+            map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+
+            map.on('load', () => {
+                setupLayers();
+                buildZoneBar();
+                setupInteractions();
+                updateStats();
+            });
+        }
+
+        function setupLayers() {
+            // 1. Zones fill / line
+            if (ZONES_GEO && ZONES_GEO.features.length) {
+                map.addSource('kingpark-zones-src', { type: 'geojson', data: ZONES_GEO });
+                map.addLayer({
+                    id: 'kingpark-zones-line',
+                    type: 'line',
+                    source: 'kingpark-zones-src',
+                    paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-dasharray': [3, 2] }
+                });
+            }
+
+            // 2. Landmarks Extrusion
+            if (LANDMARKS_GEO && LANDMARKS_GEO.features.length) {
+                map.addSource('kingpark-landmarks-src', { type: 'geojson', data: LANDMARKS_GEO });
+                map.addLayer({
+                    id: 'kingpark-landmarks-layer',
+                    type: 'fill-extrusion',
+                    source: 'kingpark-landmarks-src',
+                    paint: {
+                        'fill-extrusion-color': ['get', 'color'],
+                        'fill-extrusion-height': ['get', 'h'],
+                        'fill-extrusion-base': 0,
+                        'fill-extrusion-opacity': 0.75
+                    }
+                });
+            }
+
+            // 3. Lots 2D Layer
+            if (LOTS_2D && LOTS_2D.features.length) {
+                map.addSource('kingpark-lots2d-src', { type: 'geojson', data: LOTS_2D });
+                map.addLayer({
+                    id: 'kingpark-lots2d-fill',
+                    type: 'fill',
+                    source: 'kingpark-lots2d-src',
+                    layout: { visibility: 'none' },
+                    paint: {
+                        'fill-color': [
+                            'case',
+                            ['==', ['get', 'status'], 'available'], '#10b981',
+                            ['==', ['get', 'status'], 'locked'], '#f59e0b',
+                            ['==', ['get', 'status'], 'deposited'], '#a855f7',
+                            '#ef4444'
+                        ],
+                        'fill-opacity': 0.75
+                    }
+                });
+                map.addLayer({
+                    id: 'kingpark-lots2d-line',
+                    type: 'line',
+                    source: 'kingpark-lots2d-src',
+                    paint: { 'line-color': '#ffffff', 'line-width': 0.8, 'line-opacity': 0.6 }
+                });
+            }
+
+            // 4. Lots 3D Extrusion Layer
+            if (LOTS_3D && LOTS_3D.features.length) {
+                map.addSource('kingpark-lots3d-src', { type: 'geojson', data: LOTS_3D });
+                map.addLayer({
+                    id: 'kingpark-lots3d-layer',
+                    type: 'fill-extrusion',
+                    source: 'kingpark-lots3d-src',
+                    paint: {
+                        'fill-extrusion-color': [
+                            'case',
+                            ['==', ['get', 'status'], 'available'], '#10b981',
+                            ['==', ['get', 'status'], 'locked'], '#f59e0b',
+                            ['==', ['get', 'status'], 'deposited'], '#a855f7',
+                            '#ef4444'
+                        ],
+                        'fill-extrusion-height': ['get', 'height'],
+                        'fill-extrusion-base': 0,
+                        'fill-extrusion-opacity': 0.92
+                    }
+                });
+            }
+        }
+
+        function buildZoneBar() {
+            const bar = document.getElementById('zoneBar');
+            for (const [key, z] of Object.entries(ZONES)) {
+                const btn = document.createElement('button');
+                btn.className = 'z-pill';
+                btn.id = `zone-pill-${key}`;
+                btn.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${z.color || '#10b981'}"></span>${z.name}`;
+                btn.onclick = () => selectZone(key);
+                bar.appendChild(btn);
+            }
+        }
+
+        function selectZone(key) {
+            activeZone = key;
+            document.querySelectorAll('.z-pill').forEach(el => el.classList.remove('active'));
+            if (key === 'ALL') {
+                document.querySelector('.z-pill').classList.add('active');
+                if (map.getLayer('kingpark-lots3d-layer')) map.setFilter('kingpark-lots3d-layer', null);
+                if (map.getLayer('kingpark-lots2d-fill')) map.setFilter('kingpark-lots2d-fill', null);
+                showToast('Hiển thị toàn bộ phân khu');
+            } else {
+                const pill = document.getElementById(`zone-pill-${key}`);
+                if (pill) pill.classList.add('active');
+                const filter = ['==', ['get', 'zone'], key];
+                if (map.getLayer('kingpark-lots3d-layer')) map.setFilter('kingpark-lots3d-layer', filter);
+                if (map.getLayer('kingpark-lots2d-fill')) map.setFilter('kingpark-lots2d-fill', filter);
+                showToast(`Phân khu: ${ZONES[key]?.name || key}`);
+            }
+        }
+
+        function setupInteractions() {
+            const layerId = 'kingpark-lots3d-layer';
+            map.on('click', layerId, (e) => {
+                if (e.features && e.features[0]) {
+                    const code = e.features[0].properties.code;
+                    openLotDetail(code);
+                }
+            });
+            map.on('mouseenter', layerId, () => { map.getCanvas().style.cursor = 'pointer'; });
+            map.on('mouseleave', layerId, () => { map.getCanvas().style.cursor = ''; });
+        }
+
+        function openLotDetail(code) {
+            const u = LOTS_META[code];
+            if (!u) return;
+
+            const drawer = document.getElementById('drawerPanel');
+            const body = document.getElementById('drawerBody');
+            drawer.style.display = 'flex';
+
+            const statusLabel = u.status === 'available' ? 'Đang mở bán' : (u.status === 'locked' ? 'Đang khóa' : (u.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
+
+            body.innerHTML = `
+                <div class="unit-card">
+                    <div class="unit-title-row">
+                        <span class="unit-code">${code}</span>
+                        <span class="unit-badge-status status-${u.status}">${statusLabel}</span>
+                    </div>
+
+                    <div class="price-hero">
+                        <div class="price-label">Giá bán tham khảo (tạm tính)</div>
+                        <div class="price-val">${u.price ? u.price + ' tỷ VNĐ' : 'Liên hệ'}</div>
+                    </div>
+
+                    <div class="unit-metric-grid">
+                        <div class="metric-box">
+                            <div class="metric-lbl">Phân khu</div>
+                            <div class="metric-val">${ZONES[u.zone]?.name || u.zone}</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">Loại hình</div>
+                            <div class="metric-val">${u.kind}</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">Diện tích đất</div>
+                            <div class="metric-val">${u.area} m²</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">Số tầng</div>
+                            <div class="metric-val">${u.floors || 4} tầng</div>
+                        </div>
+                        ${u.front ? `<div class="metric-box"><div class="metric-lbl">Mặt tiền</div><div class="metric-val">${u.front} m</div></div>` : ''}
+                        ${u.depth ? `<div class="metric-box"><div class="metric-lbl">Chiều sâu</div><div class="metric-val">${u.depth} m</div></div>` : ''}
+                    </div>
+
+                    ${u.style ? `<div class="metric-box"><div class="metric-lbl">Kiến trúc</div><div class="metric-val">${u.style}</div></div>` : ''}
+                    ${u.facade ? `<div><img src="${u.facade}" class="facade-preview-img" alt="Phối cảnh" /></div>` : ''}
+                </div>
+            `;
+
+            if (u.center && u.center[0]) {
+                map.easeTo({ center: u.center, zoom: 17.5, duration: 1000 });
+            }
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawerPanel').style.display = 'none';
+        }
+
+        function setMode3D() {
+            is3D = true;
+            document.getElementById('btnMode3D').classList.add('active');
+            document.getElementById('btnMode2D').classList.remove('active');
+            map.easeTo({ pitch: DATA_CONFIG.pitch, duration: 1000 });
+            if (map.getLayer('kingpark-lots3d-layer')) map.setLayoutProperty('kingpark-lots3d-layer', 'visibility', 'visible');
+            if (map.getLayer('kingpark-lots2d-fill')) map.setLayoutProperty('kingpark-lots2d-fill', 'visibility', 'none');
+            showToast('Chế độ sa bàn 3D thực tế');
+        }
+
+        function setMode2D() {
+            is3D = false;
+            document.getElementById('btnMode2D').classList.add('active');
+            document.getElementById('btnMode3D').classList.remove('active');
+            map.easeTo({ pitch: 0, duration: 1000 });
+            if (map.getLayer('kingpark-lots3d-layer')) map.setLayoutProperty('kingpark-lots3d-layer', 'visibility', 'none');
+            if (map.getLayer('kingpark-lots2d-fill')) map.setLayoutProperty('kingpark-lots2d-fill', 'visibility', 'visible');
+            showToast('Chế độ mặt bằng 2D quy hoạch');
+        }
+
+        function toggleGround() {
+            const btn = document.getElementById('btnToggleGround');
+            const vis = map.getLayoutProperty('kingpark-ground-layer', 'visibility') === 'none' ? 'visible' : 'none';
+            map.setLayoutProperty('kingpark-ground-layer', 'visibility', vis);
+            btn.classList.toggle('active', vis === 'visible');
+        }
+
+        function toggleOrbit() {
+            const btn = document.getElementById('btnOrbit');
+            isOrbiting = !isOrbiting;
+            btn.classList.toggle('active', isOrbiting);
+            if (isOrbiting) {
+                let b = map.getBearing();
+                orbitTimer = setInterval(() => {
+                    b = (b + 0.3) % 360;
+                    map.setBearing(b);
+                }, 50);
+                showToast('Bắt đầu quay 360° tự động');
+            } else {
+                clearInterval(orbitTimer);
+                showToast('Dừng quay 360°');
+            }
+        }
+
+        function onSearchLot(val) {
+            const q = val.trim().toUpperCase();
+            if (!q) return;
+            const code = Object.keys(LOTS_META).find(c => c.toUpperCase() === q);
+            if (code) {
+                openLotDetail(code);
+            }
+        }
+
+        function updateStats() {
+            let avail = 0, dep = 0, sold = 0;
+            for (const u of Object.values(LOTS_META)) {
+                if (u.status === 'available') avail++;
+                else if (u.status === 'deposited') dep++;
+                else if (u.status === 'sold') sold++;
+            }
+            document.getElementById('stAvail').innerText = avail;
+            document.getElementById('stDep').innerText = dep;
+            document.getElementById('stSold').innerText = sold;
+        }
+
+        window.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>

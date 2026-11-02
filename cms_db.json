@@ -9,7 +9,11 @@
     "cityon": {},
     "alluvia": {},
     "vgg": {},
-    "vgp": {}
+    "vgp": {},
+    "magnolia": {},
+    "kingpark": {},
+    "hvb": {},
+    "vhhl": {}
   },
   "towers": {},
   "projects": {
@@ -54,6 +58,26 @@
       "title": "VINHOMES GREEN PARADISE — CẦN GIỜ, TP.HCM",
       "subtitle": "7.599 Lô Biệt Thự Biển · Tháp Hải Đăng 108 Tầng · 2.870 ha",
       "badge": "G-HUB SUPER MEGA 3D"
+    },
+    "magnolia": {
+      "title": "THE MAGNOLIA",
+      "subtitle": "Tòa M 33 Tầng · Căn Hộ Hạng Sang Ven Sông · Long Biên, Hà Nội",
+      "badge": "G-HUB 3D TWIN"
+    },
+    "kingpark": {
+      "title": "VINHOMES KING PARK — BẮC NINH",
+      "subtitle": "1.210 Lô Thấp Tầng · Khu đô thị mới Tây Bắc TP Bắc Ninh",
+      "badge": "G-HUB 3D TWIN"
+    },
+    "hvb": {
+      "title": "VINHOMES HẢI VÂN BAY — ĐÀ NẴNG",
+      "subtitle": "5.582 Lô Thấp Tầng · Quần thể nghỉ dưỡng sinh thái Làng Vân",
+      "badge": "G-HUB 3D TWIN"
+    },
+    "vhhl": {
+      "title": "VINHOMES GLOBAL GATE HẠ LONG",
+      "subtitle": "4.690 Lô Thấp Tầng · Vịnh Thiên Đường, Quảng Ninh",
+      "badge": "G-HUB 3D TWIN"
     }
   },
   "zones": {},

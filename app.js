@@ -83,6 +83,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let mgcFacadeLayer = null;
   let mgcWaveParkLayer = null;
 
+  // The Magnolia State
+  let magnoliaMarkers = [];
+
   // The Parkland State
   let parklandMarkers = [];
   let parklandFacadeLayer = null;
@@ -197,6 +200,87 @@ document.addEventListener('DOMContentLoaded', () => {
     'alluvia-trees-crown',
     'alluvia-lots-extrusion',
     'alluvia-lot-roof-labels'
+  ];
+
+  const MAGNOLIA_CAMERA = {
+    center: [105.87022, 21.05935],
+    zoom: 17.3,
+    pitch: 55,
+    bearing: 20
+  };
+
+  const MAGNOLIA_REGIONAL_CAMERA = {
+    center: [105.65850, 21.19565],
+    zoom: 11.39,
+    pitch: 45,
+    bearing: 180
+  };
+
+  const MAGNOLIA_LAYER_IDS = [
+    'magnolia-ground-wide-0',
+    'magnolia-ground-wide-1',
+    'magnolia-blocks-layer',
+    'magnolia-lake-layer',
+    'magnolia-roads-layer',
+    'magnolia-portal-floors',
+    'magnolia-portal-units'
+  ];
+
+  // King Park State
+  let kingparkMarkers = [];
+  const KINGPARK_CAMERA = {
+    center: [106.0605, 21.2112],
+    zoom: 15.8,
+    pitch: 52,
+    bearing: -15
+  };
+  const KINGPARK_LAYER_IDS = [
+    'kingpark-ground-layer',
+    'kingpark-zone-fill',
+    'kingpark-zone-line',
+    'kingpark-landmarks-3d',
+    'kingpark-lots-2d-fill',
+    'kingpark-lots-2d-line',
+    'kingpark-lots-extrusion',
+    'kingpark-lot-roof-labels'
+  ];
+
+  // Hải Vân Bay State
+  let hvbMarkers = [];
+  const HVB_CAMERA = {
+    center: [108.117, 16.145],
+    zoom: 14.8,
+    pitch: 52,
+    bearing: 25
+  };
+  const HVB_LAYER_IDS = [
+    'hvb-ground-layer',
+    'hvb-zone-fill',
+    'hvb-zone-line',
+    'hvb-landmarks-3d',
+    'hvb-lots-2d-fill',
+    'hvb-lots-2d-line',
+    'hvb-lots-extrusion',
+    'hvb-lot-roof-labels'
+  ];
+
+  // Global Gate Hạ Long State
+  let vhhlMarkers = [];
+  const VHHL_CAMERA = {
+    center: [106.94658, 20.95882],
+    zoom: 14.5,
+    pitch: 50,
+    bearing: -10
+  };
+  const VHHL_LAYER_IDS = [
+    'vhhl-ground-layer',
+    'vhhl-zone-fill',
+    'vhhl-zone-line',
+    'vhhl-landmarks-3d',
+    'vhhl-lots-2d-fill',
+    'vhhl-lots-2d-line',
+    'vhhl-lots-extrusion',
+    'vhhl-lot-roof-labels'
   ];
 
   const PARKLAND_CAMERA = {
@@ -1509,7 +1593,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const projectFiles = {
     hsg: 'hsg_data.js', lep: 'lep_data.js', mgc: 'mgc_data.js',
     parkland: 'parkland_data.js', cityon: 'cityon_data.js',
-    alluvia: 'alluvia_data.js', vgg: 'vgg_data.js', vgp: 'vgp_data.js'
+    alluvia: 'alluvia_data.js', vgg: 'vgg_data.js', vgp: 'vgp_data.js', magnolia: 'magnolia_data.js', kingpark: 'kingpark_data.js', hvb: 'hvb_data.js', vhhl: 'vhhl_data.js'
   };
   const loadedProjects = new Set(['vinhomes']);
   const pendingScripts = new Map();
@@ -1523,7 +1607,11 @@ document.addEventListener('DOMContentLoaded', () => {
     cityon: [setupCityOnLayers, renderCityOnMarkers],
     alluvia: [setupAlluviaLayers, renderAlluviaMarkers],
     vgg: [setupVggLayers, renderVggMarkers],
-    vgp: [setupVgpLayers, renderVgpMarkers]
+    vgp: [setupVgpLayers, renderVgpMarkers],
+    magnolia: [setupMagnoliaLayers, renderMagnoliaMarkers],
+    kingpark: [setupKingParkLayers, renderKingParkMarkers],
+    hvb: [setupHvbLayers, renderHvbMarkers],
+    vhhl: [setupVhhlLayers, renderVhhlMarkers]
   };
   async function switchProject(proj) {
     const request = ++projectRequest;
@@ -1550,6 +1638,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (proj === 'mgc') initMgcControls();
         if (proj === 'parkland') initParklandControls();
         if (proj === 'cityon') initCityOnControls();
+        if (proj === 'magnolia') initMagnoliaControls();
+        if (proj === 'kingpark') initKingParkControls();
+        if (proj === 'hvb') initHvbControls();
+        if (proj === 'vhhl') initVhhlControls();
         loadedProjects.add(proj);
         window.dispatchEvent(new Event('ghub:project-loaded'));
       } catch (error) {
@@ -1601,7 +1693,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Hide Parkland, CityOn, Alluvia, VGG, VGP by default across all transitions
     if (navParkland) navParkland.style.display = 'none';
     if (panelParkland) panelParkland.style.display = 'none';
-    ['navCityOn', 'navAlluvia', 'navVGG', 'navVGP'].forEach(id => {
+    ['navCityOn', 'navAlluvia', 'navVGG', 'navVGP', 'navMagnolia', 'navKingPark', 'navHVB', 'navVHHL'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     });
@@ -1610,6 +1702,15 @@ document.addEventListener('DOMContentLoaded', () => {
     setLayerListVis(ALLUVIA_LAYER_IDS, 'none');
     setLayerListVis(VGG_LAYER_IDS, 'none');
     setLayerListVis(VGP_LAYER_IDS, 'none');
+    setLayerListVis(MAGNOLIA_LAYER_IDS, 'none');
+    setLayerListVis(KINGPARK_LAYER_IDS, 'none');
+    setLayerListVis(HVB_LAYER_IDS, 'none');
+    setLayerListVis(VHHL_LAYER_IDS, 'none');
+    const panelMagnolia = document.getElementById('panelMagnolia'); if (panelMagnolia) panelMagnolia.style.display = 'none';
+    magnoliaMarkers.forEach(m => { m.getElement().style.display = 'none'; });
+    kingparkMarkers.forEach(m => { m.getElement().style.display = 'none'; });
+    hvbMarkers.forEach(m => { m.getElement().style.display = 'none'; });
+    vhhlMarkers.forEach(m => { m.getElement().style.display = 'none'; });
     parklandMarkers.forEach(m => { m.getElement().style.display = 'none'; });
     cityonMarkers.forEach(m => { m.getElement().style.display = 'none'; });
     alluviaMarkers.forEach(m => { m.getElement().style.display = 'none'; });
@@ -1998,6 +2099,104 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       showToast('🌴 Đã chuyển sang: Vinhomes Green Paradise Cần Giờ (7.599 Lô & Tháp 108 Tầng)');
+    } else if (proj === 'magnolia') {
+      if (brandLogo) {
+        brandLogo.textContent = 'MG';
+        brandLogo.classList.remove('hsg-mode');
+        brandLogo.classList.add('lep-mode');
+      }
+      if (brandSubtitle) {
+        brandSubtitle.textContent = 'The Magnolia · Galaxy Group · Tòa M 33 Tầng Ven Sông (514 Căn Hộ)';
+      }
+      const navMagnolia = document.getElementById('navMagnolia');
+      if (navMagnolia) navMagnolia.style.display = 'flex';
+      const panelMagnolia = document.getElementById('panelMagnolia');
+      if (panelMagnolia) panelMagnolia.style.display = 'block';
+
+      setLayerListVis(MAGNOLIA_LAYER_IDS, 'visible');
+      magnoliaMarkers.forEach(m => { m.getElement().style.display = 'flex'; });
+
+      map.easeTo({
+        center: MAGNOLIA_CAMERA.center,
+        zoom: MAGNOLIA_CAMERA.zoom,
+        bearing: MAGNOLIA_CAMERA.bearing,
+        pitch: MAGNOLIA_CAMERA.pitch,
+        duration: 2000
+      });
+
+      showToast('🏙️ Đã chuyển sang: The Magnolia (Tòa M 33 Tầng Ven Sông · 514 Căn)');
+    } else if (proj === 'kingpark') {
+      if (brandLogo) {
+        brandLogo.textContent = 'KP';
+        brandLogo.classList.remove('hsg-mode');
+        brandLogo.classList.add('lep-mode');
+      }
+      if (brandSubtitle) {
+        brandSubtitle.textContent = 'Vinhomes King Park · TP Bắc Ninh · 1.210 Lô Thấp Tầng';
+      }
+      const navKP = document.getElementById('navKingPark');
+      if (navKP) navKP.style.display = 'flex';
+
+      setLayerListVis(KINGPARK_LAYER_IDS, 'visible');
+      kingparkMarkers.forEach(m => { m.getElement().style.display = 'flex'; });
+
+      map.easeTo({
+        center: KINGPARK_CAMERA.center,
+        zoom: KINGPARK_CAMERA.zoom,
+        bearing: KINGPARK_CAMERA.bearing,
+        pitch: KINGPARK_CAMERA.pitch,
+        duration: 2000
+      });
+
+      showToast('👑 Đã chuyển sang: Vinhomes King Park Bắc Ninh (1.210 Lô Thấp Tầng)');
+    } else if (proj === 'hvb') {
+      if (brandLogo) {
+        brandLogo.textContent = 'VB';
+        brandLogo.classList.remove('hsg-mode');
+        brandLogo.classList.add('lep-mode');
+      }
+      if (brandSubtitle) {
+        brandSubtitle.textContent = 'Vinhomes Hải Vân Bay · Làng Vân, Đà Nẵng · 5.582 Lô Thấp Tầng';
+      }
+      const navHvb = document.getElementById('navHVB');
+      if (navHvb) navHvb.style.display = 'flex';
+
+      setLayerListVis(HVB_LAYER_IDS, 'visible');
+      hvbMarkers.forEach(m => { m.getElement().style.display = 'flex'; });
+
+      map.easeTo({
+        center: HVB_CAMERA.center,
+        zoom: HVB_CAMERA.zoom,
+        bearing: HVB_CAMERA.bearing,
+        pitch: HVB_CAMERA.pitch,
+        duration: 2000
+      });
+
+      showToast('🌊 Đã chuyển sang: Vinhomes Hải Vân Bay (5.582 Lô Thấp Tầng · Đà Nẵng)');
+    } else if (proj === 'vhhl') {
+      if (brandLogo) {
+        brandLogo.textContent = 'HL';
+        brandLogo.classList.remove('hsg-mode');
+        brandLogo.classList.add('lep-mode');
+      }
+      if (brandSubtitle) {
+        brandSubtitle.textContent = 'Vinhomes Global Gate Hạ Long · Vịnh Thiên Đường · 4.690 Lô Thấp Tầng';
+      }
+      const navVhhl = document.getElementById('navVHHL');
+      if (navVhhl) navVhhl.style.display = 'flex';
+
+      setLayerListVis(VHHL_LAYER_IDS, 'visible');
+      vhhlMarkers.forEach(m => { m.getElement().style.display = 'flex'; });
+
+      map.easeTo({
+        center: VHHL_CAMERA.center,
+        zoom: VHHL_CAMERA.zoom,
+        bearing: VHHL_CAMERA.bearing,
+        pitch: VHHL_CAMERA.pitch,
+        duration: 2000
+      });
+
+      showToast('🏰 Đã chuyển sang: Vinhomes Global Gate Hạ Long (4.690 Lô · Quảng Ninh)');
     }
   }
 
@@ -3797,6 +3996,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initLepControls();
     initMgcControls();
     initParklandControls();    initCityOnControls();    initAlluviaControls();    initVggControls();    initVgpControls();
+    initMagnoliaControls();
+    initKingParkControls();
+    initHvbControls();
+    initVhhlControls();
     setupInteractions();
     showToast('✨ Bản đồ không gian 3D sẵn sàng! Chọn dự án ở thanh tiêu đề.');
   });
@@ -4299,6 +4502,647 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       toast.classList.remove('show');
     }, 2800);
+  }
+
+
+  /* =====================================================================
+     THE MAGNOLIA — 3D TOWER & GROUND INTEGRATION
+     ===================================================================== */
+  function setupMagnoliaLayers() {
+    const MAG = window.MAGNOLIA_DATA;
+    if (!MAG) return;
+    const vis = currentProject === 'magnolia' ? 'visible' : 'none';
+
+    // 1. Ground overlays (2 wide tiles)
+    if (MAG.config && MAG.config.groundTiles) {
+      MAG.config.groundTiles.forEach(tile => {
+        const srcId = tile.id + '-src';
+        if (!map.getSource(srcId)) {
+          map.addSource(srcId, {
+            type: 'image',
+            url: tile.url,
+            coordinates: tile.coordinates
+          });
+        }
+        if (!map.getLayer(tile.id)) {
+          map.addLayer({
+            id: tile.id,
+            type: 'raster',
+            source: srcId,
+            layout: { visibility: vis },
+            paint: { 'raster-opacity': 0.95 }
+          });
+        }
+      });
+    }
+
+    // 2. Lake
+    if (!map.getSource('magnolia-lake-src') && MAG.geojsons && MAG.geojsons.lake) {
+      map.addSource('magnolia-lake-src', {
+        type: 'geojson',
+        data: MAG.geojsons.lake
+      });
+      if (!map.getLayer('magnolia-lake-layer')) {
+        map.addLayer({
+          id: 'magnolia-lake-layer',
+          type: 'fill',
+          source: 'magnolia-lake-src',
+          layout: { visibility: vis },
+          paint: { 'fill-color': '#0ea5e9', 'fill-opacity': 0.6 }
+        });
+      }
+    }
+
+    // 3. Roads
+    if (!map.getSource('magnolia-roads-src') && MAG.geojsons && MAG.geojsons.roads) {
+      map.addSource('magnolia-roads-src', {
+        type: 'geojson',
+        data: MAG.geojsons.roads
+      });
+      if (!map.getLayer('magnolia-roads-layer')) {
+        map.addLayer({
+          id: 'magnolia-roads-layer',
+          type: 'line',
+          source: 'magnolia-roads-src',
+          layout: { visibility: vis },
+          paint: { 'line-color': '#cbd5e1', 'line-width': 3 }
+        });
+      }
+    }
+
+    // 4. Blocks (Context buildings)
+    if (!map.getSource('magnolia-blocks-src') && MAG.geojsons && MAG.geojsons.blocks) {
+      map.addSource('magnolia-blocks-src', {
+        type: 'geojson',
+        data: MAG.geojsons.blocks
+      });
+      if (!map.getLayer('magnolia-blocks-layer')) {
+        map.addLayer({
+          id: 'magnolia-blocks-layer',
+          type: 'fill-extrusion',
+          source: 'magnolia-blocks-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': ['get', 'color'],
+            'fill-extrusion-height': ['get', 'height'],
+            'fill-extrusion-base': 0,
+            'fill-extrusion-opacity': 0.85
+          }
+        });
+      }
+    }
+
+    // 5. Floors 3D
+    if (!map.getSource('magnolia-floors-src') && MAG.allFloorsGeo) {
+      map.addSource('magnolia-floors-src', {
+        type: 'geojson',
+        data: MAG.allFloorsGeo
+      });
+      if (!map.getLayer('magnolia-portal-floors')) {
+        map.addLayer({
+          id: 'magnolia-portal-floors',
+          type: 'fill-extrusion',
+          source: 'magnolia-floors-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': [
+              'case',
+              ['>=', ['get', 'floor'], 32], '#f59e0b',
+              ['>=', ['get', 'floor'], 28], '#3b82f6',
+              ['>=', ['get', 'floor'], 6], '#10b981',
+              '#8b5cf6'
+            ],
+            'fill-extrusion-base': ['get', 'base'],
+            'fill-extrusion-height': ['get', 'height'],
+            'fill-extrusion-opacity': 0.92
+          }
+        });
+      }
+    }
+  }
+
+  function renderMagnoliaMarkers() {
+    magnoliaMarkers.forEach(m => m.remove());
+    magnoliaMarkers = [];
+    const MAG = window.MAGNOLIA_DATA;
+    if (!MAG) return;
+
+    const el = document.createElement('div');
+    el.className = 'map-project-pin';
+    el.style.display = currentProject === 'magnolia' ? 'flex' : 'none';
+    el.innerHTML = `
+      <span class="pin-dot" style="background:#e5b869;"></span>
+      <span class="pin-name">The Magnolia · Tòa M (514 Căn)</span>
+      <span class="pin-arrow">›</span>
+    `;
+    el.onclick = () => {
+      map.easeTo({ center: [105.87022, 21.05935], zoom: 17.5, pitch: 58, bearing: 25, duration: 1200 });
+      showInspector({
+        type: 'The Magnolia · Galaxy Group',
+        title: 'Tòa M — Căn Hộ Hạng Sang Ven Sông (33 Tầng)',
+        area: '514 Căn Hộ · Tầm nhìn sông Hồng & sông Đuống',
+        desc: 'Tòa tháp biểu tượng 33 tầng sở hữu Sky Villa, Duplex & Căn hộ hạng sang.<br><br><a href="the_magnolia.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🏙️ Mở Sa Bàn 3D The Magnolia</a>',
+        bbox: null
+      });
+    };
+    const marker = new maplibregl.Marker({ element: el }).setLngLat([105.87022, 21.05935]).addTo(map);
+    magnoliaMarkers.push(marker);
+  }
+
+  function initMagnoliaControls() {
+    const navMagnolia = document.getElementById('navMagnolia');
+    if (!navMagnolia) return;
+    navMagnolia.querySelectorAll('button[data-magnolia-view]').forEach(btn => {
+      btn.onclick = () => {
+        navMagnolia.querySelectorAll('.zone-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const view = btn.dataset.magnoliaView;
+        if (view === 'all') {
+          map.easeTo({ center: MAGNOLIA_CAMERA.center, zoom: MAGNOLIA_CAMERA.zoom, pitch: MAGNOLIA_CAMERA.pitch, bearing: MAGNOLIA_CAMERA.bearing, duration: 1500 });
+        } else if (view === 'region') {
+          map.easeTo({ center: MAGNOLIA_REGIONAL_CAMERA.center, zoom: MAGNOLIA_REGIONAL_CAMERA.zoom, pitch: MAGNOLIA_REGIONAL_CAMERA.pitch, bearing: MAGNOLIA_REGIONAL_CAMERA.bearing, duration: 2000 });
+        } else if (view === 'peak') {
+          map.easeTo({ center: [105.87022, 21.05935], zoom: 18.2, pitch: 65, bearing: 30, duration: 1500 });
+        } else if (view === 'elite') {
+          map.easeTo({ center: [105.87022, 21.05935], zoom: 17.8, pitch: 55, bearing: 20, duration: 1500 });
+        }
+      };
+    });
+  }
+
+  /* =====================================================================
+     VINHOMES KING PARK — LOW-RISE 3D
+     ===================================================================== */
+  function setupKingParkLayers() {
+    const KP = window.KINGPARK_CONFIG;
+    if (!KP) return;
+    const vis = currentProject === 'kingpark' ? 'visible' : 'none';
+
+    // 1. Ground overlay
+    if (!map.getSource('kingpark-ground-src') && KP.overlay) {
+      map.addSource('kingpark-ground-src', {
+        type: 'image',
+        url: KP.overlay.ground,
+        coordinates: KP.overlay.corners
+      });
+      if (!map.getLayer('kingpark-ground-layer')) {
+        map.addLayer({
+          id: 'kingpark-ground-layer',
+          type: 'raster',
+          source: 'kingpark-ground-src',
+          layout: { visibility: vis },
+          paint: { 'raster-opacity': 0.95 }
+        });
+      }
+    }
+
+    // 2. Zones
+    if (!map.getSource('kingpark-zones-src') && window.KINGPARK_ZONES_GEOJSON) {
+      map.addSource('kingpark-zones-src', {
+        type: 'geojson',
+        data: window.KINGPARK_ZONES_GEOJSON
+      });
+      if (!map.getLayer('kingpark-zone-fill')) {
+        map.addLayer({
+          id: 'kingpark-zone-fill',
+          type: 'fill',
+          source: 'kingpark-zones-src',
+          layout: { visibility: vis },
+          paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.08 }
+        });
+      }
+      if (!map.getLayer('kingpark-zone-line')) {
+        map.addLayer({
+          id: 'kingpark-zone-line',
+          type: 'line',
+          source: 'kingpark-zones-src',
+          layout: { visibility: vis },
+          paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-dasharray': [3, 2] }
+        });
+      }
+    }
+
+    // 3. Landmarks 3D
+    if (!map.getSource('kingpark-landmarks-src') && window.KINGPARK_LANDMARKS_GEOJSON) {
+      map.addSource('kingpark-landmarks-src', {
+        type: 'geojson',
+        data: window.KINGPARK_LANDMARKS_GEOJSON
+      });
+      if (!map.getLayer('kingpark-landmarks-3d')) {
+        map.addLayer({
+          id: 'kingpark-landmarks-3d',
+          type: 'fill-extrusion',
+          source: 'kingpark-landmarks-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': ['get', 'c'],
+            'fill-extrusion-base': ['get', 'b'],
+            'fill-extrusion-height': ['get', 'h'],
+            'fill-extrusion-opacity': 0.95
+          }
+        });
+      }
+    }
+
+    // 4. Lots 3D Extrusion
+    if (!map.getSource('kingpark-lots-src') && window.KINGPARK_LOTS_3D) {
+      map.addSource('kingpark-lots-src', {
+        type: 'geojson',
+        data: window.KINGPARK_LOTS_3D
+      });
+      if (!map.getLayer('kingpark-lots-extrusion')) {
+        map.addLayer({
+          id: 'kingpark-lots-extrusion',
+          type: 'fill-extrusion',
+          source: 'kingpark-lots-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': ['get', 'color'],
+            'fill-extrusion-height': ['get', 'h'],
+            'fill-extrusion-opacity': 0.94
+          }
+        });
+      }
+      if (window.addLot2DBoundaries && window.KINGPARK_LOTS_2D) {
+        window.addLot2DBoundaries(map, 'kingpark', window.KINGPARK_LOTS_2D, 'kingpark-lots-extrusion', vis);
+      }
+      if (window.createLotRoofLabelsLayer && !map.getLayer('kingpark-lot-roof-labels')) {
+        const lyr = window.createLotRoofLabelsLayer('kingpark-lot-roof-labels', KP.center, window.KINGPARK_LOTS_3D.features, window.KINGPARK_LOTS_META, () => is3D);
+        map.addLayer(lyr);
+        map.setLayoutProperty('kingpark-lot-roof-labels', 'visibility', vis);
+      }
+    }
+  }
+
+  function renderKingParkMarkers() {
+    kingparkMarkers.forEach(m => m.remove());
+    kingparkMarkers = [];
+
+    const pins = [
+      { name: 'Phân khu Thời Đại', pos: [106.05667, 21.21108], color: '#e8075a' },
+      { name: 'Phân khu Hưng Thịnh', pos: [106.06234, 21.21116], color: '#2563eb' },
+      { name: 'Vinhomes King Park (1.210 Lô)', pos: [106.0605, 21.2112], color: '#f59e0b' }
+    ];
+
+    pins.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'map-project-pin';
+      el.style.display = currentProject === 'kingpark' ? 'flex' : 'none';
+      el.innerHTML = `
+        <span class="pin-dot" style="background:${p.color};"></span>
+        <span class="pin-name">${p.name}</span>
+        <span class="pin-arrow">›</span>
+      `;
+      el.onclick = () => {
+        map.easeTo({ center: p.pos, zoom: 17.2, pitch: 55, bearing: -15, duration: 1200 });
+        showInspector({
+          type: 'Vinhomes King Park · Bắc Ninh',
+          title: p.name,
+          area: '1.210 Lô Biệt Thự & Liền Kề',
+          desc: 'Khu đô thị mới hiện đại Tây Bắc TP Bắc Ninh.<br><br><a href="vinhomes_king_park.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">👑 Mở Sa Bàn 3D King Park</a>',
+          bbox: null
+        });
+      };
+      const marker = new maplibregl.Marker({ element: el }).setLngLat(p.pos).addTo(map);
+      kingparkMarkers.push(marker);
+    });
+  }
+
+  function initKingParkControls() {
+    const navKP = document.getElementById('navKingPark');
+    if (!navKP) return;
+    navKP.querySelectorAll('button[data-kingpark-view]').forEach(btn => {
+      btn.onclick = () => {
+        navKP.querySelectorAll('.zone-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const view = btn.dataset.kingparkView;
+        if (view === 'all') {
+          map.easeTo({ center: KINGPARK_CAMERA.center, zoom: KINGPARK_CAMERA.zoom, pitch: KINGPARK_CAMERA.pitch, bearing: KINGPARK_CAMERA.bearing, duration: 1500 });
+        } else if (view === 'thoi-dai') {
+          map.easeTo({ center: [106.05667, 21.21108], zoom: 17.0, pitch: 55, bearing: -15, duration: 1500 });
+        } else if (view === 'hung-thinh') {
+          map.easeTo({ center: [106.06234, 21.21116], zoom: 17.0, pitch: 55, bearing: -15, duration: 1500 });
+        }
+      };
+    });
+  }
+
+  /* =====================================================================
+     VINHOMES HẢI VÂN BAY — LOW-RISE 3D
+     ===================================================================== */
+  function setupHvbLayers() {
+    const HVB = window.HVB_CONFIG;
+    if (!HVB) return;
+    const vis = currentProject === 'hvb' ? 'visible' : 'none';
+
+    // 1. Ground overlay
+    if (!map.getSource('hvb-ground-src') && HVB.overlay) {
+      map.addSource('hvb-ground-src', {
+        type: 'image',
+        url: HVB.overlay.ground,
+        coordinates: HVB.overlay.corners
+      });
+      if (!map.getLayer('hvb-ground-layer')) {
+        map.addLayer({
+          id: 'hvb-ground-layer',
+          type: 'raster',
+          source: 'hvb-ground-src',
+          layout: { visibility: vis },
+          paint: { 'raster-opacity': 0.95 }
+        });
+      }
+    }
+
+    // 2. Zones
+    if (!map.getSource('hvb-zones-src') && window.HVB_ZONES_GEOJSON) {
+      map.addSource('hvb-zones-src', {
+        type: 'geojson',
+        data: window.HVB_ZONES_GEOJSON
+      });
+      if (!map.getLayer('hvb-zone-fill')) {
+        map.addLayer({
+          id: 'hvb-zone-fill',
+          type: 'fill',
+          source: 'hvb-zones-src',
+          layout: { visibility: vis },
+          paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.08 }
+        });
+      }
+      if (!map.getLayer('hvb-zone-line')) {
+        map.addLayer({
+          id: 'hvb-zone-line',
+          type: 'line',
+          source: 'hvb-zones-src',
+          layout: { visibility: vis },
+          paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-dasharray': [3, 2] }
+        });
+      }
+    }
+
+    // 3. Landmarks 3D
+    if (!map.getSource('hvb-landmarks-src') && window.HVB_LANDMARKS_GEOJSON) {
+      map.addSource('hvb-landmarks-src', {
+        type: 'geojson',
+        data: window.HVB_LANDMARKS_GEOJSON
+      });
+      if (!map.getLayer('hvb-landmarks-3d')) {
+        map.addLayer({
+          id: 'hvb-landmarks-3d',
+          type: 'fill-extrusion',
+          source: 'hvb-landmarks-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': ['get', 'c'],
+            'fill-extrusion-base': ['get', 'b'],
+            'fill-extrusion-height': ['get', 'h'],
+            'fill-extrusion-opacity': 0.95
+          }
+        });
+      }
+    }
+
+    // 4. Lots 3D Extrusion
+    if (!map.getSource('hvb-lots-src') && window.HVB_LOTS_3D) {
+      map.addSource('hvb-lots-src', {
+        type: 'geojson',
+        data: window.HVB_LOTS_3D
+      });
+      if (!map.getLayer('hvb-lots-extrusion')) {
+        map.addLayer({
+          id: 'hvb-lots-extrusion',
+          type: 'fill-extrusion',
+          source: 'hvb-lots-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': ['get', 'color'],
+            'fill-extrusion-height': ['get', 'h'],
+            'fill-extrusion-opacity': 0.94
+          }
+        });
+      }
+      if (window.addLot2DBoundaries && window.HVB_LOTS_2D) {
+        window.addLot2DBoundaries(map, 'hvb', window.HVB_LOTS_2D, 'hvb-lots-extrusion', vis);
+      }
+      if (window.createLotRoofLabelsLayer && !map.getLayer('hvb-lot-roof-labels')) {
+        const lyr = window.createLotRoofLabelsLayer('hvb-lot-roof-labels', HVB.center, window.HVB_LOTS_3D.features, window.HVB_LOTS_META, () => is3D);
+        map.addLayer(lyr);
+        map.setLayoutProperty('hvb-lot-roof-labels', 'visibility', vis);
+      }
+    }
+  }
+
+  function renderHvbMarkers() {
+    hvbMarkers.forEach(m => m.remove());
+    hvbMarkers = [];
+
+    const pins = [
+      { name: 'Khu 1 · Bạch Vân', pos: [108.11053, 16.15035], color: '#3b82f6' },
+      { name: 'Khu 2 · Vịnh Mây', pos: [108.13559, 16.14622], color: '#10b981' },
+      { name: 'Khu 3 · Đảo Ngọc', pos: [108.14312, 16.16622], color: '#f59e0b' },
+      { name: 'Vinhomes Hải Vân Bay (5.582 Lô)', pos: [108.117, 16.145], color: '#0ea5e9' }
+    ];
+
+    pins.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'map-project-pin';
+      el.style.display = currentProject === 'hvb' ? 'flex' : 'none';
+      el.innerHTML = `
+        <span class="pin-dot" style="background:${p.color};"></span>
+        <span class="pin-name">${p.name}</span>
+        <span class="pin-arrow">›</span>
+      `;
+      el.onclick = () => {
+        map.easeTo({ center: p.pos, zoom: 16.5, pitch: 55, bearing: 25, duration: 1200 });
+        showInspector({
+          type: 'Vinhomes Hải Vân Bay · Đà Nẵng',
+          title: p.name,
+          area: '5.582 Lô Thấp Tầng Ven Biển',
+          desc: 'Quần thể nghỉ dưỡng sinh thái đẳng cấp quốc tế Làng Vân.<br><br><a href="vinhomes_hai_van_bay.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🌊 Mở Sa Bàn 3D Hải Vân Bay</a>',
+          bbox: null
+        });
+      };
+      const marker = new maplibregl.Marker({ element: el }).setLngLat(p.pos).addTo(map);
+      hvbMarkers.push(marker);
+    });
+  }
+
+  function initHvbControls() {
+    const navHvb = document.getElementById('navHVB');
+    if (!navHvb) return;
+    navHvb.querySelectorAll('button[data-hvb-view]').forEach(btn => {
+      btn.onclick = () => {
+        navHvb.querySelectorAll('.zone-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const view = btn.dataset.hvbView;
+        if (view === 'all') {
+          map.easeTo({ center: HVB_CAMERA.center, zoom: HVB_CAMERA.zoom, pitch: HVB_CAMERA.pitch, bearing: HVB_CAMERA.bearing, duration: 1500 });
+        } else if (view === 'bach-van') {
+          map.easeTo({ center: [108.11053, 16.15035], zoom: 16.0, pitch: 55, bearing: 20, duration: 1500 });
+        } else if (view === 'vinh-may') {
+          map.easeTo({ center: [108.13559, 16.14622], zoom: 16.0, pitch: 55, bearing: 30, duration: 1500 });
+        } else if (view === 'dao-ngoc') {
+          map.easeTo({ center: [108.14312, 16.16622], zoom: 16.0, pitch: 55, bearing: 25, duration: 1500 });
+        }
+      };
+    });
+  }
+
+  /* =====================================================================
+     VINHOMES GLOBAL GATE HẠ LONG — LOW-RISE 3D
+     ===================================================================== */
+  function setupVhhlLayers() {
+    const VH = window.VHHL_CONFIG;
+    if (!VH) return;
+    const vis = currentProject === 'vhhl' ? 'visible' : 'none';
+
+    // 1. Ground overlay
+    if (!map.getSource('vhhl-ground-src') && VH.overlay) {
+      map.addSource('vhhl-ground-src', {
+        type: 'image',
+        url: VH.overlay.ground,
+        coordinates: VH.overlay.corners
+      });
+      if (!map.getLayer('vhhl-ground-layer')) {
+        map.addLayer({
+          id: 'vhhl-ground-layer',
+          type: 'raster',
+          source: 'vhhl-ground-src',
+          layout: { visibility: vis },
+          paint: { 'raster-opacity': 0.95 }
+        });
+      }
+    }
+
+    // 2. Zones
+    if (!map.getSource('vhhl-zones-src') && window.VHHL_ZONES_GEOJSON) {
+      map.addSource('vhhl-zones-src', {
+        type: 'geojson',
+        data: window.VHHL_ZONES_GEOJSON
+      });
+      if (!map.getLayer('vhhl-zone-fill')) {
+        map.addLayer({
+          id: 'vhhl-zone-fill',
+          type: 'fill',
+          source: 'vhhl-zones-src',
+          layout: { visibility: vis },
+          paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.08 }
+        });
+      }
+      if (!map.getLayer('vhhl-zone-line')) {
+        map.addLayer({
+          id: 'vhhl-zone-line',
+          type: 'line',
+          source: 'vhhl-zones-src',
+          layout: { visibility: vis },
+          paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-dasharray': [3, 2] }
+        });
+      }
+    }
+
+    // 3. Landmarks 3D
+    if (!map.getSource('vhhl-landmarks-src') && window.VHHL_LANDMARKS_GEOJSON) {
+      map.addSource('vhhl-landmarks-src', {
+        type: 'geojson',
+        data: window.VHHL_LANDMARKS_GEOJSON
+      });
+      if (!map.getLayer('vhhl-landmarks-3d')) {
+        map.addLayer({
+          id: 'vhhl-landmarks-3d',
+          type: 'fill-extrusion',
+          source: 'vhhl-landmarks-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': ['get', 'c'],
+            'fill-extrusion-base': ['get', 'b'],
+            'fill-extrusion-height': ['get', 'h'],
+            'fill-extrusion-opacity': 0.95
+          }
+        });
+      }
+    }
+
+    // 4. Lots 3D Extrusion
+    if (!map.getSource('vhhl-lots-src') && window.VHHL_LOTS_3D) {
+      map.addSource('vhhl-lots-src', {
+        type: 'geojson',
+        data: window.VHHL_LOTS_3D
+      });
+      if (!map.getLayer('vhhl-lots-extrusion')) {
+        map.addLayer({
+          id: 'vhhl-lots-extrusion',
+          type: 'fill-extrusion',
+          source: 'vhhl-lots-src',
+          layout: { visibility: vis },
+          paint: {
+            'fill-extrusion-color': ['get', 'color'],
+            'fill-extrusion-height': ['get', 'h'],
+            'fill-extrusion-opacity': 0.94
+          }
+        });
+      }
+      if (window.addLot2DBoundaries && window.VHHL_LOTS_2D) {
+        window.addLot2DBoundaries(map, 'vhhl', window.VHHL_LOTS_2D, 'vhhl-lots-extrusion', vis);
+      }
+      if (window.createLotRoofLabelsLayer && !map.getLayer('vhhl-lot-roof-labels')) {
+        const lyr = window.createLotRoofLabelsLayer('vhhl-lot-roof-labels', VH.center, window.VHHL_LOTS_3D.features, window.VHHL_LOTS_META, () => is3D);
+        map.addLayer(lyr);
+        map.setLayoutProperty('vhhl-lot-roof-labels', 'visibility', vis);
+      }
+    }
+  }
+
+  function renderVhhlMarkers() {
+    vhhlMarkers.forEach(m => m.remove());
+    vhhlMarkers = [];
+
+    const pins = [
+      { name: 'Vịnh Bình Minh', pos: [106.96997, 20.9493], color: '#ec4899' },
+      { name: 'Thiên Đường Nhiệt Đới', pos: [106.92113, 20.96779], color: '#14b8a6' },
+      { name: 'Đảo Kỳ Quan', pos: [106.94199, 20.91668], color: '#8b5cf6' },
+      { name: 'Vinhomes GG Hạ Long (4.690 Lô)', pos: [106.94658, 20.95882], color: '#3b82f6' }
+    ];
+
+    pins.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'map-project-pin';
+      el.style.display = currentProject === 'vhhl' ? 'flex' : 'none';
+      el.innerHTML = `
+        <span class="pin-dot" style="background:${p.color};"></span>
+        <span class="pin-name">${p.name}</span>
+        <span class="pin-arrow">›</span>
+      `;
+      el.onclick = () => {
+        map.easeTo({ center: p.pos, zoom: 16.5, pitch: 55, bearing: -10, duration: 1200 });
+        showInspector({
+          type: 'Vinhomes Global Gate Hạ Long · Quảng Ninh',
+          title: p.name,
+          area: '4.690 Lô Thấp Tầng · Vịnh Thiên Đường',
+          desc: 'Quần thể đô thị nghỉ dưỡng sinh thái bên kỳ quan thế giới Vịnh Hạ Long.<br><br><a href="vinhomes_global_gate_ha_long.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🏰 Mở Sa Bàn 3D Hạ Long</a>',
+          bbox: null
+        });
+      };
+      const marker = new maplibregl.Marker({ element: el }).setLngLat(p.pos).addTo(map);
+      vhhlMarkers.push(marker);
+    });
+  }
+
+  function initVhhlControls() {
+    const navVhhl = document.getElementById('navVHHL');
+    if (!navVhhl) return;
+    navVhhl.querySelectorAll('button[data-vhhl-view]').forEach(btn => {
+      btn.onclick = () => {
+        navVhhl.querySelectorAll('.zone-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const view = btn.dataset.vhhlView;
+        if (view === 'all') {
+          map.easeTo({ center: VHHL_CAMERA.center, zoom: VHHL_CAMERA.zoom, pitch: VHHL_CAMERA.pitch, bearing: VHHL_CAMERA.bearing, duration: 1500 });
+        } else if (view === 'vinh-binh-minh') {
+          map.easeTo({ center: [106.96997, 20.9493], zoom: 16.0, pitch: 55, bearing: -10, duration: 1500 });
+        } else if (view === 'thien-duong') {
+          map.easeTo({ center: [106.92113, 20.96779], zoom: 16.0, pitch: 55, bearing: -10, duration: 1500 });
+        }
+      };
+    });
   }
 
   // Expose Portal App Bridge for Live CMS & Real-Time Sync Engine
