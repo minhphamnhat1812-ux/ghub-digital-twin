@@ -1,4 +1,5 @@
 /** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
+import initialCmsState from './cms_db.json' with { type: 'json' };
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp']);
 const ACTIONS = new Set(['update_unit', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
@@ -122,8 +123,29 @@ function defaultState() {
   return { version: '2.1.0', updatedAt: new Date(0).toISOString(), units: {}, towers: {}, projects: {}, zones: {}, customPins: [], auditLog: [] };
 }
 function publicState(state) {
-  const { cloudConfig, auditLog, ...view } = state;
-  return view;
+  const pick = (value, fields) => Object.fromEntries(fields.filter(key => Object.hasOwn(value || {}, key) && (value[key] === null || ['string', 'number', 'boolean'].includes(typeof value[key]))).map(key => [key, value[key]]));
+  const priceFields = ['price_tts', 'price_ttc', 'price_vay70', 'price_vay50', 'giaTTS', 'giaTTC', 'giaVay70', 'giaVay50'];
+  const unitFields = ['status', 'av', 'inStock', 'tower', 'zone', 'kind', 'type', 'unitType', 'unitTypeLabel', 'area', 'areaNet', 'areaGross', 'areaUseable', 'areaCarpet', 'direction', 'bearing', 'views', 'layoutImg', 'price', 'priceFullVAT', ...priceFields, 'updatedAt'];
+  const units = {};
+  for (const [project, entries] of Object.entries(state.units || {})) {
+    if (!PROJECTS.has(project) || !record(entries)) continue;
+    units[project] = {};
+    for (const [code, changes] of Object.entries(entries)) {
+      if (!identifier(code) || !record(changes)) continue;
+      const unit = pick(changes, unitFields);
+      if (record(changes.prices)) unit.prices = pick(changes.prices, priceFields);
+      units[project][code] = unit;
+    }
+  }
+  const projects = {};
+  for (const [key, value] of Object.entries(state.projects || {})) if (PROJECTS.has(key)) projects[key] = pick(value, ['title', 'subtitle', 'badge']);
+  return {
+    version: state.version,
+    updatedAt: state.updatedAt,
+    units,
+    projects,
+    customPins: (state.customPins || []).map(pin => pick(pin, ['id', 'project', 'title', 'category', 'desc', 'color', 'lng', 'lat', 'zoom', 'pitch', 'bearing']))
+  };
 }
 function mutate(state, action, payload, user) {
   state.units ||= {};
@@ -154,16 +176,10 @@ function mutate(state, action, payload, user) {
   state.auditLog = state.auditLog.slice(0, 100);
   return state;
 }
-async function initialState(env, request) {
-  if (env.ASSETS) {
-    const response = await env.ASSETS.fetch(new Request(new URL('/cms_db.json', request.url)));
-    if (response.ok) {
-      const seed = await response.json();
-      delete seed.cloudConfig;
-      return { ...defaultState(), ...seed };
-    }
-  }
-  return defaultState();
+async function initialState() {
+  const seed = structuredClone(initialCmsState);
+  delete seed.cloudConfig;
+  return { ...defaultState(), ...seed };
 }
 
 /** A single SQLite-backed Durable Object serializes read/modify/write transactions. */
@@ -207,6 +223,7 @@ export default {
   async fetch(request, env) {
     try {
       const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+      if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: 'GET, POST, OPTIONS' } });
       const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
@@ -247,7 +264,7 @@ export default {
         state = (await response.json()).state;
       } else state = await initialState(env, request);
       if (path === '/api/status') return json({ ok: true, engine: 'cloudflare-edge', version: '2.1.0', updatedAt: state.updatedAt, persistent: !!env.CMS_STORE });
-      return json({ ok: true, state: admin ? state : publicState(state) });
+      return json({ ok: true, state: path === '/api/admin/session' ? state : publicState(state) });
     } catch (error) {
       return json({ ok: false, error: error.status ? error.message : 'Máy chủ tạm thời không khả dụng.' }, error.status || 503);
     }

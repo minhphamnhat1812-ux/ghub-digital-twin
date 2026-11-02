@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { pages, scripts, mediaPattern } from './assets.mjs';
+import { publicDataSource } from './public-data.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, 'dist');
@@ -10,14 +11,21 @@ if (path.dirname(output) !== path.resolve(root)) throw new Error('Unsafe build o
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 const entries = await readdir(root);
-const files = [...pages, ...scripts, 'style.css', 'manifest.json', '_headers', 'cms_db.json', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const files = [...pages, ...scripts, 'style.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const preparedData = path.join(root, '.wrangler', 'public-build');
+await mkdir(preparedData, { recursive: true });
 let before = 0;
 let after = 0;
 for (const file of files) {
   const source = path.join(root, file);
   before += (await stat(source)).size;
   if (/\.(?:js|css)$/.test(file)) {
-    const result = await build({ entryPoints: [source], bundle: false, write: false, minify: true, target: 'es2020', legalComments: 'none', logLevel: 'silent' });
+    let input = source;
+    if (file === 'data.js' || file === 'overlays.js' || file.endsWith('_data.js')) {
+      input = path.join(preparedData, file);
+      await writeFile(input, publicDataSource(await readFile(source, 'utf8'), file));
+    }
+    const result = await build({ entryPoints: [input], bundle: false, write: false, minify: true, target: 'es2020', legalComments: 'none', logLevel: 'silent' });
     await writeFile(path.join(output, file), result.outputFiles[0].contents);
   } else {
     await copyFile(source, path.join(output, file));

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { publicDataSource } from '../scripts/public-data.mjs';
 
-const source = await readFile(new URL('../_worker.js', import.meta.url), 'utf8');
-const { default: worker, CmsStore } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { default: worker, CmsStore } = await import('../_worker.js');
 const env = { ADMIN_USER: 'tester', ADMIN_PASS: 'a-unique-test-password', JWT_SECRET: 'test-signing-secret-that-is-at-least-32-chars' };
 const call = (path, body, extra = {}, token) => worker.fetch(new Request(`https://example.test${path}`, {
   method: body === undefined ? 'GET' : 'POST',
@@ -39,8 +39,8 @@ test('CMS runtime initializes on portal without a showroom global', async () => 
   assert.doesNotThrow(() => vm.runInNewContext(code, { window, document, localStorage: { getItem: () => null }, console, setTimeout, setInterval }));
 });
 
-function namespace({ fail = false } = {}) {
-  const data = new Map();
+function namespace({ fail = false, state = { version: 'test', units: {}, projects: {}, customPins: [], auditLog: [] } } = {}) {
+  const data = new Map([['cms_state', state]]);
   let queue = Promise.resolve();
   const storage = {
     get: async key => structuredClone(data.get(key)),
@@ -127,4 +127,55 @@ test('admin prices and statuses reach high-rise and low-rise runtime inventory',
   assert.equal(JSON.parse(unit.prices).price_tts, 12500000000);
   assert.equal(window.VGP_LOTS_META['VT-01'].status, 'deposit');
   assert.equal(window.VGP_LOTS_META['VT-01'].price, 23.5);
+});
+
+test('public CMS reads retain inventory and prices while excluding private data, even with an admin token', async () => {
+  const extra = { CMS_STORE: namespace({ state: {
+    version: 'test', updatedAt: '2026-11-02T00:00:00.000Z',
+    units: { mgc: { 'L1-01': { status: 'sold', price: '12.5 Tỷ', cmsNote: 'private-unit-note', customerName: 'private-customer', views: { secret: 'nested-private' }, prices: { price_tts: 12500000000, bankAccount: 'private-account' } } } },
+    projects: { mgc: { title: 'Public project', subtitle: 'Public description', apiKey: 'private-project-key' } },
+    customPins: [{ id: 'pin_1', title: 'Public pin', lng: 105, lat: 21, internalNote: 'private-pin-note' }],
+    auditLog: [{ user: 'private-admin' }], cloudConfig: { apiKey: 'private-cloud-key' }, privateBackup: 'private-backup', towers: { secret: 'private-tower' }
+  } }) };
+  const token = await session(extra);
+  for (const path of ['/api/cms', '/api/cms/state']) for (const auth of [undefined, token]) {
+    const response = await call(path, undefined, extra, auth);
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.doesNotMatch(text, /private-|nested-private/);
+    const { state } = JSON.parse(text);
+    assert.equal(state.units.mgc['L1-01'].price, '12.5 Tỷ');
+    assert.equal(state.units.mgc['L1-01'].prices.price_tts, 12500000000);
+    assert.equal(state.projects.mgc.title, 'Public project');
+    assert.equal(state.customPins[0].title, 'Public pin');
+  }
+  const adminState = (await (await call('/api/admin/session', undefined, extra, token)).json()).state;
+  assert.equal(adminState.units.mgc['L1-01'].cmsNote, 'private-unit-note');
+  assert.equal(adminState.privateBackup, 'private-backup');
+  assert.equal((await call('/api/admin/session', undefined, extra)).status, 401);
+});
+
+test('raw CMS seed files cannot be fetched through the Worker asset fallback', async () => {
+  let fetched = 0;
+  const extra = { ASSETS: { fetch: async () => { fetched++; return new Response('private-raw-data'); } } };
+  for (const path of ['/cms_db.json', '/cms_state.js', '/cms_db.json?download=true']) {
+    assert.equal((await call(path, undefined, extra)).status, 404);
+  }
+  assert.equal(fetched, 0);
+});
+
+test('public map bundles preserve geometry and price but remove stock contacts and private metadata', () => {
+  const source = 'window.TEST_DATA = ' + JSON.stringify({
+    geometry: { type: 'Point', coordinates: [105, 21] }, price: 12500000000,
+    team: [{ name: 'private-agent', phone: 'private-phone' }],
+    stock: { units: [{ code: 'L1-01', status: 'sold', price: 12500000000, cmsNote: 'private-note', buyerName: 'private-buyer', apiKey: 'private-key' }] }
+  }) + ';';
+  const compiled = publicDataSource(source, 'fixture_data.js');
+  assert.doesNotMatch(compiled, /private-/);
+  const window = {};
+  vm.runInNewContext(compiled, { window });
+  assert.equal(window.TEST_DATA.price, 12500000000);
+  assert.deepEqual(Array.from(window.TEST_DATA.geometry.coordinates), [105, 21]);
+  assert.equal(window.TEST_DATA.stock.units[0].code, 'L1-01');
+  assert.equal(window.TEST_DATA.stock.units[0].status, 'sold');
 });

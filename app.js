@@ -4255,28 +4255,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // Export GeoJSON Dataset Feature
-  const btnExportData = document.getElementById('btnExportData');
-  if (btnExportData) {
-    btnExportData.onclick = () => {
-      let exportPayload = data;
-      let filename = 'du_lieu_kdt_the_thao_quoc_te.json';
-      if (currentProject === 'hsg') {
-        exportPayload = window.HSG_DATA;
-        filename = 'du_lieu_hanoi_seasons_garden.json';
-      } else if (currentProject === 'lep') {
-        exportPayload = window.LEP_DATA;
-        filename = 'du_lieu_lumiere_essence_peak.json';
-      }
-      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.download = filename;
-      a.href = URL.createObjectURL(blob);
-      a.click();
-      showToast('✅ Đã xuất tệp dữ liệu GeoJSON!');
-    };
-  }
-
   // Toggle UI Clean Mode
   const btnToggleUI = document.getElementById('btnToggleUI');
   const btnShowUI = document.getElementById('btnShowUI');

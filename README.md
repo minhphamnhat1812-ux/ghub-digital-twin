@@ -64,9 +64,17 @@ Kiểm thử trình duyệt bao gồm tải chậm dữ liệu theo dự án, ch
 - `admin.html`: quản trị bảng hàng, CSV, điểm ghim, nội dung và lịch sử.
 - `_worker.js`: API xác thực, kiểm tra dữ liệu và lưu giao dịch qua `CmsStore`.
 - `scripts/build.mjs`: tạo `dist/` từ danh sách tài sản cho phép, nén JavaScript/CSS, kiểm tra giới hạn 25 MiB/tệp.
-- `cms_db.json`, `cms_state.js`: dữ liệu khởi tạo, không chứa thông tin đăng nhập. Sau lần chỉnh sửa đầu, dữ liệu trên Cloudflare được giữ trong Durable Object qua các lần deploy.
+- `cms_db.json`: dữ liệu khởi tạo chỉ được đóng gói bên trong Worker; `cms_db.json` và `cms_state.js` không được phát hành thành tài sản công khai. Sau lần chỉnh sửa đầu, dữ liệu trên Cloudflare được giữ trong Durable Object qua các lần deploy.
 - Những thư mục cũ như `hostinger_deploy`, mã PHP, tệp thử nghiệm, ảnh kiểm tra, bộ cài và ZIP không được đưa vào Git hoặc gói website.
 
-Các bản đồ nền, thư viện CDN, ảnh phối cảnh từ xa và tour 360° phụ thuộc dịch vụ bên ngoài. Bảng hàng ban đầu là dữ liệu của dự án nguồn; cần đối chiếu thông tin bán hàng thực tế trước khi sử dụng thương mại. Website hiện công khai dữ liệu bảng hàng và điểm ghim; lịch sử quản trị chỉ trả cho phiên đã xác thực.
+Các bản đồ nền, thư viện CDN, ảnh phối cảnh từ xa và tour 360° phụ thuộc dịch vụ bên ngoài. Bảng hàng ban đầu là dữ liệu của dự án nguồn; cần đối chiếu thông tin bán hàng thực tế trước khi sử dụng thương mại.
+
+## Bảo vệ dữ liệu
+
+Bảng hàng, giá và thông tin cần vẽ bản đồ tiếp tục công khai. Vì trình duyệt phải nhận những dữ liệu này để hiển thị, không thể ngăn hoàn toàn người xem trích xuất chúng bằng công cụ trình duyệt.
+
+Trang bản đồ không có nút xuất GeoJSON hoặc các hàm xuất CSV/JSON hàng loạt. API công khai chỉ trả các trường được cho phép để hiển thị; ghi chú nội bộ, thông tin khách hàng, cấu hình kết nối và nhật ký quản trị chỉ nằm ở máy chủ hoặc phiên quản trị. Ngay cả khi gửi token quản trị, `/api/cms` và `/api/cms/state` vẫn chỉ trả bản công khai; bản đầy đủ chỉ có ở `/api/admin/session` sau xác thực.
+
+Quá trình build loại bỏ thông tin đội ngũ, số điện thoại/email nội bộ và các trường riêng khỏi dữ liệu bản đồ phát hành. Các tệp nguồn/cấu hình, bản sao lưu và secret không nằm trong `dist/`; hai URL CMS cũ trả 404. Xuất CSV/JSON ở trang quản trị luôn kiểm tra lại phiên với máy chủ. Preview URL được tắt.
 
 Các URL tile chi tiết cũ của Alluvia, Global Gate và Green Paradise trả 404 tại thời điểm kiểm tra. Bản này dùng ảnh mặt bằng cục bộ đi kèm để hiển thị nền, giữ nguyên lớp hình học 3D và tránh lỗi CORS/request lặp từ các nguồn tile đó.

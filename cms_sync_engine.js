@@ -17,8 +17,12 @@
     
     'use strict';
 
-    const STORAGE_KEY = 'GHUB_CMS_STATE_V2';
-    const CHANNEL_NAME = 'ghub_cms_live_sync_v2';
+    const STORAGE_KEY = 'GHUB_PUBLIC_CMS_STATE_V3';
+    const CHANNEL_NAME = 'ghub_public_cms_v3';
+    try {
+        localStorage.removeItem('GHUB_CMS_STATE_V2');
+        localStorage.removeItem('ghub_cms_state');
+    } catch (e) {}
     // Generic showroom binding: MGC (default) or any page that sets window.SHOWROOM_KEY / SHOWROOM_DATA / SHOWROOM_APP
     const SHOWROOM_KEY = window.SHOWROOM_KEY || 'mgc';
     let SHOWROOM_DATA = window.SHOWROOM_DATA || window.MGC_DATA || null;
@@ -72,7 +76,7 @@
             cloudConfig: { enabled: false, endpointUrl: '', apiKey: '' }
         };
 
-        const baked = window.CMS_INITIAL_STATE || {};
+        const baked = {};
         let local = {};
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -521,10 +525,12 @@
         const response = await fetch('/api/admin/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action, payload }) });
         const data = await response.json();
         if (!response.ok || !data.ok) { showCmsToast(data.error || 'Thay đổi chưa được lưu.'); throw new Error(data.error || 'Không thể lưu dữ liệu.'); }
-        cmsState = data.state;
+        const publicResponse = await fetch('/api/cms/state', { cache: 'no-store' });
+        if (!publicResponse.ok) throw new Error('Không thể tải dữ liệu công khai vừa cập nhật.');
+        cmsState = (await publicResponse.json()).state;
         applyStateToRuntime();
         broadcastLocalAndCloud();
-        return data;
+        return { ok: true, state: cmsState };
     }
     async function saveUnitChange(project, code, changes) {
         await commitServer('update_unit', { project, code, changes });
@@ -889,7 +895,7 @@
                         </div>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <button class="cms-btn primary" onclick="window.GHUB_CMS.bakeToServerAndExport()">💾 Lưu & Đóng Gói Web</button>
+                        
                         <button class="cms-btn" onclick="window.GHUB_CMS.closeCMSModal()">✖ Đóng</button>
                     </div>
                 </div>
@@ -1375,9 +1381,9 @@
                         Tải xuống toàn bộ bảng hàng hiện tại dưới định dạng chuẩn <b>Excel CSV (UTF-8 BOM)</b> để mở trực tiếp bằng Microsoft Excel / Google Sheets, chỉnh sửa hàng loạt rồi nạp lại.
                     </p>
                     <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:6px;">
-                        <button class="cms-btn primary" onclick="window.GHUB_CMS.exportStockCSV('STOCK')">📊 Tải Bảng Hàng Excel (.CSV - 328 căn)</button>
-                        <button class="cms-btn" onclick="window.GHUB_CMS.exportStockCSV('ALL')">🏢 Tải Toàn Bộ 3,480 Căn 3D (.CSV)</button>
-                        <button class="cms-btn" onclick="window.GHUB_CMS.exportCMSJsonFile()">📦 Xuất File Backup (.JSON)</button>
+                        
+                        
+                        
                     </div>
                 </div>
 
@@ -1403,54 +1409,6 @@ C5L1-19-20, locked, 3250000000, 3410000000, 3540000000, Khách vừa cọc 100tr
                 </div>
             </div>
         `;
-    }
-
-    function exportStockCSV(scope = 'STOCK') {
-        if (!SHOWROOM_DATA || !SHOWROOM_DATA.towerUnits) return;
-        const rows = [
-            ['Ma_Can', 'Toa', 'Tang', 'Truc', 'Loai_Can', 'DT_Thong_Thuy', 'DT_Tim_Tuong', 'Trang_Thai', 'Gia_TTS', 'Gia_TTC', 'Gia_Vay_70', 'Gia_Vay_50', 'Huong', 'Tam_Nhin', 'Ghi_Chu']
-        ];
-        for (const fc of Object.values(SHOWROOM_DATA.towerUnits)) {
-            for (const feat of (fc.features || [])) {
-                const p = feat.properties;
-                if (scope === 'STOCK' && p.inStock !== 1) continue;
-                let pr = {};
-                try { pr = JSON.parse(p.prices || '{}'); } catch (e) {}
-                rows.push([
-                    p.code,
-                    p.tower,
-                    p.f,
-                    p.axis,
-                    p.unitTypeLabel || '',
-                    p.areaNet || 0,
-                    p.areaGross || 0,
-                    p.status || 'none',
-                    Math.round(pr.price_tts || p.priceFullVAT || 0),
-                    Math.round(pr.price_ttc || 0),
-                    Math.round(pr.price_vay70 || 0),
-                    Math.round(pr.price_vay50 || 0),
-                    `"${(p.direction || '').replace(/"/g, '""')}"`,
-                    `"${(p.views || '').replace(/"/g, '""')}"`,
-                    `"${(p.cmsNote || '').replace(/"/g, '""')}"`
-                ]);
-            }
-        }
-        const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\r\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `bang_hang_masteri_grand_coast_${scope.toLowerCase()}.csv`;
-        a.click();
-        showCmsToast('📊 Đã tải xuống file Excel CSV!');
-    }
-
-    function exportCMSJsonFile() {
-        const blob = new Blob([JSON.stringify(cmsState, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'cms_db_backup.json';
-        a.click();
-        showCmsToast('📦 Đã tải xuống file JSON Backup!');
     }
 
     function handleFileImport(file) {
@@ -1807,12 +1765,8 @@ C5L1-19-20, locked, 3250000000, 3410000000, 3540000000, Khách vừa cọc 100tr
                         </div>
                     ` : ''}
                     <div style="display:flex; gap:8px; margin-top:4px;">
-                        <button class="cms-btn primary" onclick="window.GHUB_CMS.bakeToServerAndExport()">
-                            💾 Ghi Vĩnh Viễn Vào File (cms_state.js)
-                        </button>
-                        <button class="cms-btn" onclick="window.GHUB_CMS.downloadCmsStateJs()">
-                            📥 Tải File cms_state.js (${editedCount} căn đã sửa)
-                        </button>
+                        
+                        
                     </div>
                 </div>
 
@@ -1880,35 +1834,6 @@ C5L1-19-20, locked, 3250000000, 3410000000, 3540000000, Khách vừa cọc 100tr
         showCmsToast('☁️ Đã lưu cấu hình Cloud Sync!');
     }
 
-    async function bakeToServerAndExport() {
-        broadcastLocalAndCloud();
-        if (syncMode === 'server') {
-            try {
-                const res = await fetch('/api/publish', { method: 'POST' });
-                if (res.ok) {
-                    showCmsToast('💾 Đã ghi vĩnh viễn toàn bộ chỉnh sửa vào cms_state.js và cms_db.json trên máy chủ!', 4000);
-                    return;
-                }
-            } catch (e) {}
-        }
-        downloadCmsStateJs();
-    }
-
-    function downloadCmsStateJs() {
-        const jsContent = `/**
- * G-HUB 3D DIGITAL TWIN — SHARED CMS STATE (AUTO-SYNCED)
- * Đóng gói lúc: ${new Date().toISOString()}
- */
-window.CMS_INITIAL_STATE = ${JSON.stringify(cmsState, null, 2)};
-`;
-        const blob = new Blob([jsContent], { type: 'application/javascript;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'cms_state.js';
-        a.click();
-        showCmsToast('📥 Đã tải file cms_state.js! Hãy chép đè vào thư mục web để cập nhật bản tĩnh.', 4000);
-    }
-
     // =========================================================================
     // 7. EXPOSE GLOBAL API & INITIALIZE
     // =========================================================================
@@ -1924,8 +1849,8 @@ window.CMS_INITIAL_STATE = ${JSON.stringify(cmsState, null, 2)};
         onInlineCellChange,
         batchSetFilteredStatus,
         batchAdjustPricePercent,
-        exportStockCSV,
-        exportCMSJsonFile,
+
+
         handleFileImport,
         parsePastedSpreadsheet,
         startPinPlacementMode,
@@ -1939,8 +1864,8 @@ window.CMS_INITIAL_STATE = ${JSON.stringify(cmsState, null, 2)};
         resetAllToFactory,
         saveCloudSettings,
         pullFromCloudEndpoint,
-        bakeToServerAndExport,
-        downloadCmsStateJs
+
+
     };
 
     window.addEventListener('ghub:project-loaded', applyStateToRuntime);

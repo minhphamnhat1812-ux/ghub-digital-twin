@@ -454,7 +454,7 @@
         loadProjectUnits(); renderPins(); renderProjects(); renderAudit();
       } catch (error) { logout(); showToast(error.message); }
     }
-    async function refreshState() { currentState = (await api('/api/cms/state')).state; }
+    async function refreshState() { currentState = (await api('/api/admin/session')).state; }
     async function commitState(action, payload) {
       const data = await api('/api/admin/save', { method: 'POST', body: JSON.stringify({ action, payload }) });
       currentState = data.state;
@@ -615,7 +615,8 @@
       });
     }
 
-    function exportCurrentProjectCSV() {
+    async function exportCurrentProjectCSV() {
+      await refreshState();
       const project = document.getElementById('selProject').value;
       const rows = [['code', 'status', 'price', 'area'], ...Object.entries(currentState?.units?.[project] || {}).map(([code, u]) => [code, u.status || 'available', u.price || '', u.area || ''])];
       const csv = '\uFEFF' + rows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(',')).join('\r\n');
@@ -649,7 +650,8 @@
       const lat = prompt('Vĩ độ:'); if (lat === null) return;
       return commitState('save_pin', { pin: { id: 'pin_' + Date.now(), project: document.getElementById('selProject').value, title, lng: Number(lng), lat: Number(lat), color: '#10b981', category: 'Tiện ích' } }).then(() => { renderPins(); showToast('Đã lưu điểm ghim.'); });
     }
-    function exportCmsDbJson() {
+    async function exportCmsDbJson() {
+      await refreshState();
       if (!currentState) return alert('Không có dữ liệu');
       const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(currentState, null, 2));
       const downloadAnchor = document.createElement('a');

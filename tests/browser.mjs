@@ -18,6 +18,13 @@ try {
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => !!window.PORTAL_APP && !!window.GHUB_CMS, { timeout: 60000 });
   await page.waitForFunction(() => !!window.PORTAL_APP.getMap().getLayer('gh-zone-fill'), null, { timeout: 60000 });
+  assert.equal(await page.locator('#btnExportData').count(), 0, 'public GeoJSON export button must be removed');
+  assert.equal(await page.evaluate(() => ['exportStockCSV', 'exportCMSJsonFile', 'downloadCmsStateJs', 'bakeToServerAndExport'].some(key => typeof window.GHUB_CMS[key] === 'function')), false, 'public CMS must not expose bulk export helpers');
+  for (const path of ['/cms_db.json', '/cms_state.js', '/wrangler.toml', '/.dev.vars']) {
+    assert.equal((await page.request.get(base + path)).status(), 404, `private source must not be published: ${path}`);
+  }
+  assert.equal((await page.request.get(base + '/api/admin/session')).status(), 401);
+  console.log('Public export removal and private download protection: OK');
   assert.equal(await page.evaluate(() => !!window.VGP_CONFIG || !!window.PARKLAND_DATA || !!window.MGC_DATA), false, 'inactive project data must not be fetched on first load');
   console.log('Portal boot and lazy data: OK');
   for (const project of ['hsg', 'lep', 'mgc', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'vinhomes']) {
@@ -59,6 +66,13 @@ try {
     assert.equal(result, true, 'failed server writes must not mutate UI state');
     console.log('Admin rollback on failed save: OK');
     await page.unroute('**/api/admin/save');
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    await page.route('**/api/admin/session', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Session expired for regression test' }) }));
+    assert.equal(await page.evaluate(async () => { try { await exportCmsDbJson(); return false; } catch { return true; } }), true);
+    assert.equal(downloads, 0, 'expired admin sessions must not export a backup');
+    await page.unroute('**/api/admin/session');
+    console.log('Backup export requires a valid admin session: OK');
   }
   await page.close();
   await context.close();
