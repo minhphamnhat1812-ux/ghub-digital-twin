@@ -55,6 +55,7 @@ npx playwright install chromium
 npm run test:browser
 npm run test:projects
 npm run test:prices-halong
+npm run test:lowrise
 ```
 
 Kiểm thử trình duyệt bao gồm tải dữ liệu theo dự án, chuyển đủ 13 dự án, tìm cả mã căn cuối bảng hàng, nhãn căn được chọn, tách lớp/điều khiển từng dự án, phục hồi bản đồ khi đổi nền, các showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
