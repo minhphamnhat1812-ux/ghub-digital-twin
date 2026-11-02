@@ -1,5 +1,7 @@
 /**
  * Vinhomes Global Gate Hạ Long — Master Data
+ * Ground corners use the source tmb-full.jpg?v=6 geo.toPlan calibration,
+ * not the cropped geo-tiles3 bounds. Parcel coordinates remain unchanged.
  * Lots count: 4690
  */
 window.VHHL_CONFIG = {
@@ -25,20 +27,20 @@ window.VHHL_CONFIG = {
     "ground": "vhhl_ground.jpg",
     "corners": [
       [
-        106.9108202,
-        20.9767723
+        106.87654630250697,
+        20.99424657460129
       ],
       [
-        106.9830647,
-        20.9767723
+        106.99036076078905,
+        20.99980714979322
       ],
       [
-        106.9830647,
-        20.9405572
+        106.99573925764535,
+        20.928189501478347
       ],
       [
-        106.9108202,
-        20.9405572
+        106.88192479936328,
+        20.922628926286418
       ]
     ]
   }

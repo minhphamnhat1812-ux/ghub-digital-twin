@@ -14,7 +14,8 @@
     "deploy": "npm run check && npm test && npm run build && wrangler deploy",
     "deploy:check": "npm run build && wrangler deploy --dry-run",
     "test:browser": "node tests/browser.mjs",
-    "test:projects": "node tests/projects.browser.mjs"
+    "test:projects": "node tests/projects.browser.mjs",
+    "test:prices-halong": "node tests/prices-and-halong.browser.mjs"
   },
   "private": true,
   "devDependencies": {

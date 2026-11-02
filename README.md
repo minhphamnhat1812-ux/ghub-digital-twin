@@ -54,11 +54,16 @@ npx playwright install chromium
 # Khởi động npm run dev trong terminal khác:
 npm run test:browser
 npm run test:projects
+npm run test:prices-halong
 ```
 
 Kiểm thử trình duyệt bao gồm tải dữ liệu theo dự án, chuyển đủ 13 dự án, tìm cả mã căn cuối bảng hàng, nhãn căn được chọn, tách lớp/điều khiển từng dự án, phục hồi bản đồ khi đổi nền, các showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
 
 Nhập mã căn/mã lô trong dự án đang chọn để xem chi tiết và bay đến vị trí. Có thể bỏ dấu, dấu chấm và dấu gạch nối khi tìm mã. Mã lô được vẽ trên mái khi phóng gần; căn được chọn có nhãn tương phản lớn. Dữ liệu tải theo dự án và tài nguyên dựng 3D của dự án cũ được giải phóng khi chuyển để giảm bộ nhớ. Giá bán chỉ mang tính chất tham khảo; hotline `094 698 88 66`.
+
+Các vùng hiển thị giá và tiêu đề cột giá có dòng “Giá chỉ mang tính chất tham khảo”, kể cả sau khi đổi căn/lô hoặc mở bảng hàng. Số tiền vẫn được giữ nguyên.
+
+Ảnh mặt bằng Hạ Long `vhhl_ground.jpg` là ảnh đầy đủ `tmb-full.jpg?v=6`. Bốn góc ảnh được suy ngược từ phép căn chỉnh `geo.toPlan` của dữ liệu gốc, có xoay theo mặt bằng; không dùng phạm vi của ảnh cắt `geo-tiles3`. Tọa độ của 4.690 lô được giữ nguyên. Kiểm thử căn chỉnh kèm mã kiểm tra ảnh để phát hiện việc thay/cắt ảnh mà chưa căn lại tọa độ.
 
 ## Cấu trúc và dữ liệu
 
