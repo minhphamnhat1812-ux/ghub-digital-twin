@@ -1,5 +1,5 @@
 /**
- * The Magnolia 3D Engine — Photorealistic Three.js + MapLibre 3D Engine
+ * The Magnolia — MapLibre 3D projection and apartment geometry helpers.
  * Digital Twin for The Magnolia (Long Biên, Hà Nội)
  */
 (function () {
@@ -108,92 +108,13 @@
         };
     }
 
-    // Photorealistic Facade Custom Layer for The Magnolia
-    function createFacadeLayer(layerId = 'gh-magnolia-facade') {
-        let mapRef = null;
-        let glRef = null;
-        let renderer = null;
-        let scene = null;
-        let camera = null;
-        let facadeMesh = null;
-        const textures = {};
-
+    // Observe the actual elevation projection without an extra renderer or repaint loop.
+    function createProjectionLayer(layerId = 'magnolia-projection') {
         return {
-            id: layerId,
-            type: 'custom',
-            renderingMode: '3d',
-            onAdd(map, gl) {
-                mapRef = map;
-                glRef = gl;
-                const THREE = window.THREE;
-                if (!THREE) return;
-
-                renderer = new THREE.WebGLRenderer({
-                    canvas: map.getCanvas(),
-                    context: gl,
-                    antialias: true
-                });
-                renderer.autoClear = false;
-
-                scene = new THREE.Scene();
-                camera = new THREE.PerspectiveCamera();
-
-                const ambient = new THREE.AmbientLight(0xffffff, 0.95);
-                scene.add(ambient);
-                const sun = new THREE.DirectionalLight(0xfff7e6, 1.25);
-                sun.position.set(200, -350, 450);
-                scene.add(sun);
-
-                // Build facade geometry if MAGNOLIA_DATA is present
-                const data = window.MAGNOLIA_DATA;
-                if (data && data.config && data.config.tower3d) {
-                    const t3d = data.config.tower3d;
-                    const center = t3d.center || [105.870175, 21.059616];
-                    const origin = maplibregl.MercatorCoordinate.fromLngLat(center, 0);
-                    const scale = origin.meterInMercatorCoordinateUnits();
-
-                    // Load facade texture
-                    const texUrl = (data.config.textures && data.config.textures.facade) || 'magnolia_fx_body.jpg';
-                    const loader = new THREE.TextureLoader();
-                    loader.load(texUrl, (tex) => {
-                        tex.wrapS = THREE.RepeatWrapping;
-                        tex.wrapT = THREE.RepeatWrapping;
-                        tex.generateMipmaps = true;
-                        tex.minFilter = THREE.LinearMipmapLinearFilter;
-                        textures.facade = tex;
-                        map.triggerRepaint();
-                    });
-
-                    // Build tower M facade extrusion mesh
-                    const facadeMat = new THREE.MeshStandardMaterial({
-                        color: 0xffffff,
-                        roughness: 0.35,
-                        metalness: 0.25,
-                        side: THREE.DoubleSide
-                    });
-
-                    // Floor outlines
-                    const group = new THREE.Group();
-                    group.position.set(origin.x, origin.y, origin.z);
-                    group.scale.set(scale, -scale, scale);
-
-                    // Add building footprint and crown accents
-                    scene.add(group);
-                    facadeMesh = group;
-                }
-            },
-            render(gl, matrix) {
-                const THREE = window.THREE;
-                if (!THREE || !renderer || !scene || !camera) return;
-
-                const m = getProjectionMatrixArray(matrix);
-                if (m) {
-                    camera.projectionMatrix = new THREE.Matrix4().fromArray(m);
-                }
-                renderer.resetState();
-                renderer.render(scene, camera);
-                if (mapRef) mapRef.triggerRepaint();
-            }
+            id: layerId, type: 'custom', renderingMode: '3d',
+            onAdd() { lastMainMatrix = null; },
+            render(gl, matrix) { getProjectionMatrixArray(matrix); },
+            onRemove() { lastMainMatrix = null; }
         };
     }
 
@@ -206,7 +127,7 @@
         buildUnitWallFrames,
         buildUnitViewCone,
         computeBalconyCamera,
-        createFacadeLayer
+        createProjectionLayer
     };
 })();
 

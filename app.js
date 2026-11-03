@@ -2159,7 +2159,7 @@ document.addEventListener('DOMContentLoaded', () => {
         brandLogo.classList.add('lep-mode');
       }
       if (brandSubtitle) {
-        brandSubtitle.textContent = 'The Magnolia · Galaxy Group · Tòa M 33 Tầng Ven Sông (514 Căn Hộ)';
+        brandSubtitle.textContent = 'The Magnolia · Tòa M 33 Tầng Ven Sông (514 Căn Hộ)';
       }
       const navMagnolia = document.getElementById('navMagnolia');
       if (navMagnolia) navMagnolia.style.display = 'flex';
@@ -2990,7 +2990,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (pr && pr.price_tts) price = `${(pr.price_tts / 1e9).toFixed(2)} tỷ VNĐ`;
         } catch {}
         showInspector({
-          type: 'The Magnolia · Galaxy Group',
+          type: 'The Magnolia',
           title: `Căn Hộ ${code}`,
           area: `${p.areaNet || p.area || 68.5} m² · ${p.unitTypeLabel || p.unitType || 'Căn hộ'}`,
           desc: `Tòa tháp biểu tượng M ven sông Hồng & sông Đuống.<br>Tầng: <strong>${p.f || p.floorNum || ''}</strong><br>Giá VAT: <strong>${price}</strong><br><br><a href="the_magnolia.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🏙️ Mở Sa Bàn 3D The Magnolia</a>`,
@@ -4890,7 +4890,7 @@ document.addEventListener('DOMContentLoaded', () => {
     el.onclick = () => {
       map.easeTo({ center: [105.87022, 21.05935], zoom: 17.5, pitch: 58, bearing: 25, duration: 1200 });
       showInspector({
-        type: 'The Magnolia · Galaxy Group',
+        type: 'The Magnolia',
         title: 'Tòa M — Căn Hộ Hạng Sang Ven Sông (33 Tầng)',
         area: '514 Căn Hộ · Tầm nhìn sông Hồng & sông Đuống',
         desc: 'Tòa tháp biểu tượng 33 tầng sở hữu Sky Villa, Duplex & Căn hộ hạng sang.<br><br><a href="the_magnolia.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🏙️ Mở Sa Bàn 3D The Magnolia</a>',

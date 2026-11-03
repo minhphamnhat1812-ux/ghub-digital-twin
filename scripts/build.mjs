@@ -11,7 +11,7 @@ if (path.dirname(output) !== path.resolve(root)) throw new Error('Unsafe build o
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 const entries = await readdir(root);
-const files = [...pages, ...scripts, 'style.css', 'lowrise_responsive.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const files = [...pages, ...scripts, 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;

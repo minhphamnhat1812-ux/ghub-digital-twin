@@ -56,6 +56,7 @@ npm run test:browser
 npm run test:projects
 npm run test:prices-halong
 npm run test:lowrise
+npm run test:magnolia
 ```
 
 Kiểm thử trình duyệt bao gồm tải dữ liệu theo dự án, chuyển đủ 13 dự án, tìm cả mã căn cuối bảng hàng, nhãn căn được chọn, tách lớp/điều khiển từng dự án, phục hồi bản đồ khi đổi nền, các showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
@@ -65,6 +66,8 @@ Nhập mã căn/mã lô trong dự án đang chọn để xem chi tiết và bay
 Các vùng hiển thị giá và tiêu đề cột giá có dòng “Giá chỉ mang tính chất tham khảo”, kể cả sau khi đổi căn/lô hoặc mở bảng hàng. Số tiền vẫn được giữ nguyên.
 
 Ảnh mặt bằng Hạ Long `vhhl_ground.jpg` là ảnh đầy đủ `tmb-full.jpg?v=6`. Bốn góc ảnh được suy ngược từ phép căn chỉnh `geo.toPlan` của dữ liệu gốc, có xoay theo mặt bằng; không dùng phạm vi của ảnh cắt `geo-tiles3`. Tọa độ của 4.690 lô được giữ nguyên. Kiểm thử căn chỉnh kèm mã kiểm tra ảnh để phát hiện việc thay/cắt ảnh mà chưa căn lại tọa độ.
+
+The Magnolia xem mặt bằng tầng 2D ngay trong website. Khi chọn một tầng trong chế độ 3D, các căn hiển thị thành lát cắt ở cao độ nền, giữ chiều cao riêng của từng căn để camera phóng gần không xuyên qua sàn tầng trên. “Sa bàn 3D” hoặc “Toàn tòa” khôi phục đủ 33 tầng với cao độ gốc. Mã căn đang chọn được ưu tiên; các nhãn trùng nhau sẽ ẩn khi thu nhỏ. Thống kê lấy từ bảng hàng đang tải và cập nhật cùng giá/trạng thái CMS. Nhãn dùng vị trí màn hình riêng với hiệu ứng chọn để tránh nhảy về góc trang; lớp lấy ma trận chiếu không chạy vòng vẽ liên tục.
 
 ## Cấu trúc và dữ liệu
 
