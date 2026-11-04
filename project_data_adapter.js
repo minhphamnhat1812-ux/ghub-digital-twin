@@ -19,7 +19,7 @@
     return data;
   }
   function normalizeAll() {
-    for (const key of ['MGC_DATA', 'PARKLAND_DATA', 'CITYON_DATA', 'MAGNOLIA_DATA']) normalizeTower(window[key]);
+    for (const key of ['MGC_DATA', 'PARKLAND_DATA', 'CITYON_DATA', 'MAGNOLIA_DATA', 'MAISON_DATA']) normalizeTower(window[key]);
     for (const project of ['alluvia', 'vgg', 'vgp', 'kingpark', 'hvb', 'vhhl']) {
       const config = window[project.toUpperCase() + '_CONFIG'];
       const meta = window[project.toUpperCase() + '_LOTS_META'];
@@ -43,7 +43,7 @@
     return Number.isFinite(number) && number > 0 ? (number < 10000 ? number * 1e9 : number) : 0;
   }
   function applyOverrides(state) {
-    for (const [project, key] of [['mgc', 'MGC_DATA'], ['parkland', 'PARKLAND_DATA'], ['cityon', 'CITYON_DATA'], ['magnolia', 'MAGNOLIA_DATA']]) {
+    for (const [project, key] of [['mgc', 'MGC_DATA'], ['parkland', 'PARKLAND_DATA'], ['cityon', 'CITYON_DATA'], ['magnolia', 'MAGNOLIA_DATA'], ['maison', 'MAISON_DATA']]) {
       const data = normalizeTower(window[key]);
       if (!data) continue;
       const overrides = state.units?.[project] || {};
@@ -92,6 +92,7 @@
     vgg: { title: 'Vinhomes Global Gate Cổ Loa', url: 'vinhomes_global_gate.html', lots: true },
     vgp: { title: 'Vinhomes Green Paradise', url: 'vinhomes_green_paradise.html', lots: true },
     magnolia: { title: 'The Magnolia', url: 'the_magnolia.html' },
+    maison: { title: 'Maison Privée', url: 'maison_privee.html' },
     kingpark: { title: 'Vinhomes King Park', url: 'vinhomes_king_park.html', lots: true },
     hvb: { title: 'Vinhomes Hải Vân Bay', url: 'vinhomes_hai_van_bay.html', lots: true },
     vhhl: { title: 'Vinhomes Global Gate Hạ Long', url: 'vinhomes_global_gate_ha_long.html', lots: true }

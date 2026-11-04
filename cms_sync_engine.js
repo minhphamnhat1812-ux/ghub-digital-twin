@@ -96,7 +96,7 @@
         if (!source || typeof source !== 'object') return;
         if (source.updatedAt) target.updatedAt = source.updatedAt;
         if (source.units) {
-            for (const p of ['mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'vinhomes']) {
+            for (const p of ['mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'vinhomes', 'maison']) {
                 if (source.units[p]) {
                     target.units[p] = Object.assign(target.units[p] || {}, source.units[p]);
                 }

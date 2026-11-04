@@ -14,7 +14,7 @@ for (const file of pages) {
   }
   for (const match of html.matchAll(/<(?:script|link|img)\b[^>]*\b(?:src|href)=["']([^"']+)["']/gi)) {
     const ref = match[1].split(/[?#]/)[0];
-    if (ref && !ref.includes('${') && !/^(?:https?:|data:|\/\/)/.test(ref)) await access(ref.replace(/^\//, ''));
+    if (ref && !ref.includes('${') && !/^(?:https?:|data:|\/\/)/.test(ref)) { if (ref === 'maison_model.js') await access('src/maison_model.mjs'); else await access(ref.replace(/^\//, '')); }
   }
   checked++;
 }

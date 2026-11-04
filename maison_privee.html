@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102d30">
+  <meta name="description" content="Khám phá mô hình 3D Maison Privée tại Ciputra, Hà Nội. Chọn tòa, tầng và tra cứu thông tin 504 căn hộ.">
+  <title>Maison Privée · Bản đồ 3D | Phạm Duy Lực</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="maison.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="maison_model.js"></script>
+  <script>window.SHOWROOM_KEY = 'maison'; window.SHOWROOM_DATA = window.MAISON_DATA;</script>
+  <script src="project_data_adapter.js"></script>
+  <script src="cms_sync_engine.js" defer></script>
+  <script src="maison_app.js" defer></script>
+</head>
+<body>
+  <main id="map" aria-label="Bản đồ 3D Maison Privée"></main>
+  <header class="maison-header">
+    <a class="maison-brand" href="maison_privee" aria-label="Maison Privée"><span class="monogram">M<span>P</span></span><span><strong>MAISON PRIVÉE</strong><small>CIPUTRA · HÀ NỘI</small></span></a>
+    <nav class="view-switch" aria-label="Chế độ xem">
+      <button id="view3d" class="active" aria-pressed="true">Sa bàn 3D</button>
+      <button id="view2d" aria-pressed="false">Nhìn từ trên</button>
+    </nav>
+    <div class="header-actions"><a href="/" class="icon-action" title="Tất cả dự án">← <span>Tất cả dự án</span></a><a class="hotline" href="tel:+84946988866">094 698 88 66</a></div>
+  </header>
+  <aside id="projectPanel" class="project-panel" aria-label="Thông tin Maison Privée">
+    <button id="sheetToggle" class="sheet-toggle" aria-expanded="false"><span class="sheet-handle"></span><span id="sheetCaption">Khám phá Maison Privée</span><span class="sheet-arrow">⌃</span></button>
+    <nav class="panel-tabs" aria-label="Nội dung dự án"><button data-tab="overview" class="active">Dự án</button><button data-tab="inventory">Bảng căn</button><button data-tab="gallery">Hình ảnh</button></nav>
+    <div class="panel-scroll">
+      <section id="overviewTab" class="tab-content">
+        <p class="eyebrow">THE ART OF PRIVATE LIVING</p><h1>Maison<br><em>Privée.</em></h1>
+        <p class="intro">Không gian riêng tư giữa lòng Ciputra.</p>
+        <div class="project-facts"><div><strong>02</strong><span>Tòa M & P</span></div><div><strong>35</strong><span>Tầng cao</span></div><div><strong>504</strong><span>Căn hộ</span></div></div>
+        <figure class="hero-photo"><img src="maison_hero.webp" alt="Phối cảnh hai tòa Maison Privée" width="640" height="400"><figcaption>Phối cảnh từ tài liệu dự án</figcaption></figure>
+        <div class="location-info"><span class="eyebrow">VỊ TRÍ DỰ ÁN</span><h2>Ciputra, Hà Nội</h2><p>21.079668, 105.801618</p><a href="https://www.google.com/maps/search/?api=1&query=21.079668,105.801618" target="_blank" rel="noopener noreferrer">Mở chỉ đường ↗</a></div>
+        <label class="cutaway-control"><span>Cảnh quan xung quanh từ mô hình</span><input id="modelContext" type="checkbox"></label>
+        <button id="exploreUnits" class="primary">Khám phá các căn hộ <span>→</span></button>
+        <div class="project-note"><strong>CapitaLand Development</strong><p>Thông tin loại căn và diện tích theo dữ liệu dự án bạn cung cấp. Giá và tình trạng giao dịch: vui lòng liên hệ hotline.</p></div>
+      </section>
+      <section id="inventoryTab" class="tab-content" hidden>
+        <p class="eyebrow">TRA CỨU CĂN HỘ</p><h2>Chọn không gian của bạn</h2>
+        <label class="search-label" for="unitSearch">Mã căn</label><div class="unit-search"><span>⌕</span><input id="unitSearch" type="search" placeholder="M.04-01, P3502…" autocomplete="off"><button id="clearSearch" aria-label="Xóa tìm kiếm">×</button></div>
+        <div class="filter-grid"><label>Tòa<select id="towerFilter"><option value="all">Cả hai tòa</option><option value="M">Tòa M · 308 căn</option><option value="P">Tòa P · 196 căn</option></select></label><label>Tầng<select id="floorFilter"><option value="all">Tất cả tầng</option></select></label></div>
+        <label class="type-filter">Loại căn<select id="typeFilter"><option value="all">Tất cả loại căn</option></select></label>
+        <div class="cutaway-control"><label><input id="cutaway" type="checkbox" checked> Cắt mô hình tới tầng đang chọn</label><button id="resetFloor">Toàn tòa</button></div>
+        <p id="resultCount" class="result-count" role="status"></p>
+        <div id="selectedUnit" class="unit-detail" hidden></div>
+        <div id="unitList" class="unit-list"></div><button id="showMore" class="secondary" hidden>Xem thêm căn hộ</button>
+        <p class="list-note">Chạm vào tầng trên sa bàn hoặc chọn bộ lọc để xem danh sách căn của tầng.</p>
+      </section>
+      <section id="galleryTab" class="tab-content" hidden><p class="eyebrow">KHÔNG GIAN MAISON PRIVÉE</p><h2>Kiến trúc & nội thất</h2><div id="galleryGrid" class="gallery-grid"></div></section>
+    </div>
+  </aside>
+  <div id="loadingCard" class="loading-card" role="status"><span class="loading-ring"></span><div><strong id="loadTitle">Đang tải sa bàn 3D</strong><small id="loadMessage">Maison Privée · Tòa M & P</small></div><button id="retryModel" hidden>Thử lại</button></div>
+  <div class="map-tools" aria-label="Điều khiển bản đồ"><button id="homeView" title="Trở về góc nhìn dự án" aria-label="Trở về góc nhìn dự án">⌂</button><button id="baseToggle" title="Đổi nền vệ tinh và nền sáng" aria-label="Đổi nền bản đồ">▧</button><button id="fullscreen" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>
+  <div id="towerLabels" class="tower-labels" aria-hidden="true"><span id="labelM">M <small>TÒA M</small></span><span id="labelP">P <small>TÒA P</small></span></div>
+  <div id="floorHover" class="floor-hover" hidden></div>
+  <div class="map-caption"><span class="live-dot"></span><span id="viewCaption">Mô hình 3D · Hai tòa M & P</span><span class="coordinate-caption">21.079668° N · 105.801618° E</span></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="photoDialog"><button id="closePhoto" aria-label="Đóng ảnh">×</button><img id="largePhoto" alt=""><p id="photoCaption"></p></dialog>
+</body>
+</html>

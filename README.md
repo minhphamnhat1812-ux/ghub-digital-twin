@@ -1,6 +1,6 @@
 # G-Hub Digital Twin
 
-Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate, Vinhomes Green Paradise, The Magnolia, Vinhomes King Park, Vinhomes Hải Vân Bay và Vinhomes Global Gate Hạ Long.
+Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate, Vinhomes Green Paradise, The Magnolia, Vinhomes King Park, Vinhomes Hải Vân Bay và Vinhomes Global Gate Hạ Long và Maison Privée Ciputra.
 
 Website: [map.phamduyluc.com](https://map.phamduyluc.com). [Trang quản trị](https://map.phamduyluc.com/admin). Tên miền được gắn vào Worker `ghub-digital-twin`; trang riêng Green Paradise tại `bando.phamduyluc.com` sử dụng Worker khác.
 
@@ -56,10 +56,11 @@ npm run test:browser
 npm run test:projects
 npm run test:prices-halong
 npm run test:lowrise
+npm run test:maison
 npm run test:magnolia
 ```
 
-Kiểm thử trình duyệt bao gồm tải dữ liệu theo dự án, chuyển đủ 13 dự án, tìm cả mã căn cuối bảng hàng, nhãn căn được chọn, tách lớp/điều khiển từng dự án, phục hồi bản đồ khi đổi nền, các showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
+Kiểm thử trình duyệt bao gồm tải dữ liệu theo dự án, chuyển đủ 14 dự án, tìm cả mã căn cuối bảng hàng, nhãn căn được chọn, tách lớp/điều khiển từng dự án, phục hồi bản đồ khi đổi nền, các showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
 
 Nhập mã căn/mã lô trong dự án đang chọn để xem chi tiết và bay đến vị trí. Có thể bỏ dấu, dấu chấm và dấu gạch nối khi tìm mã. Mã lô được vẽ trên mái khi phóng gần; căn được chọn có nhãn tương phản lớn. Dữ liệu tải theo dự án và tài nguyên dựng 3D của dự án cũ được giải phóng khi chuyển để giảm bộ nhớ. Giá bán chỉ mang tính chất tham khảo; hotline `094 698 88 66`.
 
@@ -68,6 +69,14 @@ Các vùng hiển thị giá và tiêu đề cột giá có dòng “Giá chỉ 
 Ảnh mặt bằng Hạ Long `vhhl_ground.jpg` là ảnh đầy đủ `tmb-full.jpg?v=6`. Bốn góc ảnh được suy ngược từ phép căn chỉnh `geo.toPlan` của dữ liệu gốc, có xoay theo mặt bằng; không dùng phạm vi của ảnh cắt `geo-tiles3`. Tọa độ của 4.690 lô được giữ nguyên. Kiểm thử căn chỉnh kèm mã kiểm tra ảnh để phát hiện việc thay/cắt ảnh mà chưa căn lại tọa độ.
 
 The Magnolia xem mặt bằng tầng 2D ngay trong website. Khi chọn một tầng trong chế độ 3D, các căn hiển thị thành lát cắt ở cao độ nền, giữ chiều cao riêng của từng căn để camera phóng gần không xuyên qua sàn tầng trên. “Sa bàn 3D” hoặc “Toàn tòa” khôi phục đủ 33 tầng với cao độ gốc. Mã căn đang chọn được ưu tiên; các nhãn trùng nhau sẽ ẩn khi thu nhỏ. Thống kê lấy từ bảng hàng đang tải và cập nhật cùng giá/trạng thái CMS. Nhãn dùng vị trí màn hình riêng với hiệu ứng chọn để tránh nhảy về góc trang; lớp lấy ma trận chiếu không chạy vòng vẽ liên tục.
+
+## Maison Privée
+
+Trang `/maison_privee` đặt mô hình GLB nguồn tại `[105.801618, 21.079668]` (kinh độ, vĩ độ), giữ đơn vị mét và hướng của mô hình nguồn. `maison_metadata.json` chỉ chứa dữ liệu hiển thị: 504 căn (M: 308, P: 196), loại căn, diện tích và tài liệu mô tả. Không tự gán giá hoặc tình trạng mở bán khi nguồn chưa có; mặc định hiển thị Liên hệ.
+
+Mô hình có tầng và kiến trúc nhưng không có ranh giới riêng từng căn. Chọn tầng trên sa bàn để mở danh sách; mã căn tham chiếu tới tòa/tầng, không vẽ đa giác căn hộ giả định. Nút cắt tầng hiển thị phần mô hình tới tầng đã chọn. Trang tổng cũng tải mô hình theo dự án và giải phóng tài nguyên khi chuyển dự án hoặc nền.
+
+`src/maison_model.mjs` ghép hình học tĩnh theo vật liệu, ghép 1.634 mesh nguồn theo 24 vật liệu; các nhóm cảnh quan bên ngoài được tách để có thể bật/tắt. Mặc định ẩn cảnh quan dựng sẵn ngoài khu đất để nhìn nền địa lý. Mọi tam giác và kích thước nguồn được giữ nguyên. Bundle Three.js/GLTFLoader nằm trong tài sản phát hành. File Blender, bản sao lưu, PDF và tài liệu nguồn không được đưa vào gói website.
 
 ## Cấu trúc và dữ liệu
 

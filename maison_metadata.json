@@ -1,0 +1,4310 @@
+{
+  "config": {
+    "key": "maison",
+    "title": "Maison Privée",
+    "developer": "CapitaLand Development (CLD)",
+    "address": "Ciputra, Hà Nội",
+    "center": [
+      105.801618,
+      21.079668
+    ],
+    "heading": 0,
+    "modelUrl": "maison_model.glb",
+    "floorHeight": 3.4,
+    "floors": 35,
+    "camera": {
+      "center": [
+        105.801618,
+        21.079668
+      ],
+      "zoom": 17.65,
+      "pitch": 55,
+      "bearing": -75
+    },
+    "towers": {
+      "M": {
+        "local": [
+          -2,
+          0,
+          23.5
+        ],
+        "total": 308
+      },
+      "P": {
+        "local": [
+          -2,
+          0,
+          -23.5
+        ],
+        "total": 196
+      }
+    },
+    "sourceModelSha256": "df93341c7ff23f21da7ce969d8fd5d977faa7356500b5ec200161aa4e4ea6136"
+  },
+  "catalog": {
+    "2BR+": {
+      "unit_type": "2BR PLUS",
+      "name_vi": "2 Phòng Ngủ Plus",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "rooms": "2PN + 1 Phòng đa năng + 2WC + Bếp + Phòng khách + 2 Logia",
+      "loggia_length_m": 5.7,
+      "features": "Thiết kế cụm căn đôi (semi-detached), tiền sảnh riêng, phòng đa năng linh hoạt, logia dài ~5.7m, khu kỹ thuật điều hòa riêng tại sân phơi"
+    },
+    "2BR+(M)": {
+      "unit_type": "2BR PLUS",
+      "name_vi": "2 Phòng Ngủ Plus (M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "rooms": "2PN + 1 Phòng đa năng + 2WC + Bếp + Phòng khách + 2 Logia",
+      "loggia_length_m": 5.7,
+      "features": "Căn góc/mặt thoáng hướng sân golf Ciputra & đại lộ cảnh quan"
+    },
+    "3BR+A": {
+      "unit_type": "3BR PLUS",
+      "name_vi": "3 Phòng Ngủ Plus (A)",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "rooms": "3PN + 1 Phòng đa năng + 2WC + Bếp mở + Phòng khách lớn + 2 Logia",
+      "features": "Căn 3 phòng ngủ đón ánh sáng tự nhiên, phòng khách - ăn side-by-side, bếp khô & ướt tách biệt"
+    },
+    "3BR+B": {
+      "unit_type": "3BR PLUS",
+      "name_vi": "3 Phòng Ngủ Plus (B)",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "rooms": "3PN + 1 Phòng đa năng + 2WC + Bếp đóng + Phòng ăn riêng + 2 Logia",
+      "features": "Căn góc 3 mặt thoáng, tất cả các phòng ngủ đều có ánh sáng tự nhiên, phòng tắm chính 4 thiết bị"
+    },
+    "3BR+MA": {
+      "unit_type": "3BR PLUS WITH PRIVATE LIFT LOBBY",
+      "name_vi": "3 Phòng Ngủ Plus Sảnh Thang Riêng (MA)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "rooms": "Sảnh thang máy riêng + 3PN + 1 Phòng đa năng + 3WC + Bếp ướt/khô + 2 Logia",
+      "loggia_length_m": 6.2,
+      "features": "Đặc quyền riêng tư với sảnh thang máy riêng, logia dài ~6.2m, phòng ngủ Master có logia riêng biệt"
+    },
+    "3BR+MA(M)": {
+      "unit_type": "3BR PLUS WITH PRIVATE LIFT LOBBY",
+      "name_vi": "3 Phòng Ngủ Plus Sảnh Thang Riêng (MA-M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "rooms": "Sảnh thang máy riêng + 3PN + 1 Phòng đa năng + 3WC + Bếp + 2 Logia",
+      "loggia_length_m": 6.2,
+      "features": "Căn góc có sảnh thang riêng, view trực diện sân trong tĩnh uyển & hồ Tây"
+    },
+    "4BR": {
+      "unit_type": "4BR",
+      "name_vi": "4 Phòng Ngủ",
+      "gfa_m2": 240.05,
+      "nfa_m2": 221.19,
+      "rooms": "4PN en-suite + 4WC + 1 WC khách + Phòng khách đại tiệc + Phòng ăn 10 người",
+      "features": "Dinh thự đại diện tích tầng 35, ban công cong uốn lượn ngắm hoàng hôn, tầm view 360 độ"
+    },
+    "4BR(M)": {
+      "unit_type": "4BR",
+      "name_vi": "4 Phòng Ngủ (M)",
+      "gfa_m2": 240.05,
+      "nfa_m2": 221.19,
+      "rooms": "4PN en-suite + 4WC + 1 WC khách + Phòng khách đại tiệc + Bếp riêng",
+      "features": "Kế cận lối lên Bể bơi ngọc trai vô cực The Pearl Infinity Pool trên mái"
+    },
+    "PH3": {
+      "unit_type": "PENTHOUSE",
+      "name_vi": "Penthouse Tòa M (PH3)",
+      "gfa_m2": 295.03,
+      "nfa_m2": 272.8,
+      "rooms": "Sảnh thang riêng + 4PN Master + Phòng tiệc + Sân vườn riêng + Bể sục",
+      "features": "Dinh thự Penthouse đỉnh tháp M, tầm nhìn bao quát toàn bộ hồ Tây & Ciputra"
+    },
+    "3BR+PA": {
+      "unit_type": "3BR PLUS WITH PRIVATE LIFT LOBBY",
+      "name_vi": "3 Phòng Ngủ Plus Sảnh Thang Riêng (PA)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "rooms": "Sảnh thang máy riêng + 3PN + 1 Phòng đa năng + 3WC + Phòng gia nhân + 2 Logia",
+      "features": "Sảnh thang máy riêng với 2 tiền sảnh biệt lập, phòng khách - ăn side-by-side, phòng ngủ Master có walk-in closet & phòng tắm 5 thiết bị resort"
+    },
+    "3BR+PB": {
+      "unit_type": "3BR PLUS WITH PRIVATE LIFT LOBBY",
+      "name_vi": "3 Phòng Ngủ Plus Sảnh Thang Riêng (PB)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "rooms": "Sảnh thang máy riêng + 3PN + 1 Phòng đa năng + 3WC + Phòng gia nhân + 2 Logia",
+      "features": "Ban công vươn dài nhìn ra sông Hồng & đại lộ cảnh quan, phòng tắm Master 5 thiết bị"
+    },
+    "3BR+PB(M)": {
+      "unit_type": "3BR PLUS WITH PRIVATE LIFT LOBBY",
+      "name_vi": "3 Phòng Ngủ Plus Sảnh Thang Riêng (PB-M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "rooms": "Sảnh thang máy riêng + 3PN + 1 Phòng đa năng + 3WC + Phòng gia nhân + 2 Logia",
+      "features": "Căn góc view trực diện sân trong tĩnh uyển và hồ bơi tầng đế"
+    },
+    "4BR+PA": {
+      "unit_type": "4BR PLUS WITH PRIVATE LIFT LOBBY",
+      "name_vi": "4 Phòng Ngủ Plus Sảnh Thang Riêng (PA)",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "rooms": "Sảnh thang máy riêng + 4PN + 1 Phòng đa năng + 4WC + Phòng gia nhân có lối đi riêng + Bếp đảo Galleria",
+      "features": "Phòng khách - ăn side-by-side cùng bếp Galleria, 100% phòng ngủ tiếp sáng tự nhiên, phòng gia nhân lối đi riêng"
+    },
+    "4BR+PB": {
+      "unit_type": "4BR PLUS WITH PRIVATE LIFT LOBBY",
+      "name_vi": "4 Phòng Ngủ Plus Sảnh Thang Riêng (PB)",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "rooms": "Sảnh thang máy riêng + 4PN + 1 Phòng đa năng + 4WC + Phòng gia nhân lối đi riêng + Bếp đảo Galleria",
+      "features": "Căn 4PN góc đại diện tích của Tòa P, view triệu đô ngắm trọn vẹn cảnh quan, thiết bị bếp V-ZUG Thụy Sĩ"
+    },
+    "DP1": {
+      "unit_type": "SKY MAISON",
+      "name_vi": "Sky Maison Duplex 1 (Dinh thự thông tầng)",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "rooms": "Tầng dưới (172m²): Phòng khách thông tầng 7.0m, bếp, phòng ăn, 1PN master. Tầng trên (145m²): 2PN en-suite, phòng sinh hoạt chung, phòng làm việc",
+      "ceiling_height_m": 7.0,
+      "features": "Dinh thự thông tầng trên không, trần cao thông tầng lên tới ~7.0m, bàn giao cầu thang bê tông trát bả để gia chủ tùy biến"
+    },
+    "DP2": {
+      "unit_type": "SKY MAISON",
+      "name_vi": "Sky Maison Duplex 2 (Dinh thự thông tầng)",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "rooms": "Tầng dưới (172m²): Đại sảnh riêng, phòng tiệc duplex, ban công vườn treo. Tầng trên (145m²): 3PN khép kín, phòng đọc sách",
+      "ceiling_height_m": 7.0,
+      "features": "Biệt thự trên không thông tầng, trần cao ~7.0m, 100% view thoáng ngắm nhìn sân golf Ciputra & đại lộ"
+    },
+    "PH1": {
+      "unit_type": "PENTHOUSE",
+      "name_vi": "Penthouse 1 (Tòa P)",
+      "gfa_m2": 426.09,
+      "nfa_m2": 397.79,
+      "rooms": "Sảnh thang riêng + 4PN Grand Master + Sky Bar + Phòng cigar/rượu vang + Sân thượng ngắm sao riêng",
+      "features": "Dinh thự Penthouse lớn nhất và đắt giá nhất toàn dự án Maison Privée"
+    },
+    "PH2": {
+      "unit_type": "PENTHOUSE",
+      "name_vi": "Penthouse 2 (Tòa P)",
+      "gfa_m2": 344.22,
+      "nfa_m2": 317.73,
+      "rooms": "Sảnh thang riêng + 4PN Master + Bếp chuẩn 5 sao + Vườn thượng uyển riêng",
+      "features": "Dinh thự Penthouse đỉnh tháp P, tiếp giáp trực tiếp Vườn chân mây The Crest và Cầu Ánh Sao"
+    }
+  },
+  "units": [
+    {
+      "code": "M.03-01",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 3
+    },
+    {
+      "code": "M.03-02",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 3
+    },
+    {
+      "code": "M.04-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.04-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 4
+    },
+    {
+      "code": "M.05-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.05-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 5
+    },
+    {
+      "code": "M.06-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.06-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 6
+    },
+    {
+      "code": "M.07-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.07-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 7
+    },
+    {
+      "code": "M.08-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.08-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 8
+    },
+    {
+      "code": "M.09-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.09-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 9
+    },
+    {
+      "code": "M.10-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.10-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 10
+    },
+    {
+      "code": "M.11-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.11-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 11
+    },
+    {
+      "code": "M.12-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.12-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 12
+    },
+    {
+      "code": "M.13-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.13-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.13-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.13-04",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.13-05",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.13-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.13-07",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.13-08",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 13
+    },
+    {
+      "code": "M.14-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.14-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 14
+    },
+    {
+      "code": "M.15-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.15-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 15
+    },
+    {
+      "code": "M.16-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.16-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 16
+    },
+    {
+      "code": "M.17-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.17-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 17
+    },
+    {
+      "code": "M.18-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.18-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 18
+    },
+    {
+      "code": "M.19-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.19-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 19
+    },
+    {
+      "code": "M.20-01",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 20
+    },
+    {
+      "code": "M.20-02",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 20
+    },
+    {
+      "code": "M.20-03",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 20
+    },
+    {
+      "code": "M.20-04",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 20
+    },
+    {
+      "code": "M.20-05",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 20
+    },
+    {
+      "code": "M.21-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.21-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 21
+    },
+    {
+      "code": "M.22-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.22-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 22
+    },
+    {
+      "code": "M.23-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.23-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 23
+    },
+    {
+      "code": "M.24-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.24-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 24
+    },
+    {
+      "code": "M.25-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.25-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 25
+    },
+    {
+      "code": "M.26-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.26-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 26
+    },
+    {
+      "code": "M.27-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.27-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 27
+    },
+    {
+      "code": "M.28-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.28-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 28
+    },
+    {
+      "code": "M.29-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.29-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 29
+    },
+    {
+      "code": "M.30-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.30-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 30
+    },
+    {
+      "code": "M.31-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.31-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 31
+    },
+    {
+      "code": "M.32-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.32-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 32
+    },
+    {
+      "code": "M.33-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.33-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 33
+    },
+    {
+      "code": "M.34-01",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-02",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-03",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-04",
+      "type": "3BR+B",
+      "gfa_m2": 134.65,
+      "nfa_m2": 122.68,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-05",
+      "type": "3BR+A",
+      "gfa_m2": 133.94,
+      "nfa_m2": 122.56,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-06",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-07",
+      "type": "2BR+(M)",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-08",
+      "type": "2BR+",
+      "gfa_m2": 106.11,
+      "nfa_m2": 97.59,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-09",
+      "type": "3BR+MA",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.34-10",
+      "type": "3BR+MA(M)",
+      "gfa_m2": 143.49,
+      "nfa_m2": 132.22,
+      "tower": "M",
+      "floor": 34
+    },
+    {
+      "code": "M.35-01",
+      "type": "4BR(M)",
+      "gfa_m2": 240.05,
+      "nfa_m2": 221.19,
+      "tower": "M",
+      "floor": 35
+    },
+    {
+      "code": "M.35-02",
+      "type": "4BR",
+      "gfa_m2": 240.05,
+      "nfa_m2": 221.19,
+      "tower": "M",
+      "floor": 35
+    },
+    {
+      "code": "M.35-03",
+      "type": "PH3",
+      "gfa_m2": 295.03,
+      "nfa_m2": 272.8,
+      "tower": "M",
+      "floor": 35
+    },
+    {
+      "code": "P.02-01",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 2
+    },
+    {
+      "code": "P.02-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 2
+    },
+    {
+      "code": "P.02-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 2
+    },
+    {
+      "code": "P.02-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 2
+    },
+    {
+      "code": "P.03-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 3
+    },
+    {
+      "code": "P.03-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 3
+    },
+    {
+      "code": "P.03-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 3
+    },
+    {
+      "code": "P.03-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 3
+    },
+    {
+      "code": "P.03-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 3
+    },
+    {
+      "code": "P.03-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 3
+    },
+    {
+      "code": "P.04-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 4
+    },
+    {
+      "code": "P.04-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 4
+    },
+    {
+      "code": "P.04-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 4
+    },
+    {
+      "code": "P.04-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 4
+    },
+    {
+      "code": "P.04-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 4
+    },
+    {
+      "code": "P.04-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 4
+    },
+    {
+      "code": "P.05-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 5
+    },
+    {
+      "code": "P.05-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 5
+    },
+    {
+      "code": "P.05-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 5
+    },
+    {
+      "code": "P.05-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 5
+    },
+    {
+      "code": "P.05-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 5
+    },
+    {
+      "code": "P.05-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 5
+    },
+    {
+      "code": "P.06-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 6
+    },
+    {
+      "code": "P.06-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 6
+    },
+    {
+      "code": "P.06-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 6
+    },
+    {
+      "code": "P.06-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 6
+    },
+    {
+      "code": "P.06-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 6
+    },
+    {
+      "code": "P.06-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 6
+    },
+    {
+      "code": "P.07-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 7
+    },
+    {
+      "code": "P.07-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 7
+    },
+    {
+      "code": "P.07-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 7
+    },
+    {
+      "code": "P.07-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 7
+    },
+    {
+      "code": "P.07-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 7
+    },
+    {
+      "code": "P.07-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 7
+    },
+    {
+      "code": "P.08-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 8
+    },
+    {
+      "code": "P.08-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 8
+    },
+    {
+      "code": "P.08-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 8
+    },
+    {
+      "code": "P.08-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 8
+    },
+    {
+      "code": "P.08-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 8
+    },
+    {
+      "code": "P.08-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 8
+    },
+    {
+      "code": "P.09-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 9
+    },
+    {
+      "code": "P.09-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 9
+    },
+    {
+      "code": "P.09-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 9
+    },
+    {
+      "code": "P.09-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 9
+    },
+    {
+      "code": "P.09-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 9
+    },
+    {
+      "code": "P.09-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 9
+    },
+    {
+      "code": "P.10-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 10
+    },
+    {
+      "code": "P.10-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 10
+    },
+    {
+      "code": "P.10-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 10
+    },
+    {
+      "code": "P.10-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 10
+    },
+    {
+      "code": "P.10-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 10
+    },
+    {
+      "code": "P.10-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 10
+    },
+    {
+      "code": "P.11-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 11
+    },
+    {
+      "code": "P.11-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 11
+    },
+    {
+      "code": "P.11-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 11
+    },
+    {
+      "code": "P.11-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 11
+    },
+    {
+      "code": "P.11-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 11
+    },
+    {
+      "code": "P.11-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 11
+    },
+    {
+      "code": "P.12-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 12
+    },
+    {
+      "code": "P.12-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 12
+    },
+    {
+      "code": "P.12-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 12
+    },
+    {
+      "code": "P.12-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 12
+    },
+    {
+      "code": "P.12-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 12
+    },
+    {
+      "code": "P.12-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 12
+    },
+    {
+      "code": "P.13-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 13
+    },
+    {
+      "code": "P.13-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 13
+    },
+    {
+      "code": "P.13-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 13
+    },
+    {
+      "code": "P.13-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 13
+    },
+    {
+      "code": "P.13-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 13
+    },
+    {
+      "code": "P.13-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 13
+    },
+    {
+      "code": "P.14-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 14
+    },
+    {
+      "code": "P.14-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 14
+    },
+    {
+      "code": "P.14-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 14
+    },
+    {
+      "code": "P.14-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 14
+    },
+    {
+      "code": "P.14-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 14
+    },
+    {
+      "code": "P.14-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 14
+    },
+    {
+      "code": "P.15-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 15
+    },
+    {
+      "code": "P.15-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 15
+    },
+    {
+      "code": "P.15-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 15
+    },
+    {
+      "code": "P.15-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 15
+    },
+    {
+      "code": "P.15-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 15
+    },
+    {
+      "code": "P.15-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 15
+    },
+    {
+      "code": "P.16-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 16
+    },
+    {
+      "code": "P.16-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 16
+    },
+    {
+      "code": "P.16-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 16
+    },
+    {
+      "code": "P.16-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 16
+    },
+    {
+      "code": "P.16-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 16
+    },
+    {
+      "code": "P.16-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 16
+    },
+    {
+      "code": "P.17-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 17
+    },
+    {
+      "code": "P.17-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 17
+    },
+    {
+      "code": "P.17-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 17
+    },
+    {
+      "code": "P.17-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 17
+    },
+    {
+      "code": "P.17-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 17
+    },
+    {
+      "code": "P.17-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 17
+    },
+    {
+      "code": "P.18-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 18
+    },
+    {
+      "code": "P.18-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 18
+    },
+    {
+      "code": "P.18-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 18
+    },
+    {
+      "code": "P.18-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 18
+    },
+    {
+      "code": "P.18-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 18
+    },
+    {
+      "code": "P.18-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 18
+    },
+    {
+      "code": "P.19-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 19
+    },
+    {
+      "code": "P.19-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 19
+    },
+    {
+      "code": "P.19-03",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 19
+    },
+    {
+      "code": "P.19-04",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 19
+    },
+    {
+      "code": "P.19-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 19
+    },
+    {
+      "code": "P.19-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 19
+    },
+    {
+      "code": "P.20-01",
+      "type": "3BR+PA",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.25,
+      "tower": "P",
+      "floor": 20
+    },
+    {
+      "code": "P.20-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 20
+    },
+    {
+      "code": "P.20-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 20
+    },
+    {
+      "code": "P.20-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 20
+    },
+    {
+      "code": "P.21-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 21
+    },
+    {
+      "code": "P.21-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 21
+    },
+    {
+      "code": "P.21-03",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 21
+    },
+    {
+      "code": "P.21-04",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 21
+    },
+    {
+      "code": "P.21-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 21
+    },
+    {
+      "code": "P.21-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 21
+    },
+    {
+      "code": "P.22-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 22
+    },
+    {
+      "code": "P.22-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 22
+    },
+    {
+      "code": "P.21-03(Upper)",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 22
+    },
+    {
+      "code": "P.21-04(Upper)",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 22
+    },
+    {
+      "code": "P.22-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 22
+    },
+    {
+      "code": "P.22-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 22
+    },
+    {
+      "code": "P.23-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 23
+    },
+    {
+      "code": "P.23-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 23
+    },
+    {
+      "code": "P.23-03",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 23
+    },
+    {
+      "code": "P.23-04",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 23
+    },
+    {
+      "code": "P.23-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 23
+    },
+    {
+      "code": "P.23-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 23
+    },
+    {
+      "code": "P.24-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 24
+    },
+    {
+      "code": "P.24-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 24
+    },
+    {
+      "code": "P.23-03(Upper)",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 24
+    },
+    {
+      "code": "P.23-04(Upper)",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 24
+    },
+    {
+      "code": "P.24-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 24
+    },
+    {
+      "code": "P.24-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 24
+    },
+    {
+      "code": "P.25-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 25
+    },
+    {
+      "code": "P.25-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 25
+    },
+    {
+      "code": "P.25-03",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 25
+    },
+    {
+      "code": "P.25-04",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 25
+    },
+    {
+      "code": "P.25-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 25
+    },
+    {
+      "code": "P.25-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 25
+    },
+    {
+      "code": "P.26-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 26
+    },
+    {
+      "code": "P.26-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 26
+    },
+    {
+      "code": "P.25-03(Upper)",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 26
+    },
+    {
+      "code": "P.25-04(Upper)",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 26
+    },
+    {
+      "code": "P.26-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 26
+    },
+    {
+      "code": "P.26-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 26
+    },
+    {
+      "code": "P.27-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 27
+    },
+    {
+      "code": "P.27-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 27
+    },
+    {
+      "code": "P.27-03",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 27
+    },
+    {
+      "code": "P.27-04",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 27
+    },
+    {
+      "code": "P.27-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 27
+    },
+    {
+      "code": "P.27-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 27
+    },
+    {
+      "code": "P.28-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 28
+    },
+    {
+      "code": "P.28-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 28
+    },
+    {
+      "code": "P.27-03(Upper)",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 28
+    },
+    {
+      "code": "P.27-04(Upper)",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 28
+    },
+    {
+      "code": "P.28-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 28
+    },
+    {
+      "code": "P.28-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 28
+    },
+    {
+      "code": "P.29-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 29
+    },
+    {
+      "code": "P.29-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 29
+    },
+    {
+      "code": "P.29-03",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 29
+    },
+    {
+      "code": "P.29-04",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 29
+    },
+    {
+      "code": "P.29-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 29
+    },
+    {
+      "code": "P.29-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 29
+    },
+    {
+      "code": "P.30-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 30
+    },
+    {
+      "code": "P.30-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 30
+    },
+    {
+      "code": "P.29-03(Upper)",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 30
+    },
+    {
+      "code": "P.29-04(Upper)",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 30
+    },
+    {
+      "code": "P.30-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 30
+    },
+    {
+      "code": "P.30-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 30
+    },
+    {
+      "code": "P.31-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 31
+    },
+    {
+      "code": "P.31-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 31
+    },
+    {
+      "code": "P.31-03",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 31
+    },
+    {
+      "code": "P.31-04",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 31
+    },
+    {
+      "code": "P.31-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 31
+    },
+    {
+      "code": "P.31-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 31
+    },
+    {
+      "code": "P.32-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 32
+    },
+    {
+      "code": "P.32-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 32
+    },
+    {
+      "code": "P.31-03(Upper)",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 32
+    },
+    {
+      "code": "P.31-04(Upper)",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 32
+    },
+    {
+      "code": "P.32-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 32
+    },
+    {
+      "code": "P.32-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 32
+    },
+    {
+      "code": "P.33-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 33
+    },
+    {
+      "code": "P.33-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 33
+    },
+    {
+      "code": "P.33-03",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 33
+    },
+    {
+      "code": "P.33-04",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 33
+    },
+    {
+      "code": "P.33-05",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 33
+    },
+    {
+      "code": "P.33-06",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 33
+    },
+    {
+      "code": "P.34-01",
+      "type": "3BR+PB",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 34
+    },
+    {
+      "code": "P.34-02",
+      "type": "3BR+PB(M)",
+      "gfa_m2": 172.1,
+      "nfa_m2": 158.36,
+      "tower": "P",
+      "floor": 34
+    },
+    {
+      "code": "P.33-03(Upper)",
+      "type": "DP1",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.75,
+      "tower": "P",
+      "floor": 34
+    },
+    {
+      "code": "P.33-04(Upper)",
+      "type": "DP2",
+      "gfa_m2": 316.97,
+      "nfa_m2": 287.91,
+      "tower": "P",
+      "floor": 34
+    },
+    {
+      "code": "P.34-03",
+      "type": "4BR+PA",
+      "gfa_m2": 213.02,
+      "nfa_m2": 197.36,
+      "tower": "P",
+      "floor": 34
+    },
+    {
+      "code": "P.34-04",
+      "type": "4BR+PB",
+      "gfa_m2": 213.02,
+      "nfa_m2": 198.04,
+      "tower": "P",
+      "floor": 34
+    },
+    {
+      "code": "P.35-01",
+      "type": "PH2",
+      "gfa_m2": 344.22,
+      "nfa_m2": 317.73,
+      "tower": "P",
+      "floor": 35
+    },
+    {
+      "code": "P.35-02",
+      "type": "PH1",
+      "gfa_m2": 426.09,
+      "nfa_m2": 397.79,
+      "tower": "P",
+      "floor": 35
+    }
+  ],
+  "handover": {
+    "Tower_M": {
+      "doors": "Cửa chính chống cháy hoàn thiện veneer",
+      "smart_lock": "YALE hoặc tương đương",
+      "intercom": "Màn hình video intercom FERMAX / PANASONIC hoặc tương đương",
+      "flooring": {
+        "living_and_bedroom": "Sàn gỗ công nghiệp cao cấp chịu ẩm",
+        "kitchen_and_bath": "Hoàn thiện gạch Porcelain khổ lớn"
+      },
+      "walls": "Trát, bả và sơn nước hoàn thiện hàm lượng VOC thấp",
+      "ceiling": "Trần thạch cao chống ẩm, bả, sơn hoàn thiện",
+      "air_conditioning": "Điều hòa âm trần giấu ống gió DAIKIN / PANASONIC hoặc tương đương",
+      "sanitary_fittings": "GEBERIT, KALDEWEI, AXOR hoặc tương đương (Phòng tắm chính 4 thiết bị)",
+      "kitchen_appliances": "Bếp từ, máy hút mùi, vòi, chậu rửa, lò nướng FRANKE hoặc tương đương",
+      "switches_sockets": "LEGRAND hoặc tương đương",
+      "wardrobes": "Tủ quần áo hoàn thiện Laminate cao cấp"
+    },
+    "Tower_P": {
+      "doors": "Cửa chính chống cháy hoàn thiện veneer sang trọng",
+      "smart_lock": "YALE hoặc tương đương",
+      "intercom": "Màn hình video intercom FERMAX / PANASONIC hoặc tương đương",
+      "flooring": {
+        "living_and_bedroom": "Sàn gỗ công nghiệp cao cấp chịu ẩm",
+        "kitchen_and_bath": "Hoàn thiện gạch Porcelain khổ lớn chuẩn resort"
+      },
+      "air_conditioning": "Điều hòa âm trần giấu ống gió DAIKIN / PANASONIC hoặc tương đương",
+      "fresh_air_system": "Hệ thống cấp khí tươi có lọc chuyên dụng (Filtered fresh air supply system - độc quyền Tòa P)",
+      "sanitary_fittings": "VILLEROY & BOCH, GESSI hoặc tương đương (Phòng tắm Master 5 thiết bị chuẩn resort)",
+      "kitchen_appliances_3BR": "Bếp từ, hút mùi, vòi, chậu rửa, lò nướng, máy rửa bát FRANKE hoặc tương đương",
+      "kitchen_appliances_4BR": "Bếp từ, hút mùi, vòi, chậu rửa, máy rửa bát FRANKE + Lò nướng & Lò vi sóng thương hiệu siêu sang Thụy Sĩ V-ZUG hoặc tương đương",
+      "switches_sockets": "LEGRAND hoặc tương đương",
+      "wardrobes": "Tủ quần áo hoàn thiện Laminate phòng Master",
+      "duplex_staircase": "Bàn giao cầu thang bê tông trát bả hoàn thiện để chủ nhân tùy biến thiết kế nội thất"
+    }
+  },
+  "wellness": {
+    "well_certification": "Hướng tới Chứng chỉ WELL cho dự án Nhà ở đầu tiên tại Việt Nam (Targeting Vietnam's first WELL for Residential Pre-Certification)",
+    "water_filtration": "Hệ thống siêu lọc nước UF (Water ultrafiltration system) cho toàn bộ tòa nhà",
+    "fresh_air": "Hệ thống cấp khí tươi lọc bụi mịn và kiểm soát nồng độ CO2 chuyên biệt cho Tòa P",
+    "paint": "Sơn không độc hại với hàm lượng hợp chất hữu cơ dễ bay hơi cực thấp (Non-toxic, low-VOC paint)",
+    "glass_facade": "Hệ kính hộp cách âm cách nhiệt Low-E 3 lớp tối ưu cản bức xạ mặt trời",
+    "parking_system": "Garage Siêu Xe (Private Car Garage) & Hệ thống đỗ xe tự động đầu tiên tại Hà Nội, tỉ lệ đỗ xe tối thiểu 1:1"
+  },
+  "photos": [
+    {
+      "src": "maison_hero.webp",
+      "title": "Tổng thể hai tòa M & P",
+      "category": "Phối cảnh"
+    },
+    {
+      "src": "maison_entrance.webp",
+      "title": "Sảnh đón Maison Privée",
+      "category": "Phối cảnh"
+    },
+    {
+      "src": "maison_exterior.webp",
+      "title": "Phối cảnh kiến trúc",
+      "category": "Phối cảnh"
+    },
+    {
+      "src": "maison_interior_2br.webp",
+      "title": "Không gian căn 2 phòng ngủ",
+      "category": "Nội thất"
+    },
+    {
+      "src": "maison_interior_3br.webp",
+      "title": "Không gian căn 3 phòng ngủ",
+      "category": "Nội thất"
+    },
+    {
+      "src": "maison_interior_4br.webp",
+      "title": "Không gian căn 4 phòng ngủ",
+      "category": "Nội thất"
+    },
+    {
+      "src": "maison_cutaway.webp",
+      "title": "Phối cảnh nội thất căn hộ",
+      "category": "Nội thất"
+    }
+  ]
+}

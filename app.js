@@ -85,6 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // The Magnolia State
   let magnoliaMarkers = [];
+  let maisonLayer = null;
 
   // The Parkland State
   let parklandMarkers = [];
@@ -1593,7 +1594,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const projectFiles = {
     hsg: 'hsg_data.js', lep: 'lep_data.js', mgc: 'mgc_data.js',
     parkland: 'parkland_data.js', cityon: 'cityon_data.js',
-    alluvia: 'alluvia_data.js', vgg: 'vgg_data.js', vgp: 'vgp_data.js', magnolia: 'magnolia_data.js', kingpark: 'kingpark_data.js', hvb: 'hvb_data.js', vhhl: 'vhhl_data.js'
+    alluvia: 'alluvia_data.js', vgg: 'vgg_data.js', vgp: 'vgp_data.js', magnolia: 'magnolia_data.js', maison: 'maison_model.js', kingpark: 'kingpark_data.js', hvb: 'hvb_data.js', vhhl: 'vhhl_data.js'
   };
   const loadedProjects = new Set(['vinhomes']);
   const pendingScripts = new Map();
@@ -1612,6 +1613,7 @@ document.addEventListener('DOMContentLoaded', () => {
     vgg: [setupVggLayers, renderVggMarkers],
     vgp: [setupVgpLayers, renderVgpMarkers],
     magnolia: [setupMagnoliaLayers, renderMagnoliaMarkers],
+    maison: [setupMaisonLayers],
     kingpark: [setupKingParkLayers, renderKingParkMarkers],
     hvb: [setupHvbLayers, renderHvbMarkers],
     vhhl: [setupVhhlLayers, renderVhhlMarkers]
@@ -1620,7 +1622,7 @@ document.addEventListener('DOMContentLoaded', () => {
     vinhomes: VINHOMES_LAYER_IDS, hsg: HSG_LAYER_IDS, lep: LEP_LAYER_IDS,
     mgc: MGC_LAYER_IDS, parkland: PARKLAND_LAYER_IDS, cityon: CITYON_LAYER_IDS,
     alluvia: ALLUVIA_LAYER_IDS, vgg: VGG_LAYER_IDS, vgp: VGP_LAYER_IDS,
-    magnolia: MAGNOLIA_LAYER_IDS, kingpark: KINGPARK_LAYER_IDS, hvb: HVB_LAYER_IDS, vhhl: VHHL_LAYER_IDS
+    magnolia: MAGNOLIA_LAYER_IDS, maison: ['maison-portal-model'], kingpark: KINGPARK_LAYER_IDS, hvb: HVB_LAYER_IDS, vhhl: VHHL_LAYER_IDS
   };
   function releaseInactiveLayers(active) {
     for (const [project, ids] of Object.entries(projectLayers)) {
@@ -1649,6 +1651,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const [project, facade, checkbox] of [['mgc', mgcFacadeLayer, 'toggleMgcFacade'], ['parkland', parklandFacadeLayer, 'toggleParklandFacade'], ['cityon', cityonFacadeLayer, 'toggleCityOnFacade']]) {
       facade?.setVisible(is3D && currentProject === project && (document.getElementById(checkbox)?.checked ?? true));
     }
+    if (currentProject === 'maison') maisonLayer?.setVisible(true);
     if (!is3D) map.setPitch(0);
     map.triggerRepaint();
   }
@@ -2152,6 +2155,11 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       showToast('🌴 Đã chuyển sang: Vinhomes Green Paradise Cần Giờ (7.599 Lô & Tháp 108 Tầng)');
+    } else if (proj === 'maison') {
+      if (brandLogo) brandLogo.textContent = 'MP';
+      if (brandSubtitle) brandSubtitle.textContent = 'Maison Privée · Ciputra · Hai tòa M & P · 504 căn hộ';
+      map.easeTo({ ...window.MAISON_DATA.config.camera, offset: [0, 120], duration: 1200 });
+      showToast('Maison Privée · Mô hình 3D tại Ciputra, Hà Nội');
     } else if (proj === 'magnolia') {
       if (brandLogo) {
         brandLogo.textContent = 'MG';
@@ -2253,7 +2261,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const info = window.GHUB_DATA.projects[proj];
     const panel = document.getElementById('panelProject');
-    if (panel && (info?.lots || proj === 'cityon')) {
+    if (panel && (info?.lots || proj === 'cityon' || proj === 'maison')) {
       const count = window.GHUB_DATA.getInventory(proj).length.toLocaleString('vi-VN');
       panel.innerHTML = `<div class="section-label">${escapeHtml(info.title)}</div><p>${count} mã căn/lô. Phóng gần để đọc mã trên bản đồ hoặc nhập mã vào ô tìm kiếm.</p><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng đầy đủ ↗</a>`;
       panel.style.display = 'block';
@@ -4200,6 +4208,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function setupMaisonLayers() {
+    if (!window.MaisonModel || map.getLayer('maison-portal-model')) return;
+    maisonLayer = window.MaisonModel.createLayer({ id: 'maison-portal-model', onError: error => showToast(error.message) });
+    map.addLayer(maisonLayer);
+  }
+
   // Map Loaded
   map.on('load', () => {
     styleReady = true;
@@ -4466,6 +4480,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentProject !== entry.project) return;
     const p = entry.properties;
     const info = window.GHUB_DATA.projects[entry.project];
+    if (entry.project === 'maison') maisonLayer?.selectFloor(p.tower, p.f, true);
     if (entry.project === 'hsg') {
       selectHsgTower(p.buildingCode === 'HH-A' ? 'L1' : 'L2');
       selectHsgFloor(Number.parseInt(p.floorCode, 10));
@@ -4522,7 +4537,7 @@ document.addEventListener('DOMContentLoaded', () => {
       onRemove() { label.remove(); }
     });
     selectedUnitMarker = { remove() { if (map.getLayer(anchorId)) map.removeLayer(anchorId); label.remove(); } };
-    map.flyTo({ center, zoom: info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0, duration: 1000 });
+    map.flyTo({ center, zoom: entry.project === 'maison' ? 18.2 : info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0, offset: entry.project === 'maison' ? [0, 130] : [0, 0], duration: 1000 });
   }
 
   // Search every loaded inventory, including the final entries; current project wins ties.

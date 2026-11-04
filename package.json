@@ -17,12 +17,14 @@
     "test:projects": "node tests/projects.browser.mjs",
     "test:prices-halong": "node tests/prices-and-halong.browser.mjs",
     "test:lowrise": "node tests/lowrise-init.browser.mjs",
-    "test:magnolia": "node tests/magnolia.browser.mjs"
+    "test:magnolia": "node tests/magnolia.browser.mjs",
+    "test:maison": "node tests/maison.browser.mjs"
   },
   "private": true,
   "devDependencies": {
     "esbuild": "0.28.2",
     "playwright": "1.64.1",
+    "three": "0.160.0",
     "wrangler": "4.156.1"
   },
   "engines": {
@@ -39,4 +41,3 @@
   ],
   "license": "MIT"
 }
-
