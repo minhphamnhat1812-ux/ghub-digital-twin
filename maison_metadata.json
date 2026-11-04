@@ -36,7 +36,7 @@
           0,
           -23.5
         ],
-        "total": 196
+        "total": 182
       }
     },
     "sourceModelSha256": "df93341c7ff23f21da7ce969d8fd5d977faa7356500b5ec200161aa4e4ea6136"
@@ -3603,22 +3603,6 @@
       "floor": 22
     },
     {
-      "code": "P.21-03(Upper)",
-      "type": "DP1",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.75,
-      "tower": "P",
-      "floor": 22
-    },
-    {
-      "code": "P.21-04(Upper)",
-      "type": "DP2",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.91,
-      "tower": "P",
-      "floor": 22
-    },
-    {
       "code": "P.22-03",
       "type": "4BR+PA",
       "gfa_m2": 213.02,
@@ -3695,22 +3679,6 @@
       "type": "3BR+PB(M)",
       "gfa_m2": 172.1,
       "nfa_m2": 158.36,
-      "tower": "P",
-      "floor": 24
-    },
-    {
-      "code": "P.23-03(Upper)",
-      "type": "DP1",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.75,
-      "tower": "P",
-      "floor": 24
-    },
-    {
-      "code": "P.23-04(Upper)",
-      "type": "DP2",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.91,
       "tower": "P",
       "floor": 24
     },
@@ -3795,22 +3763,6 @@
       "floor": 26
     },
     {
-      "code": "P.25-03(Upper)",
-      "type": "DP1",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.75,
-      "tower": "P",
-      "floor": 26
-    },
-    {
-      "code": "P.25-04(Upper)",
-      "type": "DP2",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.91,
-      "tower": "P",
-      "floor": 26
-    },
-    {
       "code": "P.26-03",
       "type": "4BR+PA",
       "gfa_m2": 213.02,
@@ -3887,22 +3839,6 @@
       "type": "3BR+PB(M)",
       "gfa_m2": 172.1,
       "nfa_m2": 158.36,
-      "tower": "P",
-      "floor": 28
-    },
-    {
-      "code": "P.27-03(Upper)",
-      "type": "DP1",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.75,
-      "tower": "P",
-      "floor": 28
-    },
-    {
-      "code": "P.27-04(Upper)",
-      "type": "DP2",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.91,
       "tower": "P",
       "floor": 28
     },
@@ -3987,22 +3923,6 @@
       "floor": 30
     },
     {
-      "code": "P.29-03(Upper)",
-      "type": "DP1",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.75,
-      "tower": "P",
-      "floor": 30
-    },
-    {
-      "code": "P.29-04(Upper)",
-      "type": "DP2",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.91,
-      "tower": "P",
-      "floor": 30
-    },
-    {
       "code": "P.30-03",
       "type": "4BR+PA",
       "gfa_m2": 213.02,
@@ -4079,22 +3999,6 @@
       "type": "3BR+PB(M)",
       "gfa_m2": 172.1,
       "nfa_m2": 158.36,
-      "tower": "P",
-      "floor": 32
-    },
-    {
-      "code": "P.31-03(Upper)",
-      "type": "DP1",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.75,
-      "tower": "P",
-      "floor": 32
-    },
-    {
-      "code": "P.31-04(Upper)",
-      "type": "DP2",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.91,
       "tower": "P",
       "floor": 32
     },
@@ -4179,22 +4083,6 @@
       "floor": 34
     },
     {
-      "code": "P.33-03(Upper)",
-      "type": "DP1",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.75,
-      "tower": "P",
-      "floor": 34
-    },
-    {
-      "code": "P.33-04(Upper)",
-      "type": "DP2",
-      "gfa_m2": 316.97,
-      "nfa_m2": 287.91,
-      "tower": "P",
-      "floor": 34
-    },
-    {
       "code": "P.34-03",
       "type": "4BR+PA",
       "gfa_m2": 213.02,
@@ -4212,17 +4100,17 @@
     },
     {
       "code": "P.35-01",
-      "type": "PH2",
-      "gfa_m2": 344.22,
-      "nfa_m2": 317.73,
+      "type": "PH1",
+      "gfa_m2": 426.09,
+      "nfa_m2": 397.79,
       "tower": "P",
       "floor": 35
     },
     {
       "code": "P.35-02",
-      "type": "PH1",
-      "gfa_m2": 426.09,
-      "nfa_m2": 397.79,
+      "type": "PH2",
+      "gfa_m2": 344.22,
+      "nfa_m2": 317.73,
       "tower": "P",
       "floor": 35
     }
@@ -4306,5 +4194,109 @@
       "title": "Phối cảnh nội thất căn hộ",
       "category": "Nội thất"
     }
-  ]
+  ],
+  "floorReferences": [
+    {
+      "legacyCode": "P.21-03(Upper)",
+      "parentCode": "P.21-03",
+      "floor": 22,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.21-04(Upper)",
+      "parentCode": "P.21-04",
+      "floor": 22,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.23-03(Upper)",
+      "parentCode": "P.23-03",
+      "floor": 24,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.23-04(Upper)",
+      "parentCode": "P.23-04",
+      "floor": 24,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.25-03(Upper)",
+      "parentCode": "P.25-03",
+      "floor": 26,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.25-04(Upper)",
+      "parentCode": "P.25-04",
+      "floor": 26,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.27-03(Upper)",
+      "parentCode": "P.27-03",
+      "floor": 28,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.27-04(Upper)",
+      "parentCode": "P.27-04",
+      "floor": 28,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.29-03(Upper)",
+      "parentCode": "P.29-03",
+      "floor": 30,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.29-04(Upper)",
+      "parentCode": "P.29-04",
+      "floor": 30,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.31-03(Upper)",
+      "parentCode": "P.31-03",
+      "floor": 32,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.31-04(Upper)",
+      "parentCode": "P.31-04",
+      "floor": 32,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.33-03(Upper)",
+      "parentCode": "P.33-03",
+      "floor": 34,
+      "tower": "P",
+      "part": "upper"
+    },
+    {
+      "legacyCode": "P.33-04(Upper)",
+      "parentCode": "P.33-04",
+      "floor": 34,
+      "tower": "P",
+      "part": "upper"
+    }
+  ],
+  "floorPlanSource": {
+    "name": "Artboard 11@4x.png",
+    "note": "Layout regions follow the source artwork. Duplex upper floors refer to the same physical unit."
+  }
 }

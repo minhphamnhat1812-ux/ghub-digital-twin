@@ -6,6 +6,23 @@
   const statusLabel = status => ({ available: 'Đang mở bán', locked: 'Đang khóa', deposited: 'Đã cọc', sold: 'Đã bán', none: 'Chưa có bảng hàng', contact: 'Liên hệ để cập nhật tình trạng' }[status] || 'Liên hệ');
   let map, layer, is2D = false, base = 'satellite', selected = null, tab = 'overview', limit = 60;
   let toastTimer, resizeTimer;
+  let layoutView;
+
+  function openLayout(tower, floor) {
+    const requestedTower = tower || ($('towerFilter').value === 'all' ? selected?.tower || 'M' : $('towerFilter').value);
+    const requestedFloor = floor || ($('floorFilter').value === 'all' ? selected?.floor || (requestedTower === 'M' ? 4 : 3) : Number($('floorFilter').value));
+    layoutView.show(requestedTower, Number(requestedFloor), selected?.code);
+    $('viewLayout').classList.add('active'); $('viewLayout').setAttribute('aria-pressed', 'true');
+    $('view3d').classList.remove('active'); $('view2d').classList.remove('active');
+    $('view3d').setAttribute('aria-pressed', 'false'); $('view2d').setAttribute('aria-pressed', 'false');
+  }
+  function closeLayout() {
+    layoutView.hide();
+    $('viewLayout').classList.remove('active'); $('viewLayout').setAttribute('aria-pressed', 'false');
+    $('view3d').classList.toggle('active', !is2D); $('view2d').classList.toggle('active', is2D);
+    $('view3d').setAttribute('aria-pressed', String(!is2D)); $('view2d').setAttribute('aria-pressed', String(is2D));
+    focusProject(0);
+  }
 
   function toast(text) {
     clearTimeout(toastTimer);
@@ -54,6 +71,7 @@
     focusProject();
   }
   function viewMode(flat) {
+    if (layoutView?.isOpen()) closeLayout();
     is2D = flat;
     $('view3d').classList.toggle('active', !flat); $('view2d').classList.toggle('active', flat);
     $('view3d').setAttribute('aria-pressed', String(!flat)); $('view2d').setAttribute('aria-pressed', String(flat));
@@ -65,14 +83,14 @@
   function populateFloors() {
     const current = $('floorFilter').value;
     const tower = $('towerFilter').value;
-    const floors = [...new Set(data.units.filter(u => tower === 'all' || u.tower === tower).map(u => u.floor))].sort((a, b) => a - b);
+    const floors = [...new Set(data.units.filter(u => tower === 'all' || u.tower === tower).flatMap(u => u.floors))].sort((a, b) => a - b);
     $('floorFilter').innerHTML = '<option value="all">Tất cả tầng</option>' + floors.map(f => `<option value="${f}">Tầng ${String(f).padStart(2, '0')}</option>`).join('');
     $('floorFilter').value = current === 'all' || floors.includes(Number(current)) ? current : 'all';
   }
   function renderUnits() {
     const list = model.filterUnits(filters());
     $('resultCount').textContent = `${list.length.toLocaleString('vi-VN')} / ${data.units.length} căn hộ`;
-    $('unitList').innerHTML = list.slice(0, limit).map(u => `<button class="unit-row${selected?.code === u.code ? ' selected' : ''}" data-code="${escape(u.code)}"><strong>${escape(u.code)}</strong><small>${escape(u.unitTypeLabel)} · Tầng ${u.floor}</small><span class="row-area">${u.areaNet.toLocaleString('vi-VN')} m²</span></button>`).join('') || '<p class="list-note">Không tìm thấy căn phù hợp. Hãy thử mã khác hoặc bỏ bớt bộ lọc.</p>';
+    $('unitList').innerHTML = list.slice(0, limit).map(u => `<button class="unit-row${selected?.code === u.code ? ' selected' : ''}" data-code="${escape(u.code)}"><strong>${escape(u.code)}</strong><small>${escape(u.unitTypeLabel)} · Tầng ${model.floorRange(u)}</small><span class="row-area">${u.areaNet.toLocaleString('vi-VN')} m²</span></button>`).join('') || '<p class="list-note">Không tìm thấy căn phù hợp. Hãy thử mã khác hoặc bỏ bớt bộ lọc.</p>';
     $('showMore').hidden = list.length <= limit;
     $('showMore').textContent = `Xem thêm · còn ${Math.max(0, list.length - limit)} căn`;
   }
@@ -80,11 +98,11 @@
     const catalog = data.catalog[unit.type] || {};
     $('selectedUnit').hidden = false;
     $('selectedUnit').innerHTML = `<div class="detail-heading"><strong id="detailCode">${escape(unit.code)}</strong><button id="closeDetail" aria-label="Đóng chi tiết căn">×</button></div>
-      <p class="detail-type">${escape(unit.unitTypeLabel)}</p><div class="detail-metrics"><div><small>TÒA · TẦNG</small><strong>${unit.tower} · ${String(unit.floor).padStart(2, '0')}</strong></div><div><small>LOẠI CĂN</small><strong>${escape(unit.type)}</strong></div><div><small>THÔNG THỦY</small><strong>${unit.areaNet.toLocaleString('vi-VN')} m²</strong></div><div><small>TIM TƯỜNG</small><strong>${unit.areaGross.toLocaleString('vi-VN')} m²</strong></div></div>
+      <p class="detail-type">${escape(unit.unitTypeLabel)}</p><div class="detail-metrics"><div><small>TÒA · TẦNG</small><strong>${unit.tower} · ${model.floorRange(unit)}</strong></div><div><small>LOẠI CĂN</small><strong>${escape(unit.type)}</strong></div><div><small>THÔNG THỦY</small><strong>${unit.areaNet.toLocaleString('vi-VN')} m²</strong></div><div><small>TIM TƯỜNG</small><strong>${unit.areaGross.toLocaleString('vi-VN')} m²</strong></div></div>
       <p class="detail-features">${escape(catalog.rooms || '')}</p><p class="detail-features">${escape(catalog.features || '')}</p>
       <div class="price-hero">Giá bán<strong>${escape(model.formatPrice(unit))}</strong><span class="status-contact">${escape(statusLabel(unit.status))}</span></div>
       <a class="contact-unit" href="tel:+84946988866">Tư vấn căn ${escape(unit.code)} · 094 698 88 66</a>`;
-    $('closeDetail').onclick = () => { selected = null; $('selectedUnit').hidden = true; renderUnits(); };
+    $('closeDetail').onclick = () => { selected = null; $('selectedUnit').hidden = true; layoutView?.select(null); renderUnits(); };
   }
   function selectFloor(tower, floor, { expand = true } = {}) {
     if (!['M', 'P'].includes(tower) || floor < 1 || floor > data.config.floors) return;
@@ -97,18 +115,22 @@
     $('typeFilter').value = 'all'; $('unitSearch').value = '';
     $('selectedUnit').hidden = true; limit = 60;
     layer?.selectFloor(tower, Number(floor), $('cutaway').checked);
-    const count = data.units.filter(u => u.tower === tower && u.floor === Number(floor)).length;
+    const count = model.filterUnits({ tower, floor }).length;
     $('viewCaption').textContent = `Tòa ${tower} · Tầng ${floor} · ${count} căn`;
     setTab('inventory', expand);
     renderUnits();
+    if (layoutView?.isOpen()) layoutView.show(tower, Number(floor));
     focusProject();
   }
-  function selectUnit(code) {
-    const unit = data.units.find(u => u.code === code);
+  function selectUnit(code, options = {}) {
+    const unit = model.getUnit(code);
     if (!unit) return;
-    selectFloor(unit.tower, unit.floor);
+    const candidate = Number(options.layoutFloor || $('floorFilter').value);
+    const floor = unit.floors.includes(candidate) ? candidate : unit.floor;
+    selectFloor(unit.tower, floor);
     selected = unit;
     renderUnits(); renderDetail(unit);
+    if (layoutView?.isOpen()) layoutView.select(unit.code);
     $('selectedUnit').scrollIntoView({ block: 'nearest' });
   }
   function modelError(error) {
@@ -143,6 +165,12 @@
     }
   }
   function init() {
+    layoutView = window.MaisonLayoutView.mount({ element: $('floorLayoutPanel'), model, data,
+      onFloorChange: (tower, floor) => { selectFloor(tower, floor); openLayout(tower, floor); },
+      onSelectUnit: (code, floor) => selectUnit(code, { layoutFloor: floor }),
+      onClose: closeLayout,
+      onDetails: code => { closeLayout(); selectUnit(code); setTab('inventory'); }
+    });
     populateFloors();
     $('typeFilter').insertAdjacentHTML('beforeend', Object.entries(data.catalog).map(([key, item]) => `<option value="${escape(key)}">${escape(key)} · ${item.nfa_m2.toLocaleString('vi-VN')} m²</option>`).join(''));
     $('galleryGrid').innerHTML = data.photos.map((photo, index) => `<button class="gallery-card" data-photo="${index}"><img src="${photo.src}" alt="${escape(photo.title)}" loading="lazy" width="600" height="400"><span>${escape(photo.title)}</span><small>${escape(photo.category)}</small></button>`).join('');
@@ -164,14 +192,16 @@
         if (hit) { $('floorHover').textContent = `Tòa ${hit.tower} · Tầng ${hit.floor}`; $('floorHover').style.left = event.point.x + 'px'; $('floorHover').style.top = event.point.y + 'px'; }
       });
       map.getCanvas().addEventListener('mouseleave', () => { $('floorHover').hidden = true; });
-      window.MAISON_APP = { getMap: () => map, getLayer: () => layer, selectUnit, selectFloor, home, getState: () => ({ selectedCode: selected?.code, tab, is2D, filters: filters() }) };
-      window.SHOWROOM_APP = { getMap: () => map, refreshAll() { renderUnits(); if (selected) renderDetail(selected); } };
+      window.MAISON_APP = { getMap: () => map, getLayer: () => layer, selectUnit, selectFloor, home, openLayout, closeLayout, getState: () => ({ selectedCode: selected?.code, tab, is2D, filters: filters(), layout: layoutView.isOpen() ? layoutView.getState() : null }) };
+      window.SHOWROOM_APP = { getMap: () => map, refreshAll() { renderUnits(); if (selected) { renderDetail(selected); layoutView.select(selected.code); } } };
     } catch (error) { modelError(error); }
 
     document.querySelectorAll('.panel-tabs button').forEach(button => { button.onclick = () => setTab(button.dataset.tab); });
     $('exploreUnits').onclick = () => setTab('inventory');
     $('sheetToggle').onclick = () => setExpanded(!$('projectPanel').classList.contains('expanded'));
     $('view3d').onclick = () => viewMode(false); $('view2d').onclick = () => viewMode(true);
+    $('viewLayout').onclick = () => layoutView.isOpen() ? closeLayout() : openLayout();
+    $('floorLayoutButton').onclick = () => openLayout();
     $('homeView').onclick = home;
     $('resetFloor').onclick = home;
     $('retryModel').onclick = addModel;
@@ -195,7 +225,7 @@
       const key = model.normalizeCode($('unitSearch').value);
       if (key) { $('towerFilter').value = 'all'; $('floorFilter').value = 'all'; $('typeFilter').value = 'all'; }
       renderUnits();
-      const exact = key && data.units.find(u => model.normalizeCode(u.code) === key);
+      const exact = key && model.getUnit($('unitSearch').value);
       if (exact) { const query = $('unitSearch').value; selectUnit(exact.code); $('unitSearch').value = query; renderUnits(); }
     };
     $('clearSearch').onclick = () => { $('unitSearch').value = ''; renderUnits(); $('unitSearch').focus(); };

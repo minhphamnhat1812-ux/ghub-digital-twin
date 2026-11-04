@@ -49,7 +49,7 @@
       const overrides = state.units?.[project] || {};
       for (const collection of Object.values(data.towerUnits)) for (const feature of collection.features || []) {
         const properties = feature.properties;
-        const changes = overrides[properties.code];
+        const changes = overrides[properties.code] || (project === 'maison' ? properties.aliases?.map(code => overrides[code]).find(Boolean) : undefined);
         if (!changes) continue;
         for (const key of ['status', 'cmsNote', 'unitType', 'unitTypeLabel', 'direction', 'views']) if (changes[key] !== undefined) properties[key] = changes[key];
         if (changes.status) { properties.av = changes.status === 'available' ? 1 : 0; properties.inStock = changes.status === 'none' ? 0 : 1; }

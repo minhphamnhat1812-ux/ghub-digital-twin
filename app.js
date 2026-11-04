@@ -2157,7 +2157,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('🌴 Đã chuyển sang: Vinhomes Green Paradise Cần Giờ (7.599 Lô & Tháp 108 Tầng)');
     } else if (proj === 'maison') {
       if (brandLogo) brandLogo.textContent = 'MP';
-      if (brandSubtitle) brandSubtitle.textContent = 'Maison Privée · Ciputra · Hai tòa M & P · 504 căn hộ';
+      if (brandSubtitle) brandSubtitle.textContent = 'Maison Privée · Ciputra · Hai tòa M & P · 490 căn hộ';
       map.easeTo({ ...window.MAISON_DATA.config.camera, offset: [0, 120], duration: 1200 });
       showToast('Maison Privée · Mô hình 3D tại Ciputra, Hà Nội');
     } else if (proj === 'magnolia') {

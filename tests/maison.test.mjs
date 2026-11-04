@@ -14,11 +14,11 @@ test('Maison uses the requested geographic anchor and original metre-based model
   const source = await readFile(new URL('../maison_model.glb', import.meta.url));
   assert.equal(createHash('sha256').update(source).digest('hex'), data.config.sourceModelSha256);
 });
-test('all 504 supplied codes and areas are searchable without inventing availability or prices', () => {
-  assert.equal(data.units.length, 504);
-  assert.equal(new Set(data.units.map(u => u.code)).size, 504);
+test('all 490 physical unit codes and areas are searchable without inventing availability or prices', () => {
+  assert.equal(data.units.length, 490);
+  assert.equal(new Set(data.units.map(u => u.code)).size, 490);
   assert.equal(filterUnits({ tower: 'M' }).length, 308);
-  assert.equal(filterUnits({ tower: 'P' }).length, 196);
+  assert.equal(filterUnits({ tower: 'P' }).length, 182);
   assert.equal(filterUnits({ query: 'p3502' })[0].code, 'P.35-02');
   assert.equal(filterUnits({ query: 'M.03-01' })[0].areaNet, 132.22);
   assert.equal(filterUnits({ tower: 'P', floor: 2 }).length, 4);

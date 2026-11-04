@@ -57,6 +57,7 @@ npm run test:projects
 npm run test:prices-halong
 npm run test:lowrise
 npm run test:maison
+npm run test:maison-layouts
 npm run test:magnolia
 ```
 
@@ -72,9 +73,9 @@ The Magnolia xem mặt bằng tầng 2D ngay trong website. Khi chọn một t�
 
 ## Maison Privée
 
-Trang `/maison_privee` đặt mô hình GLB nguồn tại `[105.801618, 21.079668]` (kinh độ, vĩ độ), giữ đơn vị mét và hướng của mô hình nguồn. `maison_metadata.json` chỉ chứa dữ liệu hiển thị: 504 căn (M: 308, P: 196), loại căn, diện tích và tài liệu mô tả. Không tự gán giá hoặc tình trạng mở bán khi nguồn chưa có; mặc định hiển thị Liên hệ.
+Trang `/maison_privee` đặt mô hình GLB nguồn tại `[105.801618, 21.079668]` (kinh độ, vĩ độ), giữ đơn vị mét và hướng của mô hình nguồn. `maison_metadata.json` chỉ chứa dữ liệu hiển thị: 490 căn (M: 308, P: 182), kèm 14 tham chiếu tầng trên duplex, loại căn, diện tích và tài liệu mô tả. Không tự gán giá hoặc tình trạng mở bán khi nguồn chưa có; mặc định hiển thị Liên hệ.
 
-Mô hình có tầng và kiến trúc nhưng không có ranh giới riêng từng căn. Chọn tầng trên sa bàn để mở danh sách; mã căn tham chiếu tới tòa/tầng, không vẽ đa giác căn hộ giả định. Nút cắt tầng hiển thị phần mô hình tới tầng đã chọn. Trang tổng cũng tải mô hình theo dự án và giải phóng tài nguyên khi chuyển dự án hoặc nền.
+Mô hình GLB có tầng và kiến trúc. Nút Layout tầng mở sơ đồ 2D có vùng căn trích theo đường viền/màu nền của Artboard 11@4x.png, liên kết với mã căn. 9 mẫu layout bao phủ 65 tầng: M4–35 và P3–35. M3/P2 chưa có sơ đồ trong ảnh nên hiển thị thông báo, không suy diễn từ tầng khác. Giữ layout 2D theo tài liệu, không ép sơ đồ lên vị trí địa lý của mô hình GLB chưa được căn chỉnh từng căn. Nút cắt tầng hiển thị phần mô hình tới tầng đã chọn. Trang tổng cũng tải mô hình theo dự án và giải phóng tài nguyên khi chuyển dự án hoặc nền.
 
 `src/maison_model.mjs` ghép hình học tĩnh theo vật liệu, ghép 1.634 mesh nguồn theo 24 vật liệu; các nhóm cảnh quan bên ngoài được tách để có thể bật/tắt. Mặc định ẩn cảnh quan dựng sẵn ngoài khu đất để nhìn nền địa lý. Mọi tam giác và kích thước nguồn được giữ nguyên. Bundle Three.js/GLTFLoader nằm trong tài sản phát hành. File Blender, bản sao lưu, PDF và tài liệu nguồn không được đưa vào gói website.
 
@@ -99,3 +100,5 @@ Trang bản đồ không có nút xuất GeoJSON hoặc các hàm xuất CSV/JSO
 Quá trình build loại bỏ thông tin đội ngũ, số điện thoại/email nội bộ và các trường riêng khỏi dữ liệu bản đồ phát hành. Các tệp nguồn/cấu hình, bản sao lưu và secret không nằm trong `dist/`; hai URL CMS cũ trả 404. Xuất CSV/JSON ở trang quản trị luôn kiểm tra lại phiên với máy chủ. Preview URL được tắt.
 
 Các URL tile chi tiết cũ của Alluvia, Global Gate và Green Paradise trả 404 tại thời điểm kiểm tra. Bản này dùng ảnh mặt bằng cục bộ đi kèm để hiển thị nền, giữ nguyên lớp hình học 3D và tránh lỗi CORS/request lặp từ các nguồn tile đó.
+
+Layout Maison: `maison_layouts.json` ghi khung crop, polygon và SHA256 ảnh gốc/ảnh WebP cho 50 vùng. Mỗi vùng duplex tầng trên tham chiếu cùng mã căn tầng dưới; lọc tầng dùng toàn bộ dải tầng của căn. Theo slide đào tạo trang 63, tổng căn thực là 308 + 182 = 490; 14 dòng (Upper) trong JSON cũ là tham chiếu tầng trên, không phải căn riêng. P35-01 là PH1, P35-02 là PH2 theo sơ đồ.

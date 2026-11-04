@@ -18,7 +18,8 @@
     "test:prices-halong": "node tests/prices-and-halong.browser.mjs",
     "test:lowrise": "node tests/lowrise-init.browser.mjs",
     "test:magnolia": "node tests/magnolia.browser.mjs",
-    "test:maison": "node tests/maison.browser.mjs"
+    "test:maison": "node tests/maison.browser.mjs",
+    "test:maison-layouts": "node tests/maison-layouts.browser.mjs"
   },
   "private": true,
   "devDependencies": {

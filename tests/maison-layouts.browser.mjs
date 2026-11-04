@@ -1,0 +1,76 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+const base = process.env.TEST_URL || 'http://127.0.0.1:3000';
+const browser = await chromium.launch({ args: ['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+await mkdir('test-results', { recursive: true });
+const errors = [];
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(base + '/maison_privee', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.MAISON_APP?.getLayer()?.getStats().ready);
+  await page.click('#viewLayout');
+  await page.waitForSelector('#floorLayoutSvg polygon');
+  assert.equal(await page.locator('#floorLayoutSvg polygon').count(), 10);
+  const clickRegion = async slot => {
+    const point = await page.evaluate(slot => {
+      const state = MAISON_APP.getState().layout;
+      const region = MaisonModel.getFloorLayout(state.tower, state.floor).regions.find(r => r.slot === slot);
+      const svg = document.getElementById('floorLayoutSvg'), p = svg.createSVGPoint();
+      [p.x, p.y] = region.anchor;
+      const screen = p.matrixTransform(svg.getScreenCTM());
+      return { x: screen.x, y: screen.y };
+    }, slot);
+    await page.mouse.click(point.x, point.y);
+  };
+  await clickRegion('01');
+  assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'M.04-01');
+  assert.equal(await page.locator('#detailCode').textContent(), 'M.04-01');
+  await page.waitForSelector('#layoutSelection .price-reference-note');
+  await page.click('#layoutZoomIn'); await page.click('#layoutZoomIn');
+  assert.ok(await page.evaluate(() => MAISON_APP.getState().layout.zoom > 1.5));
+  assert.equal(await page.locator('#floorLayoutSvg polygon.selected').count(), 1);
+  await page.click('#layoutFit');
+  await page.locator('#floorLayoutSvg polygon[data-slot="09"]').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'M.04-09');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.slot), '09', 'selection preserves keyboard focus on the room');
+  await clickRegion('10');
+  assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'M.04-10');
+  await page.screenshot({ path: 'test-results/maison-layout-desktop.png' });
+  const cases = [['M',13,8],['M',20,5],['M',35,3],['P',3,6],['P',20,4],['P',21,6],['P',22,6],['P',35,2]];
+  for (const [tower, floor, count] of cases) {
+    await page.selectOption('#layoutTower', tower);
+    await page.selectOption('#layoutFloor', String(floor));
+    assert.equal(await page.locator('#floorLayoutSvg polygon').count(), count, `${tower}/${floor}`);
+  }
+  await clickRegion('01');
+  assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'P.35-01');
+  assert.ok((await page.locator('#layoutSelectedArea').textContent()).includes('397,79'));
+  await page.selectOption('#layoutFloor', '22');
+  await clickRegion('DP1');
+  assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'P.21-03');
+  assert.equal(await page.evaluate(() => MAISON_APP.getState().filters.floor), '22');
+  assert.ok((await page.locator('#layoutSelectedArea').textContent()).includes('129,74'));
+  await page.screenshot({ path: 'test-results/maison-layout-duplex.png' });
+  await page.selectOption('#layoutFloor', '2');
+  assert.ok(await page.locator('#layoutUnavailable').isVisible());
+  await page.selectOption('#layoutFloor', '3');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+  await clickRegion('03');
+  assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'P.03-03');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  const box = await page.locator('#floorLayoutPanel').boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 390 && box.y > 100 && box.y + box.height <= 800);
+  await page.screenshot({ path: 'test-results/maison-layout-mobile.png' });
+  await page.click('#layoutShowDetails');
+  assert.ok(await page.locator('#floorLayoutPanel').isHidden());
+  assert.equal(await page.locator('#detailCode').textContent(), 'P.03-03');
+  await page.click('#viewLayout');
+  await page.click('#closeLayout');
+  assert.equal(await page.locator('#view3d').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ result: 'PASS', desktop: true, mobile: true, specialLayouts: cases.length, duplexParent: 'P.21-03', physicalUnits: await page.evaluate(() => MAISON_DATA.units.length), errors }));
+} finally { await browser.close(); }

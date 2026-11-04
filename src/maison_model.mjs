@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import metadata from '../maison_metadata.json' with { type: 'json' };
+import { floorLayout, layoutKey } from './maison_layouts.mjs';
 
 export function localToLngLat([x, , z], config = metadata.config) {
   const angle = config.heading * Math.PI / 180;
@@ -13,7 +14,10 @@ export const normalizeCode = value => String(value || '').normalize('NFD').repla
 const units = metadata.units.map(unit => ({
   ...unit, f: unit.floor, unitType: unit.type, unitTypeLabel: metadata.catalog[unit.type]?.name_vi || unit.type,
   areaNet: unit.nfa_m2, areaGross: unit.gfa_m2, status: 'contact', priceFullVAT: 0,
-  base: (unit.floor - 1) * metadata.config.floorHeight, top: unit.floor * metadata.config.floorHeight,
+  floors: [unit.floor, ...(metadata.floorReferences || []).filter(r => r.parentCode === unit.code).map(r => r.floor)],
+  aliases: (metadata.floorReferences || []).filter(r => r.parentCode === unit.code).map(r => r.legacyCode),
+  base: (unit.floor - 1) * metadata.config.floorHeight,
+  top: Math.max(unit.floor, ...(metadata.floorReferences || []).filter(r => r.parentCode === unit.code).map(r => r.floor)) * metadata.config.floorHeight,
   center: localToLngLat(metadata.config.towers[unit.tower].local)
 }));
 export const data = {
@@ -23,8 +27,11 @@ export const data = {
 };
 export function filterUnits({ tower = 'all', floor = 'all', query = '', type = 'all' } = {}) {
   const key = normalizeCode(query);
-  return units.filter(u => (tower === 'all' || u.tower === tower) && (floor === 'all' || u.floor === Number(floor)) && (type === 'all' || u.type === type) && (!key || normalizeCode(u.code).includes(key)));
+  return units.filter(u => (tower === 'all' || u.tower === tower) && (floor === 'all' || u.floors.includes(Number(floor))) && (type === 'all' || u.type === type) && (!key || [u.code, ...u.aliases].some(code => normalizeCode(code).includes(key))));
 }
+export const getUnit = code => units.find(unit => [unit.code, ...unit.aliases].some(value => normalizeCode(value) === normalizeCode(code)));
+export const getFloorLayout = (tower, floor) => floorLayout(tower, floor, units);
+export const floorRange = unit => unit.floors.length > 1 ? `${unit.floors[0]}–${unit.floors.at(-1)}` : String(unit.floor).padStart(2, '0');
 export function formatPrice(unit) {
   let prices = unit.prices || {};
   try { if (typeof prices === 'string') prices = JSON.parse(prices); } catch { prices = {}; }
@@ -220,5 +227,5 @@ export function createLayer({ id = 'maison-model', config = data.config, onReady
 
 if (typeof window !== 'undefined') {
   window.MAISON_DATA = data;
-  window.MaisonModel = { createLayer, filterUnits, normalizeCode, formatPrice, localToLngLat };
+  window.MaisonModel = { createLayer, filterUnits, normalizeCode, formatPrice, localToLngLat, getUnit, getFloorLayout, floorRange, layoutKey };
 }
