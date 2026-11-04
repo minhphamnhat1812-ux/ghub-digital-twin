@@ -7,6 +7,7 @@
       const number = value => Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
       const viewport = $('layoutViewport'), svg = $('floorLayoutSvg');
       let current = null, selectedCode = null, zoom = 1, fitWidth = 600, open = false, pinch = null;
+      let imageRequest = 0;
       function fit() {
         if (!current || !open) return;
         fitWidth = Math.max(1, Math.min(viewport.clientWidth - 24, (viewport.clientHeight - 24) * current.width / current.height));
@@ -50,7 +51,7 @@
         }
       }
       function pick(code) {
-        if (!current?.regions.some(r => r.unitCode === code)) return;
+        if (element.dataset.imageState !== 'ready' || !current?.regions.some(r => r.unitCode === code)) return;
         selection(code);
         onSelectUnit(code, current.floor);
       }
@@ -72,11 +73,27 @@
           svg.setAttribute('viewBox', `0 0 ${current.width} ${current.height}`);
           svg.setAttribute('aria-label', `Mặt bằng phân chia căn tòa ${tower}, tầng ${floor}`);
           if (!unchanged) {
+            const request = ++imageRequest;
+            element.dataset.imageState = 'loading'; element.setAttribute('aria-busy', 'true');
+            $('layoutImageStatus').hidden = false; $('layoutImageMessage').textContent = 'Đang tải sơ đồ tầng…'; $('layoutRetryImage').hidden = true;
             svg.innerHTML = `<image href="${current.image}" width="${current.width}" height="${current.height}"/><g class="layout-regions">${current.regions.map(r => `<polygon points="${r.points.map(p => p.join(',')).join(' ')}" data-layout-code="${esc(r.unitCode)}" data-slot="${esc(r.slot)}" role="button" tabindex="0" aria-label="${esc(r.label)}${r.part === 'upper' ? ', tầng trên duplex' : ''}" aria-pressed="false"><title>${esc(r.label)} · ${number(r.levelNet)} m²</title></polygon>`).join('')}</g>`;
+            svg.querySelector('image').addEventListener('load', () => {
+              if (request !== imageRequest) return;
+              element.dataset.imageState = 'ready'; element.setAttribute('aria-busy', 'false'); $('layoutImageStatus').hidden = true;
+            }, { once: true });
+            svg.querySelector('image').addEventListener('error', () => {
+              if (request !== imageRequest) return;
+              element.dataset.imageState = 'error'; element.setAttribute('aria-busy', 'false');
+              $('layoutImageMessage').textContent = 'Chưa tải được ảnh sơ đồ. Vui lòng thử lại.'; $('layoutRetryImage').hidden = false;
+            }, { once: true });
             $('layoutLegend').innerHTML = current.regions.map(r => `<button data-layout-code="${esc(r.unitCode)}" aria-pressed="false"><strong>${esc(r.label)}</strong><small>${r.part === 'upper' ? 'Duplex · Tầng trên' : model.getUnit(r.unitCode).type} · ${number(r.levelNet)} m²</small></button>`).join('');
           }
           if (!unchanged) { zoom = 1; viewport.scrollTop = viewport.scrollLeft = 0; }
           requestAnimationFrame(fit);
+        } else {
+          ++imageRequest;
+          element.dataset.imageState = 'unavailable'; element.setAttribute('aria-busy', 'false');
+          $('layoutImageStatus').hidden = true;
         }
         selection(code);
       }
@@ -93,6 +110,7 @@
       $('layoutZoomOut').onclick = () => setZoom(zoom / 1.35);
       $('layoutFit').onclick = () => { zoom = 1; fit(); viewport.scrollTop = viewport.scrollLeft = 0; };
       $('layoutShowDetails').onclick = () => { if (selectedCode) onDetails(selectedCode); };
+      $('layoutRetryImage').onclick = () => { if (current) { const { tower, floor } = current; current = null; show(tower, floor, selectedCode); } };
       element.addEventListener('click', event => { const node = event.target.closest('[data-layout-code]'); if (node) pick(node.dataset.layoutCode); });
       svg.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target.dataset.layoutCode) { event.preventDefault(); pick(event.target.dataset.layoutCode); } });
       element.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } });

@@ -12,6 +12,19 @@ try {
   await page.waitForFunction(() => window.MAISON_APP?.getLayer()?.getStats().ready);
   await page.click('#viewLayout');
   await page.waitForSelector('#floorLayoutSvg polygon');
+  const ready = async () => {
+    await page.waitForFunction(() => document.getElementById('floorLayoutPanel').dataset.imageState === 'ready');
+    const verified = await page.evaluate(async () => {
+      const state = MAISON_APP.getState().layout;
+      const layout = MaisonModel.getFloorLayout(state.tower, state.floor);
+      const response = await fetch(document.querySelector('#floorLayoutSvg image').href.baseVal);
+      if (!response.ok) return false;
+      const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+      return [...new Uint8Array(digest)].map(n => n.toString(16).padStart(2, '0')).join('') === layout.imageSha256;
+    });
+    assert.ok(verified, 'rendered plan image must match its calibrated room coordinates');
+  };
+  await ready();
   assert.equal(await page.locator('#floorLayoutSvg polygon').count(), 10);
   const clickRegion = async slot => {
     const point = await page.evaluate(slot => {
@@ -39,16 +52,30 @@ try {
   await clickRegion('10');
   assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'M.04-10');
   await page.screenshot({ path: 'test-results/maison-layout-desktop.png' });
+  // A failed image must offer a retry and never leave invisible rooms interactive.
+  await page.route('**/maison_layout_p20.webp', route => route.abort());
+  await page.selectOption('#layoutTower', 'P');
+  await page.selectOption('#layoutFloor', '20');
+  await page.waitForFunction(() => document.getElementById('floorLayoutPanel').dataset.imageState === 'error');
+  assert.ok(await page.locator('#layoutRetryImage').isVisible());
+  await page.locator('#floorLayoutSvg polygon').first().dispatchEvent('click');
+  assert.equal(await page.evaluate(() => MAISON_APP.getState().layout.selectedCode), null);
+  await page.unroute('**/maison_layout_p20.webp');
+  await page.click('#layoutRetryImage');
+  await ready();
+  assert.ok(await page.locator('#layoutImageStatus').isHidden());
   const cases = [['M',13,8],['M',20,5],['M',35,3],['P',3,6],['P',20,4],['P',21,6],['P',22,6],['P',35,2]];
   for (const [tower, floor, count] of cases) {
     await page.selectOption('#layoutTower', tower);
     await page.selectOption('#layoutFloor', String(floor));
+    await ready();
     assert.equal(await page.locator('#floorLayoutSvg polygon').count(), count, `${tower}/${floor}`);
   }
   await clickRegion('01');
   assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'P.35-01');
   assert.ok((await page.locator('#layoutSelectedArea').textContent()).includes('397,79'));
   await page.selectOption('#layoutFloor', '22');
+  await ready();
   await clickRegion('DP1');
   assert.equal(await page.locator('#layoutSelectedCode').textContent(), 'P.21-03');
   assert.equal(await page.evaluate(() => MAISON_APP.getState().filters.floor), '22');
@@ -57,6 +84,7 @@ try {
   await page.selectOption('#layoutFloor', '2');
   assert.ok(await page.locator('#layoutUnavailable').isVisible());
   await page.selectOption('#layoutFloor', '3');
+  await ready();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(250);
   await clickRegion('03');
