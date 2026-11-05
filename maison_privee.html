@@ -25,7 +25,7 @@
       <button id="view2d" aria-pressed="false">Nhìn từ trên</button>
       <button id="viewLayout" aria-pressed="false">Layout tầng</button>
     </nav>
-    <div class="header-actions"><a href="/" class="icon-action" title="Tất cả dự án">← <span>Tất cả dự án</span></a><a class="hotline" href="tel:+84946988866">094 698 88 66</a></div>
+    <div class="header-actions"><a href="/" class="icon-action" title="Tất cả dự án">← <span>Tất cả dự án</span></a></div>
   </header>
   <aside id="projectPanel" class="project-panel" aria-label="Thông tin Maison Privée">
     <button id="sheetToggle" class="sheet-toggle" aria-expanded="false"><span class="sheet-handle"></span><span id="sheetCaption">Khám phá Maison Privée</span><span class="sheet-arrow">⌃</span></button>
@@ -39,7 +39,7 @@
         <div class="location-info"><span class="eyebrow">VỊ TRÍ DỰ ÁN</span><h2>Ciputra, Hà Nội</h2><p>21.079668, 105.801618</p><a href="https://www.google.com/maps/search/?api=1&query=21.079668,105.801618" target="_blank" rel="noopener noreferrer">Mở chỉ đường ↗</a></div>
         <label class="cutaway-control"><span>Cảnh quan xung quanh từ mô hình</span><input id="modelContext" type="checkbox"></label>
         <button id="exploreUnits" class="primary">Khám phá các căn hộ <span>→</span></button>
-        <div class="project-note"><strong>CapitaLand Development</strong><p>Thông tin loại căn và diện tích theo dữ liệu dự án bạn cung cấp. Giá và tình trạng giao dịch: vui lòng liên hệ hotline.</p></div>
+        <div class="project-note"><strong>CapitaLand Development</strong><p>Thông tin loại căn và diện tích theo dữ liệu dự án bạn cung cấp. Giá chỉ mang tính chất tham khảo.</p></div>
       </section>
       <section id="inventoryTab" class="tab-content" hidden>
         <p class="eyebrow">TRA CỨU CĂN HỘ</p><h2>Chọn không gian của bạn</h2>
@@ -63,7 +63,7 @@
     <div id="layoutViewport" class="layout-viewport"><div id="layoutImageStatus" class="layout-image-status" role="status" hidden><span id="layoutImageMessage">Đang tải sơ đồ tầng…</span><button id="layoutRetryImage" hidden>Thử lại</button></div><div id="layoutStage" class="layout-stage"><svg id="floorLayoutSvg" xmlns="http://www.w3.org/2000/svg" role="group"></svg></div></div>
     <div id="layoutUnavailable" class="layout-unavailable" hidden><strong>Chưa có sơ đồ tầng này trong ảnh được cung cấp.</strong><p>Chọn tầng khác để xem layout phân chia căn hoặc trở về sa bàn 3D.</p></div>
     <div id="layoutLegend" class="layout-legend" aria-label="Các căn trên layout"></div>
-    <div id="layoutSelection" class="layout-selection" hidden><div class="layout-selection-info"><strong id="layoutSelectedCode"></strong><span id="layoutSelectedType"></span><p id="layoutSelectedArea"></p></div><div class="layout-price price-hero">Giá bán<strong id="layoutSelectedPrice">Liên hệ</strong></div><div class="layout-selection-actions"><button id="layoutShowDetails">Xem chi tiết căn →</button><a href="tel:+84946988866">094 698 88 66</a></div></div>
+    <div id="layoutSelection" class="layout-selection" hidden><div class="layout-selection-info"><strong id="layoutSelectedCode"></strong><span id="layoutSelectedType"></span><p id="layoutSelectedArea"></p></div><div class="layout-price price-hero">Giá bán<strong id="layoutSelectedPrice">Liên hệ</strong></div><div class="layout-selection-actions"><button id="layoutShowDetails">Xem chi tiết căn →</button></div></div>
   </section>
   <div id="loadingCard" class="loading-card" role="status"><span class="loading-ring"></span><div><strong id="loadTitle">Đang tải sa bàn 3D</strong><small id="loadMessage">Maison Privée · Tòa M & P</small></div><button id="retryModel" hidden>Thử lại</button></div>
   <div class="map-tools" aria-label="Điều khiển bản đồ"><button id="homeView" title="Trở về góc nhìn dự án" aria-label="Trở về góc nhìn dự án">⌂</button><button id="baseToggle" title="Đổi nền vệ tinh và nền sáng" aria-label="Đổi nền bản đồ">▧</button><button id="fullscreen" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>

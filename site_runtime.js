@@ -19,7 +19,7 @@
   const notice = document.createElement('div');
   notice.className = 'site-price-notice';
   const priceReference = 'Giá chỉ mang tính chất tham khảo';
-  notice.innerHTML = priceReference + '. <span>Vui lòng liên hệ hotline: <a href="tel:+84946988866">094 698 88 66</a></span>';
+  notice.textContent = priceReference + '.';
   const style = document.createElement('style');
   style.textContent = '.site-price-notice{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:1000;background:rgba(255,255,255,.96);color:#334155;border:1px solid #e2e8f0;border-radius:12px;padding:7px 12px;font:500 11px/1.5 Inter,Arial,sans-serif;text-align:center;box-shadow:0 2px 12px #0001;max-width:calc(100vw - 20px);width:max-content;pointer-events:auto}.site-price-notice a{font-weight:800;color:#c2410c;text-decoration:none;white-space:nowrap}.site-price-notice span{white-space:nowrap}@media(max-width:600px){.site-price-notice{font-size:10px;padding:5px 9px;bottom:max(4px,env(safe-area-inset-bottom))}.site-price-notice span{display:block}}';
   document.head.appendChild(style);

@@ -86,7 +86,8 @@ try {
     }), 'the selected 3D label must be raised to its roof rather than the ground of a neighboring lot');
   }
   await mobile.screenshot({ path: 'test-results/projects-mobile.png' });
-  assert.equal(await mobile.locator('.site-price-notice a').getAttribute('href'), 'tel:+84946988866');
+  assert.equal(await mobile.locator('a[href^="tel:"]').count(), 0);
+  assert.match(await mobile.locator('.site-price-notice').innerText(), /Giá chỉ mang tính chất tham khảo/);
   await writeFile('test-results/projects-report.json', JSON.stringify({ timings, failures, errors }, null, 2));
   assert.deepEqual(errors, [], 'No uncaught runtime errors');
   assert.deepEqual(failures, [], 'All projects must be isolated, searchable and show selected codes');

@@ -101,7 +101,7 @@
       <p class="detail-type">${escape(unit.unitTypeLabel)}</p><div class="detail-metrics"><div><small>TÒA · TẦNG</small><strong>${unit.tower} · ${model.floorRange(unit)}</strong></div><div><small>LOẠI CĂN</small><strong>${escape(unit.type)}</strong></div><div><small>THÔNG THỦY</small><strong>${unit.areaNet.toLocaleString('vi-VN')} m²</strong></div><div><small>TIM TƯỜNG</small><strong>${unit.areaGross.toLocaleString('vi-VN')} m²</strong></div></div>
       <p class="detail-features">${escape(catalog.rooms || '')}</p><p class="detail-features">${escape(catalog.features || '')}</p>
       <div class="price-hero">Giá bán<strong>${escape(model.formatPrice(unit))}</strong><span class="status-contact">${escape(statusLabel(unit.status))}</span></div>
-      <a class="contact-unit" href="tel:+84946988866">Tư vấn căn ${escape(unit.code)} · 094 698 88 66</a>`;
+      `;
     $('closeDetail').onclick = () => { selected = null; $('selectedUnit').hidden = true; layoutView?.select(null); renderUnits(); };
   }
   function selectFloor(tower, floor, { expand = true } = {}) {

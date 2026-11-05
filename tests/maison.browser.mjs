@@ -80,7 +80,8 @@ try {
   await page.click('#sheetToggle');
   await page.waitForFunction(() => !MAISON_APP.getMap().isMoving());
   await page.screenshot({ path: 'test-results/maison-mobile-map.png' });
-  assert.equal(await page.locator('.site-price-notice a').getAttribute('href'), 'tel:+84946988866');
+  assert.equal(await page.locator('a[href^="tel:"]').count(), 0);
+  assert.match(await page.locator('.site-price-notice').innerText(), /Giá chỉ mang tính chất tham khảo/);
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
   const result = { result: 'PASS', durationMs: Date.now() - start, initial, hit, errors, requests };
