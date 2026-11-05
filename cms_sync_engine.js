@@ -1,5 +1,5 @@
 /**
- * G-HUB 3D DIGITAL TWIN — UNIVERSAL REAL-TIME SYNC & LIVE CMS STUDIO ENGINE v2.0
+ * LUK-TK 3D DIGITAL TWIN — UNIVERSAL REAL-TIME SYNC & LIVE CMS STUDIO ENGINE v2.0
  * Hỗ trợ:
  *  1. Đồng bộ thời gian thực đa thiết bị qua Server-Sent Events (SSE /api/stream) + REST API (/api/cms)
  *  2. Đồng bộ đám mây (Cloud REST Webhook / JSONBin / Firebase) khi host tĩnh (Vercel/Netlify/GitHub Pages/Hostinger)
@@ -56,7 +56,7 @@
                 mgc: {
                     title: 'MASTERI GRAND COAST — OCEAN PARK 2',
                     subtitle: '7 Tháp Căn Hộ Cao Cấp · Biển Hồ Tạo Sóng 18ha · 328 Căn Bảng Hàng Trực Tuyến',
-                    badge: 'G-HUB 3D TWIN v2.0'
+                    badge: 'LUK-TK 3D TWIN v2.0'
                 },
                 vinhomes: {
                     title: 'Vinhomes Olympic · 10.418 ha',

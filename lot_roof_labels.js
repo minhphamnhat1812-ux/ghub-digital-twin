@@ -1,5 +1,5 @@
 /**
- * G-HUB 3D/2D Lot Code + Area Roof Labels, 2D Red Parcel Boundaries,
+ * LUK-TK 3D/2D Lot Code + Area Roof Labels, 2D Red Parcel Boundaries,
  * Street Name Labels, and Landscape Trees Renderer.
  */
 (function () {

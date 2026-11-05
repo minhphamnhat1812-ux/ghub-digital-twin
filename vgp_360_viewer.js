@@ -1,5 +1,5 @@
 /**
- * G-Hub Digital Twin — Vinhomes Green Paradise Cần Giờ
+ * LUK-TK Digital Twin — Vinhomes Green Paradise Cần Giờ
  * Clean Dormant 360 Viewer Module (360 Lot Overlay removed per user request)
  */
 (function () {

@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title G-Hub 3D Digital Twin — Web App & Live Sync Server (Port 3000)
+title LUK-TK 3D Digital Twin — Web App & Live Sync Server (Port 3000)
 cd /d "%~dp0"
 
 where node >nul 2>nul
