@@ -1656,6 +1656,10 @@ document.addEventListener('DOMContentLoaded', () => {
     map.triggerRepaint();
   }
   async function switchProject(proj) {
+    if (proj === 'oceanpark') {
+      window.location.assign('vinhomes_ocean_park');
+      return;
+    }
     const request = ++projectRequest;
     if (proj === currentProject) return;
     if (proj !== 'vinhomes' && !projectFiles[proj]) return;

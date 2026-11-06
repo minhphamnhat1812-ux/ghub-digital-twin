@@ -82,6 +82,7 @@
     }
   }
   const projects = {
+    oceanpark: { title: 'Vinhomes Ocean Park', url: 'vinhomes_ocean_park.html', standalone: true },
     vinhomes: { title: 'Vinhomes Olympic', url: 'index.html' },
     hsg: { title: 'Hanoi Seasons Garden' },
     lep: { title: 'LUMIÈRE Essence Peak' },

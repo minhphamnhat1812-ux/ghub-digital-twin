@@ -2,7 +2,7 @@ import { readdir, readFile, writeFile, mkdir, rm, copyFile, stat } from 'node:fs
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { pages, scripts, mediaPattern } from './assets.mjs';
+import { pages, scripts, mediaPattern, generatedBundles } from './assets.mjs';
 import { publicDataSource } from './public-data.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -11,7 +11,7 @@ if (path.dirname(output) !== path.resolve(root)) throw new Error('Unsafe build o
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 const entries = await readdir(root);
-const files = [...pages, ...scripts, 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;
@@ -37,8 +37,16 @@ for (const file of files) {
   if (size > 25 * 1024 * 1024) throw new Error(`${file} exceeds Cloudflare's 25 MiB asset limit`);
   after += size;
 }
-const modelBundle = await build({ entryPoints: [path.join(root, 'src/maison_model.mjs')], bundle: true, write: false, minify: true, target: 'es2020', format: 'iife', legalComments: 'eof', banner: { js: '/*! Three.js — MIT License\n' + await readFile(path.join(root, 'node_modules/three/LICENSE'), 'utf8') + '\n*/' }, logLevel: 'silent' });
-if (modelBundle.outputFiles[0].contents.length > 25 * 1024 * 1024) throw new Error('Maison model bundle exceeds the asset limit');
-await writeFile(path.join(output, 'maison_model.js'), modelBundle.outputFiles[0].contents);
-after += modelBundle.outputFiles[0].contents.length;
-console.log(`Built ${files.length + 1} assets: ${(before / 1048576).toFixed(1)} -> ${(after / 1048576).toFixed(1)} MiB. Output: dist/`);
+for (const [name, entry] of Object.entries(generatedBundles)) {
+  const result = await build({
+    entryPoints: [path.join(root, entry)], bundle: true, write: false, minify: true,
+    target: 'es2020', format: 'iife', legalComments: 'eof',
+    banner: { js: '/*! Three.js — MIT License\n' + await readFile(path.join(root, 'node_modules/three/LICENSE'), 'utf8') + '\n*/' },
+    logLevel: 'silent'
+  });
+  const contents = result.outputFiles[0].contents;
+  if (contents.length > 25 * 1024 * 1024) throw new Error(`${name} exceeds the asset limit`);
+  await writeFile(path.join(output, name), contents);
+  after += contents.length;
+}
+console.log(`Built ${files.length + Object.keys(generatedBundles).length} assets: ${(before / 1048576).toFixed(1)} -> ${(after / 1048576).toFixed(1)} MiB. Output: dist/`);

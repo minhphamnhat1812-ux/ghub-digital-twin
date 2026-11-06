@@ -16,8 +16,8 @@ try {
   await page.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('gh-zone-fill'));
   timings.push({ project: 'boot', ms: Date.now() - started });
   const allProjects = await page.locator('#projectSelect option').evaluateAll(es => es.map(e => e.value));
-  assert.equal(allProjects.length, 14);
-  const projects = allProjects;
+  assert.equal(allProjects.length, 15);
+  const projects = allProjects.filter(project => project !== 'oceanpark');
   for (const project of projects) {
     console.log(`Project ${project}: starting`);
     const start = Date.now();

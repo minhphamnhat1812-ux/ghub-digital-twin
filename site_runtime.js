@@ -1,5 +1,12 @@
 (function () {
   'use strict';
+  document.getElementById('projectSelect')?.addEventListener('change', event => {
+    const page = event.target.selectedOptions[0]?.dataset.page;
+    if (page) {
+      event.stopImmediatePropagation();
+      window.location.assign(page);
+    }
+  }, true);
   window.GHUB_RUNTIME = {
     disposeThree(renderer, scenes) {
       const resources = new Set();

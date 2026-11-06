@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#112d31">
+  <meta name="description" content="Sa bàn 3D Vinhomes Ocean Park từ tổng mặt bằng PDF. Khám phá Ngọc Trai, Sao Biển, San Hô, Hải Âu và 13 tiện ích. Phóng gần bản vẽ 2D để đọc mã lô và diện tích.">
+  <title>Vinhomes Ocean Park · Sa bàn 3D từ PDF | LUK-TK</title>
+  <link rel="canonical" href="https://map.phamduyluc.com/vinhomes_ocean_park">
+  <link rel="stylesheet" href="oceanpark.css">
+  <script src="oceanpark_data.js" defer></script>
+  <script src="oceanpark_scene.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="/" aria-label="LUK-TK · Tất cả dự án"><span class="brand-mark">L</span><span><strong>VINHOMES OCEAN PARK</strong><small>LUK-TK · SA BÀN TỪ MẶT BẰNG PDF</small></span></a>
+    <nav class="view-modes" aria-label="Chế độ xem"><button id="view3d" class="active" aria-pressed="true">Sa bàn 3D</button><button id="view2d" aria-pressed="false">Bản vẽ 2D</button></nav>
+    <a class="back-link" href="/">← <span>Tất cả dự án</span></a>
+  </header>
+  <main class="workspace" id="workspace">
+    <aside class="sidebar" aria-label="Khám phá dự án">
+      <button id="mobilePanelToggle" class="mobile-panel-toggle" aria-expanded="false">Khám phá dự án <span>⌃</span></button>
+      <div class="sidebar-scroll">
+        <div class="intro"><p class="eyebrow">THÀNH PHỐ BIỂN HỒ</p><h1>Một góc nhìn.<br><em>Muôn trải nghiệm.</em></h1><p>Khám phá không gian sống trên tổng mặt bằng Vinhomes Ocean Park.</p></div>
+        <div class="facts"><div><strong>04</strong><span>Phân khu thấp tầng</span></div><div><strong>2.425</strong><span>Căn theo tài liệu</span></div><div><strong>13</strong><span>Tiện ích điểm nhấn</span></div></div>
+        <label class="search"><span>⌕</span><input id="placeSearch" type="search" placeholder="Tìm phân khu hoặc tiện ích…" aria-label="Tìm phân khu hoặc tiện ích"></label>
+        <nav class="content-tabs" aria-label="Danh mục"><button id="zonesTab" class="active" aria-selected="true">Phân khu</button><button id="amenitiesTab" aria-selected="false">Tiện ích</button></nav>
+        <div id="placeList" class="place-list"></div><p id="emptySearch" class="empty" hidden>Thử tên khác, chẳng hạn “Ngọc Trai”, “BBQ” hoặc “VinUni”.</p>
+        <section class="display-options"><h2>Loại hình trên bản vẽ</h2><div id="categoryFilters" class="category-filters"></div><label class="height-label" for="heightScale">Độ nổi khối 3D <output id="heightValue">100%</output></label><input id="heightScale" type="range" min="0" max="180" step="10" value="100"><label class="pin-toggle"><input id="showPins" type="checkbox" checked> Hiện nhãn tiện ích</label></section>
+        <div class="source-note"><strong>Theo mặt bằng PDF được cung cấp</strong><p>Hình học và vị trí dùng hệ tọa độ của bản vẽ. Chiều cao khối 3D là mô phỏng. Chọn “Bản vẽ 2D” và phóng gần để đọc mã lô, diện tích gốc.</p></div>
+      </div>
+    </aside>
+    <section class="stage" id="stage" aria-label="Sa bàn tương tác Vinhomes Ocean Park">
+      <div id="canvasHost" class="canvas-host"></div><div id="mapPins" class="map-pins"></div>
+      <div class="stage-top"><span class="scene-badge"><i></i><span id="sceneCaption">Mặt bằng tổng thể · Khối 3D mô phỏng</span></span><button id="resetView" class="reset">⌂ Toàn cảnh</button></div>
+      <div id="loading" class="loading" role="status"><span class="spinner"></span><strong>Đang mở sa bàn Ocean Park</strong><p id="loadingText">Chuẩn bị mặt bằng và hình học 3D…</p><button id="retryLoad" hidden>Thử lại</button></div>
+      <div class="map-tools"><button id="zoomIn" aria-label="Phóng to">+</button><button id="zoomOut" aria-label="Thu nhỏ">−</button><button id="northView" aria-label="Hướng Bắc trên bản vẽ">B<span>↑</span></button><button id="fullscreen" aria-label="Toàn màn hình">⛶</button></div>
+      <div class="selection-card" id="selectionCard" hidden><button id="closeSelection" class="close" aria-label="Đóng thông tin">×</button><p id="selectionEyebrow" class="eyebrow"></p><h2 id="selectionTitle"></h2><p id="selectionDescription"></p><button id="readSource" class="primary">Đọc mã & diện tích trên 2D ↗</button></div>
+      <div class="stage-bottom"><span id="gestureHint">Kéo để xoay · Cuộn hoặc chụm để phóng to</span><span id="detailStatus" role="status"></span></div>
+    </section>
+  </main>
+</body>
+</html>
