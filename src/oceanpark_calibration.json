@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "method": "least-squares-affine",
+  "source": "Esri World Imagery, manually matched road junctions; visual reference, not cadastral survey",
+  "service": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
+  "imageExtent3857": {
+    "xmin": 11792964.215657812,
+    "ymin": 2389970.615797955,
+    "xmax": 11796637.75885399,
+    "ymax": 2392713.528051102,
+    "spatialReference": {
+      "wkid": 102100,
+      "latestWkid": 3857
+    }
+  },
+  "imageSize": [
+    1800,
+    1344
+  ],
+  "pageSize": [
+    4657.02978515625,
+    3401.570068359375
+  ],
+  "pageToMercator": [
+    1.9554080362140542e-08,
+    -2.930161838266918e-11,
+    0.7942482612837974,
+    1.0686958821545101e-10,
+    2.009622668296099e-08,
+    0.4402937891662488
+  ],
+  "controlPoints": [
+    {
+      "name": "Hải Âu 4 / Hải Âu 2",
+      "page": [
+        3735.972783203125,
+        2185.7997777670507
+      ],
+      "lngLat": [
+        105.95558166666662,
+        20.99221410458967
+      ],
+      "residualMeters": 7.17
+    },
+    {
+      "name": "Hải Âu 2, giao lộ phía đông",
+      "page": [
+        4465.574116210937,
+        2196.1467589635813
+      ],
+      "lngLat": [
+        105.96089833333328,
+        20.99221410458967
+      ],
+      "residualMeters": 15.32
+    },
+    {
+      "name": "Cầu phía nam hồ Ngọc Trai",
+      "page": [
+        2913.2308544921875,
+        2690.215111097909
+      ],
+      "lngLat": [
+        105.94973333333328,
+        20.988688056998168
+      ],
+      "residualMeters": 21.32
+    },
+    {
+      "name": "Vòng xuyến phía tây San Hô",
+      "page": [
+        2168.1060888671873,
+        2247.8816649462333
+      ],
+      "lngLat": [
+        105.94472833333327,
+        20.991991589484492
+      ],
+      "residualMeters": 19.13
+    },
+    {
+      "name": "Đa Tốn / trục vào Sao Biển",
+      "page": [
+        3500.5340551757813,
+        1016.5909025591136
+      ],
+      "lngLat": [
+        105.95394999999996,
+        21.000070386899235
+      ],
+      "residualMeters": 8.49
+    },
+    {
+      "name": "Cầu giữa Ngọc Trai và Sao Biển",
+      "page": [
+        2972.7373461914062,
+        1407.1894427281368
+      ],
+      "lngLat": [
+        105.95030166666662,
+        20.997503019858
+      ],
+      "residualMeters": 1.73
+    }
+  ],
+  "rmseMeters": 14.03,
+  "heightMetersPerPageUnit": 0.78
+}

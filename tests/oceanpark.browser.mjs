@@ -11,7 +11,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const details = [];
   page.on('request', request => { if (request.url().includes('oceanpark_detail_')) details.push(request.url()); });
-  await page.goto(base + '/vinhomes_ocean_park', { waitUntil: 'domcontentloaded' });
+  await page.goto(base + '/vinhomes_ocean_park?view=plan', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.OCEANPARK_VIEWER?.getState().ready, null, { timeout: 60000 });
   assert.equal(await page.locator('.place-row').count(), 4);
   assert.equal(details.length, 0, 'overview should not load fine image tiles');

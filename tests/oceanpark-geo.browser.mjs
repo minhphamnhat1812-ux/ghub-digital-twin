@@ -1,0 +1,38 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+const browser = await chromium.launch({ args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errors = [], tiles = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => { if (response.url().includes('/World_Imagery/MapServer/tile/') && response.ok()) tiles.push(response.url()); });
+  await page.goto((process.env.TEST_URL || 'http://127.0.0.1:3021') + '/vinhomes_ocean_park');
+  await page.waitForFunction(() => window.OCEANPARK_VIEWER?.getState().geographicReady, null, { timeout: 60000 });
+  await page.waitForFunction(() => OCEANPARK_VIEWER.getGeographicMap().loaded(), null, { timeout: 60000 });
+  assert.equal(await page.evaluate(() => OCEANPARK_VIEWER.getState().mode), 'geo');
+  assert.ok(tiles.length > 0, 'actual satellite imagery must load');
+  await mkdir('test-results', { recursive: true });
+  await page.screenshot({ path: 'test-results/oceanpark-satellite.png' });
+  await page.locator('.place-row').filter({ hasText: 'Ngọc Trai' }).click();
+  await page.evaluate(() => { OCEANPARK_VIEWER.focus(OCEANPARK_DATA.footprints[0].center, 8); });
+  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => document.getElementById('detailStatus').textContent === 'Bản vẽ độ nét cao');
+  const roofPoint = await page.evaluate(() => OCEANPARK_VIEWER.project(OCEANPARK_DATA.footprints[0].center));
+  await page.mouse.click(roofPoint.x, roofPoint.y);
+  assert.equal(await page.evaluate(() => OCEANPARK_VIEWER.getState().selection?.kind), 'footprint');
+  await page.screenshot({ path: 'test-results/oceanpark-satellite-close.png' });
+  await page.uncheck('#showGeoLots');
+  await page.check('#showGeoLots');
+  await page.click('#view2d');
+  assert.equal(await page.evaluate(() => OCEANPARK_VIEWER.getState().mode), '2d');
+  await page.click('#viewGeo');
+  await page.click('#resetView');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('#resetView');
+  await page.waitForTimeout(1000);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.screenshot({ path: 'test-results/oceanpark-satellite-mobile.png' });
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ result: 'PASS', satelliteTiles: tiles.length, desktop: true, mobile: true, errors }));
+} finally { await browser.close(); }

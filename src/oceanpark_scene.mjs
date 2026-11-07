@@ -1,3 +1,4 @@
+import { createGeographicView } from './oceanpark_geo.mjs';
 import { clipToTile } from './oceanpark_geometry.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -50,6 +51,7 @@ scene.add(buildings);
 const batches = [];
 const roofs = [];
 let overviewTexture = null;
+let geographic = null;
 const tileLayers = new Map();
 const requestedTiles = new Set();
 const failedTiles = new Set();
@@ -73,7 +75,8 @@ function requestRender() {
 function render() {
   frame = null;
   controls.update();
-  renderer.render(scene, camera);
+  if (state.mode === 'geo') geographic?.repaint();
+  else renderer.render(scene, camera);
   updatePins();
   loadVisibleDetails();
 }
@@ -88,6 +91,7 @@ function resize() {
   camera.bottom = -viewHeight / 2;
   camera.updateProjectionMatrix();
   renderer.setSize(bounds.width, bounds.height);
+  geographic?.map.resize();
   requestRender();
 }
 
@@ -162,7 +166,8 @@ function setRoofTexture(image, texture) {
 
 
 function refreshVisibility() {
-  buildings.visible = state.mode === '3d';
+  buildings.visible = state.mode !== '2d' && (state.mode !== 'geo' || element('showGeoLots').checked);
+  if (outline) outline.visible = state.mode !== 'geo' || element('showGeoLots').checked;
   for (const mesh of [...batches, ...roofs]) {
     mesh.visible = state.categories.has(mesh.userData.kind) && (state.zone === 'all' || mesh.userData.zone === state.zone);
   }
@@ -182,6 +187,7 @@ function showSelection(title, description, point, label, kind) {
 
 function focus(point, zoom) {
   if (!point) return;
+  if (state.mode === 'geo') { geographic?.focus(point, zoom); return; }
   const target = position(point);
   const offset = target.clone().sub(controls.target);
   controls.target.copy(target);
@@ -215,13 +221,28 @@ function chooseFootprint(footprint) {
   outline = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0xffe4b3, depthTest: false }));
   outline.renderOrder = 10;
   scene.add(outline);
-  outline.position.y = state.mode === '3d' ? 19 * (state.heightScale - 1) : -18.6;
+  outline.position.y = state.mode !== '2d' ? 19 * (state.heightScale - 1) : -18.6;
   const zone = data.zones.find(item => item.id === footprint.zone);
   showSelection(data.categories[footprint.kind].name, `${zone?.name || 'Khu được đánh dấu trên mặt bằng'}. Mã lô, diện tích và ranh lô giữ nguyên từ bản vẽ. Phóng gần hoặc mở 2D để đọc rõ; chưa có danh mục mã căn đã đối soát.`, footprint.center, 'KHỐI THEO MẶT BẰNG PDF', 'footprint');
 }
 
 function setMode(mode) {
   state.mode = mode;
+  const isGeo = mode === 'geo';
+  element('canvasHost').hidden = isGeo;
+  element('geoHost').hidden = !isGeo;
+  element('geoOptions').hidden = !isGeo;
+  if (isGeo && !geographic) {
+    if (!window.maplibregl) { setMode('3d'); element('detailStatus').textContent = 'Chưa tải được bản đồ vệ tinh. Bạn vẫn có thể xem bản vẽ.'; return; }
+    geographic = createGeographicView({ scene, ground, batches, tiles: tileLayers,
+      onSelect: id => chooseFootprint(data.footprints[id]), onMove: requestRender,
+      onError: () => { if (state.mode === 'geo') element('geoNotice').textContent = 'Ảnh vệ tinh chưa tải đủ. Kiểm tra kết nối hoặc xem Bản vẽ 2D.'; }
+    });
+  }
+  geographic?.activate(isGeo);
+  controls.enabled = !isGeo;
+  element('viewGeo').classList.toggle('active', isGeo);
+  element('viewGeo').setAttribute('aria-pressed', String(isGeo));
   failedTiles.clear();
   const target = controls.target.clone();
   camera.position.copy(target).add(mode === '2d' ? new THREE.Vector3(0, 6000, .01) : new THREE.Vector3(0, 5000, 3500));
@@ -234,15 +255,16 @@ function setMode(mode) {
   element('view2d').setAttribute('aria-pressed', String(mode === '2d'));
   element('categoryFilters').querySelectorAll('input').forEach(input => { input.disabled = mode === '2d'; });
   element('heightScale').disabled = mode === '2d';
-  element('sceneCaption').textContent = mode === '2d' ? 'Bản vẽ nguồn · Phóng gần để đọc mã lô' : 'Mặt bằng tổng thể · Khối 3D mô phỏng';
-  element('gestureHint').textContent = mode === '2d' ? 'Kéo để dịch chuyển · Cuộn hoặc chụm để phóng to' : 'Kéo để xoay · Cuộn hoặc chụm để phóng to';
+  element('sceneCaption').textContent = isGeo ? 'Ảnh vệ tinh · Vị trí lô tham khảo' : mode === '2d' ? 'Bản vẽ nguồn · Phóng gần để đọc mã lô' : 'Mặt bằng tổng thể · Khối 3D mô phỏng';
+  element('gestureHint').textContent = isGeo ? 'Kéo để di chuyển · Chuột phải để xoay' : mode === '2d' ? 'Kéo để dịch chuyển · Cuộn hoặc chụm để phóng to' : 'Kéo để xoay · Cuộn hoặc chụm để phóng to';
   for (const tile of tileLayers.values()) tile.visible = mode === '2d';
-  if (outline) outline.position.y = mode === '3d' ? 19 * (state.heightScale - 1) : -18.6;
+  if (outline) outline.position.y = mode !== '2d' ? 19 * (state.heightScale - 1) : -18.6;
   refreshVisibility();
 }
 
 function reset() {
   state.zone = 'all';
+  if (state.mode === 'geo') geographic?.reset();
   state.selection = null;
   if (outline) { scene.remove(outline); outline.geometry.dispose(); outline.material.dispose(); outline = null; }
   element('selectionCard').hidden = true;
@@ -300,6 +322,10 @@ function updatePins() {
   const placed = [];
   for (const pin of pins) {
     projected.copy(position(pin.amenity.point, 1)).project(camera);
+    if (state.mode === 'geo' && geographic) {
+      const pixel = geographic.project(pin.amenity.point);
+      projected.set(pixel.x / stage.clientWidth * 2 - 1, 1 - pixel.y / stage.clientHeight * 2, 0);
+    }
     const x = (projected.x + 1) / 2 * stage.clientWidth;
     const y = (1 - projected.y) / 2 * stage.clientHeight;
     const visible = element('showPins').checked && Math.abs(projected.x) < .96 && Math.abs(projected.y) < .94 && Math.abs(projected.z) < 1 && placed.every(p => Math.hypot(x - p.x, y - p.y) > 32);
@@ -313,13 +339,14 @@ function updatePins() {
 }
 
 function tileIsVisible(tile) {
+  if (state.mode === 'geo') return geographic?.tileVisible(tile);
   const corners = [[tile.x, tile.y], [tile.x + tile.width, tile.y], [tile.x, tile.y + tile.height], [tile.x + tile.width, tile.y + tile.height]];
   const points = corners.map(point => position(point).project(camera));
   return Math.max(...points.map(p => p.x)) > -1.1 && Math.min(...points.map(p => p.x)) < 1.1 && Math.max(...points.map(p => p.y)) > -1.1 && Math.min(...points.map(p => p.y)) < 1.1;
 }
 
 function loadVisibleDetails() {
-  if (camera.zoom < 3) {
+  if (state.mode === 'geo' ? !geographic?.ready || geographic.map.getZoom() < 16 : camera.zoom < 3) {
     element('detailStatus').textContent = '';
     return;
   }
@@ -377,18 +404,20 @@ function bindControls() {
   controls.addEventListener('change', requestRender);
   controls.addEventListener('start', () => failedTiles.clear());
   window.addEventListener('online', () => { failedTiles.clear(); requestRender(); });
+  element('viewGeo').onclick = () => setMode('geo');
+  element('showGeoLots').onchange = event => { buildings.visible = event.target.checked; if (outline) outline.visible = event.target.checked; requestRender(); };
   element('view3d').onclick = () => setMode('3d');
   element('view2d').onclick = () => setMode('2d');
   element('resetView').onclick = reset;
-  element('zoomIn').onclick = () => { camera.zoom = Math.min(32, camera.zoom * 1.5); camera.updateProjectionMatrix(); requestRender(); };
-  element('zoomOut').onclick = () => { camera.zoom = Math.max(.6, camera.zoom / 1.5); camera.updateProjectionMatrix(); requestRender(); };
-  element('northView').onclick = () => setMode(state.mode);
+  element('zoomIn').onclick = () => { if (state.mode === 'geo') { geographic?.map.zoomIn(); return; } camera.zoom = Math.min(32, camera.zoom * 1.5); camera.updateProjectionMatrix(); requestRender(); };
+  element('zoomOut').onclick = () => { if (state.mode === 'geo') { geographic?.map.zoomOut(); return; } camera.zoom = Math.max(.6, camera.zoom / 1.5); camera.updateProjectionMatrix(); requestRender(); };
+  element('northView').onclick = () => state.mode === 'geo' ? geographic?.map.easeTo({ bearing: 0, pitch: 45 }) : setMode(state.mode);
   element('fullscreen').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   element('showPins').onchange = requestRender;
   element('heightScale').oninput = event => {
     state.heightScale = Number(event.target.value) / 100;
     buildings.scale.y = state.heightScale;
-    if (outline && state.mode === '3d') outline.position.y = 19 * (state.heightScale - 1);
+    if (outline && state.mode !== '2d') outline.position.y = 19 * (state.heightScale - 1);
     element('heightValue').textContent = event.target.value + '%';
     requestRender();
   };
@@ -437,7 +466,7 @@ function bindControls() {
       const hit = raycaster.intersectObject(ground, false)[0];
       if (!hit) return;
       const point = [hit.point.x + width / 2, hit.point.z + height / 2];
-      const footprint = data.footprints.find(item => containsPoint(point, item.points) && state.categories.has(item.kind) && (state.zone === 'all' || item.zone === state.zone));
+      const footprint = data.footprints.find(item => containsPoint(point, item.points));
       if (footprint) chooseFootprint(footprint);
       return;
     }
@@ -477,6 +506,7 @@ async function start() {
     groundMaterial.map = texture;
     groundMaterial.needsUpdate = true;
     state.ready = true;
+    if (new URLSearchParams(location.search).get('view') !== 'plan') setMode('geo');
     element('loading').hidden = true;
     requestRender();
   } catch {
@@ -487,12 +517,14 @@ async function start() {
 }
 
 window.OCEANPARK_VIEWER = {
-  getState: () => ({ ...state, categories: [...state.categories], zoom: camera.zoom, loadedTiles: tileLayers.size, drawCalls: renderer.info.render.calls, texturedRoofs: roofs.filter(roof => roof.material.map).length }),
+  getState: () => ({ ...state, categories: [...state.categories], zoom: camera.zoom, loadedTiles: tileLayers.size, drawCalls: renderer.info.render.calls, texturedRoofs: roofs.filter(roof => roof.material.map).length, geographicReady: !!geographic?.ready, geographicCenter: geographic?.map.getCenter(), calibrationRmseMeters: geographic?.calibration.rmseMeters }),
   getCamera: () => camera,
+  getGeographicMap: () => geographic?.map,
   focus,
   setMode,
   chooseFootprint: id => chooseFootprint(data.footprints[id]),
   project: point => {
+    if (state.mode === 'geo' && geographic) { const pixel = geographic.project(point, 19 * state.heightScale); const rect = stage.getBoundingClientRect(); return { x: rect.left + pixel.x, y: rect.top + pixel.y }; }
     const projectedPoint = position(point, 19).project(camera);
     const rect = renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (projectedPoint.x + 1) / 2 * rect.width, y: rect.top + (1 - projectedPoint.y) / 2 * rect.height };

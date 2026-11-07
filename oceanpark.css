@@ -752,3 +752,7 @@ input[type=range] {
     transition-duration:.01ms!important
   }
 }
+
+#geoHost .maplibregl-ctrl-bottom-right { bottom: 48px; }
+#geoHost .maplibregl-ctrl-attrib { font-size: 9px; max-width: 80%; }
+@media(max-width:700px) { #geoHost .maplibregl-ctrl-bottom-right { bottom: 48px; } .view-modes button { padding: 8px 5px; } }
