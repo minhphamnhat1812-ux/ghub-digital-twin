@@ -20,7 +20,8 @@ try {
   assert.equal(source.coordinateSystem, 'pdf-page');
   assert.equal(source.heightMode, 'illustrative');
   assert.equal(source.count, 2107);
-  assert.ok(await page.evaluate(() => OCEANPARK_VIEWER.getState().drawCalls < 40), 'geometry should be batched');
+  assert.ok(await page.evaluate(() => OCEANPARK_VIEWER.getState().drawCalls < 100), 'geometry should be batched');
+  assert.ok(await page.evaluate(() => OCEANPARK_VIEWER.getState().texturedRoofs > 0), 'roofs must show the original plan rather than hide its lot codes');
   await page.screenshot({ path: 'test-results/oceanpark-desktop.png' });
   await page.locator('.place-row').filter({ hasText: 'Ngọc Trai' }).click();
   assert.equal(await page.evaluate(() => OCEANPARK_VIEWER.getState().zone), 'ngoc-trai');
@@ -30,6 +31,7 @@ try {
     OCEANPARK_VIEWER.focus(footprint.center, 12);
     return { id: footprint.id, center: footprint.center };
   });
+  await page.waitForFunction(() => OCEANPARK_VIEWER.getState().loadedTiles > 0);
   await page.waitForTimeout(300);
   const point = await page.evaluate(center => OCEANPARK_VIEWER.project(center), selected.center);
   await page.mouse.click(point.x, point.y);
@@ -41,6 +43,9 @@ try {
   await page.waitForFunction(() => OCEANPARK_VIEWER.getState().loadedTiles > 0);
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/oceanpark-detail.png' });
+  const flatPoint = await page.evaluate(center => OCEANPARK_VIEWER.project(center), selected.center);
+  await page.mouse.click(flatPoint.x, flatPoint.y);
+  assert.ok(await page.locator('#selectionCard').isVisible(), 'the original parcel must also be selectable on the 2D plan');
   await page.click('#resetView');
   await page.click('#view3d');
   await page.click('#amenitiesTab');

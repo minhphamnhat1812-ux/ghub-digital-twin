@@ -102,3 +102,9 @@ Quá trình build loại bỏ thông tin đội ngũ, số điện thoại/email
 Các URL tile chi tiết cũ của Alluvia, Global Gate và Green Paradise trả 404 tại thời điểm kiểm tra. Bản này dùng ảnh mặt bằng cục bộ đi kèm để hiển thị nền, giữ nguyên lớp hình học 3D và tránh lỗi CORS/request lặp từ các nguồn tile đó.
 
 Layout Maison: `maison_layouts.json` ghi khung crop, polygon và SHA256 ảnh gốc/ảnh WebP cho 50 vùng. Mỗi vùng duplex tầng trên tham chiếu cùng mã căn tầng dưới; lọc tầng dùng toàn bộ dải tầng của căn. Theo slide đào tạo trang 63, tổng căn thực là 308 + 182 = 490; 14 dòng (Upper) trong JSON cũ là tham chiếu tầng trên, không phải căn riêng. P35-01 là PH1, P35-02 là PH2 theo sơ đồ.
+
+## Ocean Park: mã và ranh lô trên 3D
+
+Các mặt lô 3D dùng ảnh gốc của tổng mặt bằng làm texture, giữ nguyên chữ mã lô và diện tích thay vì che bằng màu đặc. Khi phóng gần, cả 2D lẫn 3D tải ảnh chi tiết theo vùng đang xem; mặt lô đi qua biên tile được cắt và ánh xạ UV theo cùng hệ tọa độ PDF để không lệch hoặc kéo giãn chữ. Cache giới hạn 10 tile, dùng lại cho mặt đất 2D và mặt lô 3D. Chọn vùng lô hoạt động ở cả hai chế độ; viền chọn theo độ nổi khối và được xóa khi về toàn cảnh.
+
+Hiện có **2.107 vùng hình học**, còn danh mục của tài liệu ghi **2.425 căn**. Hai con số không thể dùng để suy ra số mã còn thiếu: vùng hình học chưa được đối soát một-một với căn, bản vẽ có cả vùng đánh dấu và các dãy bổ sung. Mã trên ảnh chưa phải danh sách có thể tìm kiếm. Không tự điền mã hoặc tạo thêm lô để khớp tổng số. Ảnh chụp Google Maps giúp đối chiếu các mốc lớn, nhưng không cung cấp danh mục mã căn hoặc tọa độ kiểm soát đủ để xác nhận căn chỉnh địa lý. Hệ tọa độ vẫn là PDF, chưa phải kinh/vĩ độ; chiều cao vẫn là mô phỏng.

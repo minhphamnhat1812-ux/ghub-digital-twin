@@ -1,3 +1,4 @@
+import { clipToTile } from './oceanpark_geometry.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -47,6 +48,8 @@ scene.add(ground);
 const buildings = new THREE.Group();
 scene.add(buildings);
 const batches = [];
+const roofs = [];
+let overviewTexture = null;
 const tileLayers = new Map();
 const requestedTiles = new Set();
 const failedTiles = new Set();
@@ -90,6 +93,7 @@ function resize() {
 
 function buildGeometry() {
   const groups = new Map();
+  const roofGroups = new Map();
   for (const footprint of data.footprints) {
     const shape = new THREE.Shape();
     footprint.points.forEach(([x, y], index) => {
@@ -101,6 +105,27 @@ function buildGeometry() {
     geometry.rotateX(-Math.PI / 2);
     const indices = new Float32Array(geometry.attributes.position.count).fill(footprint.id);
     geometry.setAttribute('footprint', new THREE.BufferAttribute(indices, 1));
+    // Clip each roof at image tile boundaries so labels crossing a seam stay aligned.
+    for (const tile of data.tiles) {
+      const points = clipToTile(footprint.points, tile);
+      if (points.length < 3) continue;
+      const roofShape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x - width / 2, height / 2 - y)));
+      const roofGeometry = new THREE.ShapeGeometry(roofShape).rotateX(-Math.PI / 2).translate(0, 18.04, 0);
+      const positions = roofGeometry.attributes.position;
+      const overviewUV = [], detailUV = [];
+      for (let index = 0; index < positions.count; index++) {
+        const x = positions.getX(index) + width / 2;
+        const y = positions.getZ(index) + height / 2;
+        overviewUV.push(x / width, 1 - y / height);
+        detailUV.push((x - tile.x) / tile.width, 1 - (y - tile.y) / tile.height);
+      }
+      roofGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(overviewUV, 2));
+      roofGeometry.setAttribute('detailUV', new THREE.Float32BufferAttribute(detailUV, 2));
+      roofGeometry.setAttribute('overviewUV', new THREE.Float32BufferAttribute(overviewUV, 2));
+      const roofKey = footprint.zone + ':' + footprint.kind + ':' + tile.image;
+      if (!roofGroups.has(roofKey)) roofGroups.set(roofKey, { tile, footprint, geometries: [] });
+      roofGroups.get(roofKey).geometries.push(roofGeometry);
+    }
     const key = footprint.zone + ':' + footprint.kind;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(geometry);
@@ -116,11 +141,29 @@ function buildGeometry() {
     buildings.add(mesh);
     batches.push(mesh);
   }
+  for (const { tile, footprint, geometries } of roofGroups.values()) {
+    const geometry = mergeGeometries(geometries);
+    geometries.forEach(item => item.dispose());
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    mesh.userData = { zone: footprint.zone, kind: footprint.kind, tile: tile.image };
+    buildings.add(mesh);
+    roofs.push(mesh);
+  }
 }
+
+function setRoofTexture(image, texture) {
+  for (const roof of roofs) {
+    if (image && roof.userData.tile !== image) continue;
+    roof.material.map = texture || overviewTexture;
+    roof.geometry.setAttribute('uv', roof.geometry.getAttribute(texture ? 'detailUV' : 'overviewUV'));
+    roof.material.needsUpdate = true;
+  }
+}
+
 
 function refreshVisibility() {
   buildings.visible = state.mode === '3d';
-  for (const mesh of batches) {
+  for (const mesh of [...batches, ...roofs]) {
     mesh.visible = state.categories.has(mesh.userData.kind) && (state.zone === 'all' || mesh.userData.zone === state.zone);
   }
   requestRender();
@@ -164,16 +207,17 @@ function chooseAmenity(amenity) {
 
 function chooseFootprint(footprint) {
   if (outline) {
-    buildings.remove(outline);
+    scene.remove(outline);
     outline.geometry.dispose();
     outline.material.dispose();
   }
   const points = [...footprint.points, footprint.points[0]].map(point => position(point, 19));
   outline = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0xffe4b3, depthTest: false }));
   outline.renderOrder = 10;
-  buildings.add(outline);
+  scene.add(outline);
+  outline.position.y = state.mode === '3d' ? 19 * (state.heightScale - 1) : -18.6;
   const zone = data.zones.find(item => item.id === footprint.zone);
-  showSelection(data.categories[footprint.kind].name, `${zone?.name || 'Khu được đánh dấu trên mặt bằng'}. Mở bản vẽ 2D tại vị trí này để đọc mã lô và diện tích in trong tài liệu.`, footprint.center, 'KHỐI THEO MẶT BẰNG PDF', 'footprint');
+  showSelection(data.categories[footprint.kind].name, `${zone?.name || 'Khu được đánh dấu trên mặt bằng'}. Mã lô, diện tích và ranh lô giữ nguyên từ bản vẽ. Phóng gần hoặc mở 2D để đọc rõ; chưa có danh mục mã căn đã đối soát.`, footprint.center, 'KHỐI THEO MẶT BẰNG PDF', 'footprint');
 }
 
 function setMode(mode) {
@@ -193,12 +237,14 @@ function setMode(mode) {
   element('sceneCaption').textContent = mode === '2d' ? 'Bản vẽ nguồn · Phóng gần để đọc mã lô' : 'Mặt bằng tổng thể · Khối 3D mô phỏng';
   element('gestureHint').textContent = mode === '2d' ? 'Kéo để dịch chuyển · Cuộn hoặc chụm để phóng to' : 'Kéo để xoay · Cuộn hoặc chụm để phóng to';
   for (const tile of tileLayers.values()) tile.visible = mode === '2d';
+  if (outline) outline.position.y = mode === '3d' ? 19 * (state.heightScale - 1) : -18.6;
   refreshVisibility();
 }
 
 function reset() {
   state.zone = 'all';
   state.selection = null;
+  if (outline) { scene.remove(outline); outline.geometry.dispose(); outline.material.dispose(); outline = null; }
   element('selectionCard').hidden = true;
   controls.target.set(0, 0, 0);
   camera.zoom = 1;
@@ -273,7 +319,7 @@ function tileIsVisible(tile) {
 }
 
 function loadVisibleDetails() {
-  if (state.mode !== '2d' || camera.zoom < 3) {
+  if (camera.zoom < 3) {
     element('detailStatus').textContent = '';
     return;
   }
@@ -292,6 +338,7 @@ function loadVisibleDetails() {
       mesh.position.copy(position([tile.x + tile.width / 2, tile.y + tile.height / 2], 0));
       mesh.visible = state.mode === '2d';
       tileLayers.set(tile.image, mesh);
+      setRoofTexture(tile.image, texture);
       scene.add(mesh);
       pendingTiles--;
       trimTileCache(visible.map(item => item.image));
@@ -313,6 +360,7 @@ function trimTileCache(visible) {
     if (visible.includes(image)) continue;
     scene.remove(mesh);
     mesh.geometry.dispose();
+    setRoofTexture(image, null);
     mesh.material.map.dispose();
     mesh.material.dispose();
     tileLayers.delete(image);
@@ -340,6 +388,7 @@ function bindControls() {
   element('heightScale').oninput = event => {
     state.heightScale = Number(event.target.value) / 100;
     buildings.scale.y = state.heightScale;
+    if (outline && state.mode === '3d') outline.position.y = 19 * (state.heightScale - 1);
     element('heightValue').textContent = event.target.value + '%';
     requestRender();
   };
@@ -380,10 +429,18 @@ function bindControls() {
   }
   renderer.domElement.addEventListener('pointerdown', event => { dragStart = { x: event.clientX, y: event.clientY }; });
   renderer.domElement.addEventListener('pointerup', event => {
-    if (!dragStart || Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y) > 6 || state.mode !== '3d') return;
+    if (!dragStart || Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y) > 6) return;
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
+    if (state.mode === '2d') {
+      const hit = raycaster.intersectObject(ground, false)[0];
+      if (!hit) return;
+      const point = [hit.point.x + width / 2, hit.point.z + height / 2];
+      const footprint = data.footprints.find(item => containsPoint(point, item.points) && state.categories.has(item.kind) && (state.zone === 'all' || item.zone === state.zone));
+      if (footprint) chooseFootprint(footprint);
+      return;
+    }
     const hit = raycaster.intersectObjects(batches.filter(mesh => mesh.visible), false)[0];
     if (hit) {
       const id = hit.object.geometry.attributes.footprint.getX(hit.face.a);
@@ -392,8 +449,18 @@ function bindControls() {
   });
 }
 
+function containsPoint([x, y], points) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const a = points[i], b = points[j];
+    if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
 async function start() {
   try {
+    element('geometryCount').textContent = number(data.footprints.length);
     buildGeometry();
     bindControls();
     makePins();
@@ -403,6 +470,10 @@ async function start() {
     const texture = await textureLoader.loadAsync(data.image);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    overviewTexture = texture;
+    setRoofTexture(null, null);
+    // Details may have arrived before the overview. Keep their sharper roof textures.
+    for (const [image, mesh] of tileLayers) setRoofTexture(image, mesh.material.map);
     groundMaterial.map = texture;
     groundMaterial.needsUpdate = true;
     state.ready = true;
@@ -416,7 +487,7 @@ async function start() {
 }
 
 window.OCEANPARK_VIEWER = {
-  getState: () => ({ ...state, categories: [...state.categories], zoom: camera.zoom, loadedTiles: tileLayers.size, drawCalls: renderer.info.render.calls }),
+  getState: () => ({ ...state, categories: [...state.categories], zoom: camera.zoom, loadedTiles: tileLayers.size, drawCalls: renderer.info.render.calls, texturedRoofs: roofs.filter(roof => roof.material.map).length }),
   getCamera: () => camera,
   focus,
   setMode,
