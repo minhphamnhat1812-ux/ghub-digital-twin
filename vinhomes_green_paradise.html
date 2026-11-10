@@ -1469,6 +1469,10 @@
             facadeImg.src = data.facade;
 
             document.getElementById('lotDrawer').style.display = 'flex';
+            window.ProjectInventory?.bindDetails(document.getElementById('lotDrawer'), data.code, {
+                price: '#lotPriceVal', label: '.spec-item:has(#lotPriceVal) .spec-label', status: '#lotStatusBadge',
+                amount: data.price ? Number(data.price) * 1e9 : null, baseStatus: data.status
+            });
         }
 
         function closeDrawer() {

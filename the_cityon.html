@@ -2083,7 +2083,7 @@
                     </div>
                 </div>
 
-                <div style="margin-top:12px;">
+                <div class="inventory-native-price" style="margin-top:12px;">
                     <div style="font-size:11.5px; font-weight:800; color:var(--gold); margin-bottom:6px;">
                         BẢNG GIÁ 4 PHƯƠNG ÁN THANH TOÁN (LUK-TK LIVE STOCK)
                     </div>
@@ -2112,6 +2112,10 @@
                 </div>
                 ` : ''}
             `;
+            window.ProjectInventory?.bindDetails(container, p.code, {
+                group: '.inventory-native-price', status: '.u-status',
+                amount: activePriceVal, baseStatus: p.status || (p.av === 1 ? 'available' : 'none')
+            });
         }
 
         window.setPriceMethod = function (colKey) {

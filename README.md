@@ -8,7 +8,7 @@ Repository private này đã kết nối Cloudflare Workers Builds: push vào `m
 
 ## Quỹ căn Google Sheets theo dự án
 
-Mở **Quỹ căn** trên sa bàn riêng hoặc sau khi chọn dự án ở bản đồ tổng hợp. Hai trang đọc cùng nguồn của dự án. Danh sách tự làm mới mỗi phút khi đang mở và giữ bản đồng bộ thành công gần nhất nếu nguồn tạm gián đoạn.
+Mở **Quỹ căn** trên sa bàn riêng hoặc sau khi chọn dự án ở bản đồ tổng hợp. Hai trang đọc cùng nguồn của dự án. Giá và trạng thái ở ô chi tiết dùng cùng dữ liệu với Quỹ căn. Sau khi đăng nhập quản trị, mở một căn và chọn **Sửa giá và trạng thái**. Bản chỉnh sửa lưu trên web và được ưu tiên khi hiển thị. Nút **Về dữ liệu đồng bộ** bỏ ghi đè trên web để dùng dữ liệu nguồn. Danh sách tự làm mới mỗi phút khi đang mở và giữ bản đồng bộ thành công gần nhất nếu nguồn tạm gián đoạn.
 
 Trong **Settings → Variables and Secrets** của Worker, thêm secret `PROJECT_INVENTORY_SHEETS` chứa một đối tượng JSON. Mỗi khóa là mã dự án. `sheetId` là phần sau `/spreadsheets/d/` trong liên kết Google Sheets và `gid` xác định tab, kể cả tab có `gid=0`.
 

@@ -1057,6 +1057,10 @@
                     ${u.layoutImg ? `<div><div style="font-size:11px; font-weight:700; color:var(--gold); margin-bottom:6px;">SƠ ĐỒ THIẾT KẾ MẶT BẰNG CĂN HỘ</div><img src="${u.layoutImg}" class="layout-preview-img" alt="Layout căn hộ ${u.code}" /></div>` : ''}
                 </div>
             `;
+            window.ProjectInventory?.bindDetails(body, u.code, {
+                group: '.price-hero', status: '.unit-badge-status',
+                amount: Number(prices.price_tts || u.priceFullVAT || 0), baseStatus: u.status
+            });
             if (focus) focusUnits(allUnits.filter(f => f.properties.f === u.f), u);
         }
 

@@ -551,16 +551,14 @@
             const body = document.getElementById('drawerBody');
             drawer.style.display = 'flex';
 
-            const stock = inventory?.getLot(code);
-            const statusLabel = stock ? window.ProjectInventory.labels[stock.status] :
-                u.status === 'available' ? 'Đang mở bán' : (u.status === 'locked' ? 'Đang khóa' : (u.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
-            const price = stock ? window.ProjectInventory.money(stock.price) : u.price ? u.price + ' tỷ VNĐ' : 'Liên hệ';
+            const statusLabel = u.status === 'available' ? 'Đang mở bán' : (u.status === 'locked' ? 'Đang khóa' : (u.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
+            const price = u.price ? u.price + ' tỷ VNĐ' : 'Liên hệ';
 
             body.innerHTML = `
                 <div class="unit-card">
                     <div class="unit-title-row">
                         <span class="unit-code">${code}</span>
-                    <span class="unit-badge-status status-${stock?.status === 'deposit' ? 'deposited' : stock?.status || u.status}">${statusLabel}</span>
+                    <span class="unit-badge-status status-${u.status}">${statusLabel}</span>
                     </div>
 
                     <div class="price-hero">
@@ -593,6 +591,10 @@
                     ${u.facade ? `<div><img src="${u.facade}" class="facade-preview-img" alt="Phối cảnh" /></div>` : ''}
                 </div>
             `;
+            window.ProjectInventory?.bindDetails(body, code, {
+                price: '.price-val', label: '.price-label', status: '.unit-badge-status',
+                amount: u.price ? Number(u.price) * 1e9 : null, baseStatus: u.status
+            });
 
             if (moveCamera && u.center && u.center[0]) {
                 map.easeTo({ center: u.center, zoom: 17.5, duration: 1000 });

@@ -102,6 +102,9 @@
       <p class="detail-features">${escape(catalog.rooms || '')}</p><p class="detail-features">${escape(catalog.features || '')}</p>
       <div class="price-hero">Giá bán<strong>${escape(model.formatPrice(unit))}</strong><span class="status-contact">${escape(statusLabel(unit.status))}</span></div>
       `;
+    window.ProjectInventory?.bindDetails($('selectedUnit'), unit.code, {
+      price: '.price-hero strong', status: '.status-contact', amount: unit.priceFullVAT, baseStatus: unit.status
+    });
     $('closeDetail').onclick = () => { selected = null; $('selectedUnit').hidden = true; layoutView?.select(null); renderUnits(); };
   }
   function selectFloor(tower, floor, { expand = true } = {}) {
