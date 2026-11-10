@@ -211,6 +211,19 @@ function mutate(state, action, payload, user) {
   state.auditLog = state.auditLog.slice(0, 100);
   return state;
 }
+function parseInventorySheetLink(value) {
+  let url;
+  try { url = typeof value === 'string' && value.length <= 2048 ? new URL(value.trim()) : null; } catch {}
+  const match = url?.pathname.match(/^\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,100})(?:\/(?:edit|view|preview))?\/?$/);
+  const gid = url?.searchParams.get('gid') ?? new URLSearchParams(url?.hash.slice(1)).get('gid') ?? '0';
+  if (!match || url.origin !== 'https://docs.google.com' || url.username || url.password || !/^\d{1,16}$/.test(gid)) {
+    throw new ApiError(400, 'Hãy dán liên kết Google Sheets của tab bảng hàng (docs.google.com/spreadsheets/d/…).');
+  }
+  return { sheetId: match[1], gid };
+}
+
+const sameSheet = (first, second) => first?.sheetId === second?.sheetId && first?.gid === second?.gid;
+
 async function initialState() {
   const seed = structuredClone(initialCmsState);
   delete seed.cloudConfig;
@@ -225,46 +238,86 @@ export class CmsStore {
     this.attempts = new Map();
     this.inventoryRefreshes = new Map();
   }
+  async inventorySourceInfo(project) {
+    const saved = await this.storage.get(project + '_inventory_source');
+    const source = saved || inventorySource(this.env, project);
+    return {
+      source,
+      origin: saved ? 'admin' : source ? 'cloudflare' : null
+    };
+  }
   async projectInventory(project) {
     if (!INVENTORY_PROJECTS.has(project)) throw new ApiError(404, 'Dự án không tồn tại.');
-    if (!this.inventoryRefreshes.has(project)) {
-      this.inventoryRefreshes.set(project, this.refreshInventory(project).finally(() => this.inventoryRefreshes.delete(project)));
+    const { source } = await this.inventorySourceInfo(project);
+    const requestKey = source ? project + ':' + source.sheetId + ':' + source.gid : project;
+    if (!this.inventoryRefreshes.has(requestKey)) {
+      this.inventoryRefreshes.set(requestKey, this.refreshInventory(project, source).finally(() => this.inventoryRefreshes.delete(requestKey)));
     }
-    return this.inventoryRefreshes.get(project);
+    return this.inventoryRefreshes.get(requestKey);
   }
-  async refreshInventory(project) {
-    const source = inventorySource(this.env, project);
+  async loadInventory(project, source) {
+    let codes = null;
+    const located = !unlocatedProjects.has(project);
+    if (located) {
+      const asset = await this.env.ASSETS.fetch(new Request(`https://assets.internal/inventory_codes_${project}.json`));
+      if (!asset.ok) throw new Error('Thiếu danh mục mã căn của dự án.');
+      codes = await asset.json();
+      if (!Array.isArray(codes) || !codes.length) throw new Error('Danh mục mã căn trống.');
+    }
+    const result = await readGoogleInventory(source, codes);
+    if (located && result.sourceCount && !result.matchedCount) throw new Error('Mã căn trong tab không khớp với sa bàn dự án này.');
+    return { configured: true, units: result.units, syncedAt: new Date().toISOString(), stale: false, located };
+  }
+  async refreshInventory(project, source) {
     const located = !unlocatedProjects.has(project);
     const empty = { units: {}, syncedAt: null, stale: false, located };
     if (!source) return { ...empty, configured: false };
-    const { sheetId, gid } = source;
     const key = project + '_inventory';
     const previous = await this.storage.get(key);
-    const sameSource = previous?.sheetId === sheetId && previous?.gid === gid;
+    const sameSource = sameSheet(previous, source);
     if (sameSource && Date.now() - previous.checkedAt < 60000) return { ...previous.snapshot, located };
     const checkedAt = Date.now();
     let snapshot;
     try {
-      let codes = null;
-      if (located) {
-        const asset = await this.env.ASSETS.fetch(new Request(`https://assets.internal/inventory_codes_${project}.json`));
-        if (!asset.ok) throw new Error('Thiếu danh mục mã căn của dự án.');
-        codes = await asset.json();
-        if (!Array.isArray(codes) || !codes.length) throw new Error('Danh mục mã căn trống.');
-      }
-      const result = await readGoogleInventory(source, codes);
-      if (located && result.sourceCount && !result.matchedCount) throw new Error('Không có mã căn khớp với sa bàn.');
-      snapshot = { ...empty, configured: true, units: result.units, syncedAt: new Date(checkedAt).toISOString() };
+      snapshot = await this.loadInventory(project, source);
     } catch {
       snapshot = { ...(sameSource ? previous.snapshot : empty), configured: true, stale: true, located };
     }
-    await this.storage.put(key, { sheetId, gid, checkedAt, snapshot });
+    await this.storage.transaction(async txn => {
+      const activeSource = await txn.get(project + '_inventory_source') || inventorySource(this.env, project);
+      const latest = await txn.get(key);
+      if (sameSheet(activeSource, source) && !(latest?.checkedAt > checkedAt)) {
+        await txn.put(key, { ...source, checkedAt, snapshot });
+      }
+    });
     return snapshot;
+  }
+  async saveInventorySource(project, sheetUrl) {
+    const source = parseInventorySheetLink(sheetUrl);
+    const key = project + '_inventory_source';
+    const existing = await this.storage.get(key);
+    let snapshot;
+    try {
+      snapshot = await this.loadInventory(project, source);
+    } catch (error) {
+      const message = error instanceof TypeError || error.name === 'TimeoutError'
+        ? 'Không tải được tab Google Sheets. Hãy kiểm tra quyền xem và thử lại.' : error.message;
+      throw new ApiError(422, message);
+    }
+    await this.storage.transaction(async txn => {
+      const latest = await txn.get(key);
+      if (!sameSheet(latest, existing)) throw new ApiError(409, 'Nguồn vừa được cập nhật ở nơi khác. Hãy tải lại trang.');
+      await txn.put(key, source);
+      await txn.put(project + '_inventory', { ...source, checkedAt: Date.now(), snapshot });
+    });
+    return { ok: true, source, origin: 'admin', count: Object.keys(snapshot.units).length, syncedAt: snapshot.syncedAt };
   }
   async fetch(request) {
     try {
       const input = await request.json();
       if (input.operation === 'project_inventory') return json(await this.projectInventory(input.project));
+      if (input.operation === 'inventory_source') return json({ ok: true, ...await this.inventorySourceInfo(input.project) });
+      if (input.operation === 'save_inventory_source') return json(await this.saveInventorySource(input.project, input.sheetUrl));
       if (input.operation === 'inventory_overrides') {
         const state = await this.storage.get('cms_state') || await initialState();
         return json(inventoryOverrides(state.units?.[input.project]));
@@ -306,14 +359,16 @@ export default {
       const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
       if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
-      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: 'GET, POST, OPTIONS' } });
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: path.startsWith('/api/admin/inventory/') ? 'GET, PUT, OPTIONS' : 'GET, POST, OPTIONS' } });
       const inventoryProject = path.match(/^\/api\/inventory\/([a-z]+)$/)?.[1];
+      const adminInventoryProject = path.match(/^\/api\/admin\/inventory\/([a-z]+)$/)?.[1];
       const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
-      if (!(INVENTORY_PROJECTS.has(inventoryProject) || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
-      const allowed = ['/api/admin/auth', '/api/admin/save'].includes(path) ? 'POST' : 'GET';
-      if (request.method !== allowed) {
-        const response = json({ ok: false, error: `Sử dụng phương thức ${allowed}.` }, 405);
-        response.headers.set('Allow', allowed);
+      if (!(INVENTORY_PROJECTS.has(inventoryProject) || INVENTORY_PROJECTS.has(adminInventoryProject) || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
+      const allowed = adminInventoryProject ? ['GET', 'PUT'] : ['/api/admin/auth', '/api/admin/save'].includes(path) ? ['POST'] : ['GET'];
+      if (!allowed.includes(request.method)) {
+        const methods = allowed.join(', ');
+        const response = json({ ok: false, error: `Sử dụng phương thức ${methods}.` }, 405);
+        response.headers.set('Allow', methods);
         return response;
       }
       if (inventoryProject) {
@@ -344,6 +399,12 @@ export default {
       }
       let admin = null;
       if (configured(env)) admin = await verifyJWT((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.JWT_SECRET);
+      if (adminInventoryProject) {
+        if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+        const operation = request.method === 'PUT' ? 'save_inventory_source' : 'inventory_source';
+        const sheetUrl = request.method === 'PUT' ? (await bodyJson(request)).sheetUrl : undefined;
+        return await store(env, { operation, project: adminInventoryProject, sheetUrl }, adminInventoryProject + '-inventory');
+      }
       if (path === '/api/admin/save') {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');

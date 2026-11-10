@@ -236,6 +236,11 @@
       z-index: 100;
     }
     .toast.show { transform: translateY(0); opacity: 1; }
+    .inventory-source-form { display: grid; gap: 8px; margin: 0 0 16px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+    .inventory-source-form p { margin: 0; color: var(--text-muted); font-size: 12px; }
+    .inventory-source-fields { display: flex; gap: 8px; flex-wrap: wrap; }
+    .inventory-source-fields input { flex: 1 1 260px; min-width: 0; }
+    .inventory-source-fields button { white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -297,7 +302,7 @@
         <div class="card-title">
           <div style="display: flex; gap: 10px; align-items: center;">
             <span>Dự án:</span>
-            <select id="selProject" class="form-input" style="width: 250px; padding: 6px 12px;" onchange="loadProjectUnits()">
+            <select id="selProject" class="form-input" style="width: 250px; padding: 6px 12px;" onchange="loadProjectUnits(); loadInventorySource()">
               <option value="maison">Maison Privée · M &amp; P (490 căn)</option>
               <option value="magnolia">The Magnolia · Tòa M (514 căn)</option>
               <option value="cityon">The CityOn · Tháp A2 (601 căn)</option>
@@ -309,10 +314,24 @@
               <option value="kingpark">Vinhomes King Park · 1.210 Lô</option>
               <option value="hvb">Vinhomes Hải Vân Bay · 5.582 Lô</option>
               <option value="vhhl">Vinhomes GG Hạ Long · 4.690 Lô</option>
+              <option value="vinhomes">Vinhomes Olympic</option>
+              <option value="hsg">Hanoi Seasons Garden</option>
+              <option value="lep">LUMIÈRE Essence Peak</option>
+              <option value="oceanpark">Vinhomes Ocean Park</option>
             </select>
           </div>
           <input type="text" id="unitSearch" class="form-input" placeholder="🔎 Tìm mã căn / lô..." style="width: 220px; padding: 6px 12px;" oninput="filterUnitsTable()">
         </div>
+        <form id="inventorySourceForm" class="inventory-source-form">
+          <label for="inventorySheetLink"><strong>Link Google Sheets bảng hàng</strong></label>
+          <p id="inventorySourceHint">Mở đúng tab trong Google Sheets rồi sao chép liên kết. Worker cần đọc được tab và chỉ đồng bộ các cột bảng hàng công khai.</p>
+          <div class="inventory-source-fields">
+            <input id="inventorySheetLink" class="form-input" type="url" maxlength="2048" placeholder="https://docs.google.com/spreadsheets/d/…/edit?gid=…" aria-describedby="inventorySourceHint inventorySourceStatus" required disabled>
+            <button id="inventorySourceSave" class="btn btn-primary" type="submit" disabled>Lưu và đồng bộ</button>
+            <button id="inventorySourceReload" class="btn" type="button">Tải lại nguồn</button>
+          </div>
+          <p id="inventorySourceStatus" role="status"></p>
+        </form>
         <div style="overflow-x: auto; max-height: 550px;">
           <table>
             <thead>
@@ -414,7 +433,70 @@
       event.preventDefault();
       showToast(event.reason?.message || 'Không thể lưu thay đổi. Vui lòng thử lại.');
     });
-    window.addEventListener('DOMContentLoaded', () => { if (token) showDashboard(); });
+    const sheetForm = document.getElementById('inventorySourceForm');
+    const sheetInput = document.getElementById('inventorySheetLink');
+    const sheetSave = document.getElementById('inventorySourceSave');
+    const sheetReload = document.getElementById('inventorySourceReload');
+    const sheetStatus = document.getElementById('inventorySourceStatus');
+    const projectSelect = document.getElementById('selProject');
+    let sheetRequest = 0;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const project = new URLSearchParams(location.search).get('project');
+      if (Array.from(projectSelect.options).some(option => option.value === project)) projectSelect.value = project;
+      if (token) showDashboard();
+    });
+    sheetReload.onclick = loadInventorySource;
+    sheetForm.onsubmit = saveInventorySource;
+
+    function sheetFieldsDisabled(disabled) {
+      sheetInput.disabled = sheetSave.disabled = disabled;
+    }
+    function showInventorySource(data) {
+      const source = data.source;
+      sheetInput.value = source ? `https://docs.google.com/spreadsheets/d/${source.sheetId}/edit?gid=${source.gid}` : '';
+      sheetStatus.textContent = data.count !== undefined
+        ? `Đã lưu nguồn. Đã tải ${data.count.toLocaleString('vi-VN')} căn/lô.`
+        : source ? (data.origin === 'admin' ? 'Đang dùng nguồn đã lưu trong Quản trị.' : 'Đang dùng nguồn đã cấu hình trên máy chủ.')
+        : 'Dự án này chưa kết nối Google Sheets.';
+    }
+    async function loadInventorySource() {
+      const request = ++sheetRequest;
+      const project = projectSelect.value;
+      sheetInput.value = '';
+      sheetReload.disabled = false;
+      sheetFieldsDisabled(true);
+      sheetStatus.textContent = 'Đang tải nguồn bảng hàng…';
+      try {
+        const data = await api('/api/admin/inventory/' + project, { cache: 'no-store' });
+        if (request !== sheetRequest) return;
+        showInventorySource(data);
+        sheetFieldsDisabled(false);
+      } catch (error) {
+        if (request === sheetRequest) sheetStatus.textContent = error.message;
+      }
+    }
+    async function saveInventorySource(event) {
+      event.preventDefault();
+      if (sheetSave.disabled) return;
+      const project = projectSelect.value;
+      const sheetUrl = sheetInput.value.trim();
+      const request = ++sheetRequest;
+      sheetFieldsDisabled(true);
+      sheetReload.disabled = true;
+      sheetStatus.textContent = 'Đang kiểm tra tab và đối chiếu mã căn…';
+      try {
+        const data = await api('/api/admin/inventory/' + project, { method: 'PUT', body: JSON.stringify({ sheetUrl }) });
+        if (request === sheetRequest) showInventorySource(data);
+      } catch (error) {
+        if (request === sheetRequest) sheetStatus.textContent = error.message;
+      } finally {
+        if (request === sheetRequest) {
+          sheetReload.disabled = false;
+          sheetFieldsDisabled(false);
+        }
+      }
+    }
 
     async function api(path, options = {}) {
       const res = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...options.headers } });
@@ -438,6 +520,9 @@
     }
     function logout() {
       token = '';
+      sheetRequest++;
+      sheetInput.value = '';
+      sheetFieldsDisabled(true);
       sessionStorage.removeItem('ghub_cms_jwt');
       document.getElementById('loginScreen').style.display = 'flex';
       document.getElementById('dashboardScreen').style.display = 'none';
@@ -456,7 +541,7 @@
         if (greeting) greeting.textContent = '● Đã đăng nhập: ' + claims.sub;
         const notice = document.getElementById('fallbackNotice');
         if (notice) notice.style.display = 'none';
-        loadProjectUnits(); renderPins(); renderProjects(); renderAudit();
+        loadProjectUnits(); loadInventorySource(); renderPins(); renderProjects(); renderAudit();
       } catch (error) { logout(); showToast(error.message); }
     }
     async function refreshState() { currentState = (await api('/api/admin/session')).state; }
@@ -487,7 +572,7 @@
       if (sampleCodes.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">
           Chưa có căn nào được ghi nhận tùy chỉnh trong database dự án này.<br>
-          <button class="btn btn-primary" style="margin-top:12px;" onclick="addQuickSampleUnit('${proj}')">➕ Thêm căn mẫu nhanh</button>
+          ${proj === 'oceanpark' ? '' : `<button class="btn btn-primary" style="margin-top:12px;" onclick="addQuickSampleUnit('${proj}')">➕ Thêm căn mẫu nhanh</button>`}
         </td></tr>`;
         return;
       }

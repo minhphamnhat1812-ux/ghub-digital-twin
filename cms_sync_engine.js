@@ -521,7 +521,7 @@
     // =========================================================================
     async function commitServer(action, payload) {
         const token = sessionStorage.getItem('ghub_cms_jwt');
-        if (!token) { showCmsToast('Vui lòng đăng nhập quản trị để lưu thay đổi.'); window.location.assign('/admin'); throw new Error('Chưa đăng nhập.'); }
+        if (!token) { showCmsToast('Vui lòng đăng nhập quản trị để lưu thay đổi.'); window.location.assign(window.GHUB_RUNTIME?.adminUrl() || '/admin'); throw new Error('Chưa đăng nhập.'); }
         const response = await fetch('/api/admin/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action, payload }) });
         const data = await response.json();
         if (!response.ok || !data.ok) { showCmsToast(data.error || 'Thay đổi chưa được lưu.'); throw new Error(data.error || 'Không thể lưu dữ liệu.'); }
@@ -1120,7 +1120,7 @@
     }
 
     function openCMSModal(tab = 'units') {
-        window.location.assign('/admin'); return;
+        window.location.assign(window.GHUB_RUNTIME?.adminUrl() || '/admin'); return;
         activeCmsTab = tab;
         const overlay = document.getElementById('cmsModalOverlay');
         if (!overlay) return;
