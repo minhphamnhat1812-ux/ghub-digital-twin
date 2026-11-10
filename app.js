@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  const overlays = window.OVERLAY_DATA || {};
+  const overlays = { golf: '/san-golf.webp', sports: '/phoi-canh-the-thao.webp' };
   const config = data.showroomConfig || {};
   const geoConfig = config.geo || {};
   const zonesData = geoConfig.zones || [];
@@ -1598,7 +1598,26 @@ document.addEventListener('DOMContentLoaded', () => {
     alluvia: 'alluvia_data.js', vgg: 'vgg_data.js', vgp: 'vgp_data.js', magnolia: 'magnolia_data.js', maison: 'maison_model.js', kingpark: 'kingpark_data.js', hvb: 'hvb_data.js', vhhl: 'vhhl_data.js'
   };
   const loadedProjects = new Set(['vinhomes']);
+  const projectEngines = { mgc: 'mgc_3d_engine.js', parkland: 'parkland_3d_engine.js', cityon: 'cityon_3d_engine.js' };
+  const threeUrl = 'https://unpkg.com/three@0.160.0/build/three.min.js';
   const pendingScripts = new Map();
+  function loadPortalScript(src) {
+    if (!pendingScripts.has(src)) {
+      const script = document.createElement('script');
+      script.src = src;
+      const ready = new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = () => {
+          script.remove();
+          pendingScripts.delete(src);
+          reject(new Error('Không tải được dữ liệu dự án. Vui lòng thử lại.'));
+        };
+      });
+      pendingScripts.set(src, ready);
+      document.head.appendChild(script);
+    }
+    return pendingScripts.get(src);
+  }
   let projectRequest = 0;
   let styleReady = false;
   let selectedUnitMarker = null;
@@ -1667,16 +1686,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!loadedProjects.has(proj)) {
       showToast('Đang tải dữ liệu dự án…');
       try {
-        if (!pendingScripts.has(proj)) {
-          pendingScripts.set(proj, new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = projectFiles[proj];
-            script.onload = resolve;
-            script.onerror = () => { script.remove(); pendingScripts.delete(proj); reject(new Error('Không tải được dữ liệu dự án.')); };
-            document.head.appendChild(script);
-          }));
-        }
-        await pendingScripts.get(proj);
+        const engine = projectEngines[proj];
+        await Promise.all([
+          loadPortalScript(projectFiles[proj]),
+          engine && (window.THREE ? Promise.resolve() : loadPortalScript(threeUrl)).then(() => loadPortalScript(engine))
+        ]);
         window.GHUB_DATA.normalizeAll();
         if (request !== projectRequest) return;
         if (!styleReady) await new Promise(resolve => map.once('style.load', resolve));

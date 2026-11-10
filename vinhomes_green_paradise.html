@@ -11,7 +11,6 @@
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <link rel="manifest" href="manifest.json" />
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <script src="vgp_data.js"></script>
 <script src="project_data_adapter.js"></script>
     <script src="lot_roof_labels.js"></script>
@@ -943,6 +942,17 @@
   transform: translateY(-1px) !important;
 }
 
+    @media (max-width: 768px) {
+        .top-bar .brand-box, .top-bar .top-actions { min-width: 0; }
+        .top-bar .top-actions {
+            justify-content: flex-start !important;
+            overflow-x: auto;
+            scrollbar-width: thin;
+            padding-bottom: 3px;
+        }
+        .top-bar .top-actions > * { flex: 0 0 auto !important; }
+        .top-bar .top-actions .action-pill { min-height: 34px; }
+    }
 </style>
 </head>
 <body>
@@ -973,7 +983,7 @@
 
         <div class="search-box">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            <input type="text" id="lotSearchInput" class="search-input" placeholder="Tìm mã lô (VD: VN47-07, VT01...)" autocomplete="off">
+            <input type="text" id="lotSearchInput" class="search-input" aria-label="Tìm mã lô tại Vinhomes Green Paradise" placeholder="Tìm mã lô (VD: VN47-07, VT01...)" autocomplete="off">
             <div id="searchDropdown" class="search-dropdown"></div>
         </div>
 

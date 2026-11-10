@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { pages, scripts, mediaPattern, generatedBundles } from './assets.mjs';
 import { publicDataSource } from './public-data.mjs';
+import { addDiscovery, discoveryPages, robots, sitemap } from './site-discovery.mjs';
 import { unlocatedProjects } from '../inventory.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -18,6 +19,10 @@ const registry = { window: {} };
 runInNewContext(adapter, registry);
 const projects = registry.window.GHUB_DATA.projects;
 const projectByPage = new Map(Object.entries(projects).map(([key, project]) => [project.url, key]));
+const publicPages = discoveryPages(pages, projectByPage, projects);
+const publicByFile = new Map(publicPages.map(page => [page.file, page]));
+await writeFile(path.join(output, 'sitemap.xml'), sitemap(publicPages));
+await writeFile(path.join(output, 'robots.txt'), robots);
 const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
@@ -37,8 +42,12 @@ for (const file of files) {
   } else if (file.endsWith('.html') && file !== 'admin.html') {
     const html = await readFile(source, 'utf8');
     const project = projectByPage.get(file);
-    const page = project ? html.replace('<html', `<html data-inventory-project="${project}"`) : html;
+    const annotated = project ? html.replace('<html', `<html data-inventory-project="${project}"`) : html;
+    const page = addDiscovery(annotated, publicByFile.get(file), publicPages);
     await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
+  } else if (file === 'admin.html') {
+    const html = await readFile(source, 'utf8');
+    await writeFile(path.join(output, file), html.replace('</head>', '<meta name="robots" content="noindex">\n</head>'));
   } else {
     await copyFile(source, path.join(output, file));
   }

@@ -16,8 +16,7 @@
   <!-- MapLibre GL JS & Three.js -->
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <link rel="manifest" href="manifest.json" />
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
   <!-- Custom Styles -->
   <link rel="stylesheet" href="style.css?v=3.0">
@@ -70,9 +69,17 @@
 
     <!-- Actions / Base Switcher -->
     <div class="header-actions">
+      <details class="project-directory">
+        <summary class="glass-btn">Danh mục</summary>
+        <nav aria-label="Danh mục sa bàn dự án">
+          <h1>Bản đồ bất động sản 2D/3D</h1>
+          <p>Mở sa bàn riêng để xem mặt bằng, phân khu và quỹ căn của từng dự án.</p>
+          <ul><!-- PROJECT_DIRECTORY --></ul>
+        </nav>
+      </details>
       <button type="button" id="projectInventoryToggle" class="glass-btn" disabled>Quỹ căn</button>
       <div class="glass-btn">
-        <select id="baseStyleSelect" style="background: transparent; border: none; color: inherit; font-size: inherit; font-weight: inherit; outline: none; cursor: pointer;">
+        <select id="baseStyleSelect" aria-label="Nền bản đồ" style="background: transparent; border: none; color: inherit; font-size: inherit; font-weight: inherit; outline: none; cursor: pointer;">
           <option value="positron" selected style="background: #ffffff; color: #000;">☀️ Nền Mặt Bằng Gốc (Positron)</option>
           <option value="dark" style="background: #ffffff; color: #000;">🌙 Nền Tối (Dark Matter)</option>
           <option value="satellite" style="background: #ffffff; color: #000;">🛰️ Bản đồ Vệ tinh (ESRI)</option>
@@ -949,17 +956,13 @@
   </div>
 
   <!-- Embed Data & Scripts -->
-  <script src="data.js"></script>
-  <script src="blocks_data.js"></script>
-  <script src="house_generator.js"></script>
-  <script src="overlays.js"></script>
-  <script src="mgc_3d_engine.js"></script>
-  <script src="parkland_3d_engine.js"></script>
-  <script src="cityon_3d_engine.js"></script>
-  <script src="lot_roof_labels.js?v=2.5"></script>
-<script src="project_data_adapter.js"></script>
-  <script src="app.js?v=2.5"></script>
-  <script src="cms_sync_engine.js"></script>
+  <script defer src="data.js"></script>
+  <script defer src="blocks_data.js"></script>
+  <script defer src="house_generator.js"></script>
+  <script defer src="lot_roof_labels.js?v=2.5"></script>
+<script defer src="project_data_adapter.js"></script>
+  <script defer src="app.js?v=2.5"></script>
+  <script defer src="cms_sync_engine.js"></script>
 <script>
     function switchIndexVgpTourMode(mode) {
       const container = document.getElementById('vgpIndex360Container');
