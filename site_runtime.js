@@ -8,6 +8,21 @@
     }
   }, true);
   const inventoryProject = document.documentElement.dataset.inventoryProject;
+  function adminUrl() {
+    const project = window.PORTAL_APP?.getCurrentProject() || inventoryProject;
+    return project ? '/admin?project=' + encodeURIComponent(project) : '/admin';
+  }
+  for (const link of document.querySelectorAll('a[href="/admin"], a[href="admin.html"]')) {
+    link.href = adminUrl();
+    if (inventoryProject === 'vinhomes') link.addEventListener('click', () => { link.href = adminUrl(); });
+  }
+  if (inventoryProject === 'oceanpark') {
+    const link = document.createElement('a');
+    link.className = 'back-link';
+    link.href = adminUrl();
+    link.textContent = 'Quản trị';
+    document.querySelector('.header')?.appendChild(link);
+  }
   if (inventoryProject && !['vinhomes', 'kingpark'].includes(inventoryProject)) {
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -27,6 +42,7 @@
     });
   }
   window.GHUB_RUNTIME = {
+    adminUrl,
     disposeThree(renderer, scenes) {
       const resources = new Set();
       for (const scene of scenes || []) scene?.traverse(object => {

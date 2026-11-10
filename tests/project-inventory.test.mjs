@@ -20,7 +20,10 @@ test('King Park publishes only approved columns for unique matching visible lots
 
 test('King Park keeps the last good snapshot when its sheet fails', async t => {
   const memory = new Map();
-  const storage = { get: key => memory.get(key), put: (key, value) => memory.set(key, value) };
+  const storage = {
+    get: key => memory.get(key), put: (key, value) => memory.set(key, value),
+    transaction: callback => callback(storage)
+  };
   const env = { ASSETS: { fetch: async () => Response.json(catalog) } };
   const store = new CmsStore({ storage }, env);
   assert.deepEqual(await store.projectInventory('kingpark'), { configured: false, units: {}, syncedAt: null, stale: false, located: true });
@@ -44,7 +47,10 @@ test('King Park keeps the last good snapshot when its sheet fails', async t => {
 
 test('Inventory routes keep sources, catalogs, and cached results separate by project', async t => {
   const memory = new Map();
-  const storage = { get: key => memory.get(key), put: (key, value) => memory.set(key, value) };
+  const storage = {
+    get: key => memory.get(key), put: (key, value) => memory.set(key, value),
+    transaction: callback => callback(storage)
+  };
   const sheetId = 'example-shared-workbook-id';
   const env = {
     PROJECT_INVENTORY_SHEETS: JSON.stringify({
@@ -138,4 +144,57 @@ test('Authenticated inventory edits override Sheet values and can be reset', asy
   const restored = (await get()).units['DLTH-135'];
   assert.equal(restored.price, 7200000000);
   assert.equal(restored.status, 'deposit');
+});
+
+test('Admin can validate and replace one project Sheet without exposing its link', async t => {
+  const sheetId = 'example-admin-sheet-source';
+  const defaults = { sheetId, gid: '5' };
+  const env = {
+    ADMIN_USER: 'admin', ADMIN_PASS: 'test-password-only', JWT_SECRET: 'test-key-not-used-outside-local-tests-12345678',
+    PROJECT_INVENTORY_SHEET_KINGPARK: JSON.stringify(defaults),
+    ASSETS: { fetch: async () => Response.json(catalog) }
+  };
+  const objects = new Map();
+  env.CMS_STORE = { idFromName: name => name, get(name) {
+    if (!objects.has(name)) {
+      const memory = new Map();
+      const storage = {
+        get: key => memory.get(key), put: (key, value) => memory.set(key, value),
+        transaction: callback => callback(storage)
+      };
+      objects.set(name, new CmsStore({ storage }, env));
+    }
+    return objects.get(name);
+  } };
+  const fetchSheet = t.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input);
+    assert.equal(url.origin, 'https://docs.google.com');
+    const gid = url.searchParams.get('gid');
+    const items = { '5': row, '6': 'VN47-07,8200000000', '7': 'LKTH-1,8000000000' };
+    return new Response(header + '\n' + items[gid], { headers: { 'Content-Type': 'text/csv' } });
+  });
+  const send = (path, method = 'GET', body, token) => worker.fetch(new Request('https://map.test' + path, {
+    method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+    ...(body && { body: JSON.stringify(body) })
+  }), env);
+  const path = '/api/admin/inventory/kingpark';
+  const sheetUrl = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit';
+  assert.equal((await send(path)).status, 401);
+  assert.equal((await send(path, 'PUT', { sheetUrl })).status, 401);
+  const { token } = await (await send('/api/admin/auth', 'POST', { username: env.ADMIN_USER, password: env.ADMIN_PASS })).json();
+  assert.deepEqual(await (await send(path, 'GET', null, token)).json(), { ok: true, source: defaults, origin: 'cloudflare' });
+  assert.equal((await send(path, 'PUT', { sheetUrl: 'https://example.org/sheet' }, token)).status, 400);
+  assert.equal(fetchSheet.mock.callCount(), 0);
+  assert.equal((await send(path, 'PUT', { sheetUrl: sheetUrl + '?gid=6' }, token)).status, 422);
+  assert.deepEqual((await (await send(path, 'GET', null, token)).json()).source, defaults);
+  const update = await (await send(path, 'PUT', { sheetUrl: sheetUrl + '#gid=7' }, token)).json();
+  assert.equal(update.ok, true);
+  assert.equal(update.count, 1);
+  assert.equal(update.origin, 'admin');
+  assert.deepEqual((await (await send(path, 'GET', null, token)).json()).source, { sheetId, gid: '7' });
+  const snapshot = await (await send('/api/inventory/kingpark')).json();
+  assert.deepEqual(Object.keys(snapshot.units), ['LKTH-1']);
+  assert.ok(!JSON.stringify(snapshot).includes(sheetId));
+  assert.equal(fetchSheet.mock.callCount(), 2);
+  assert.equal((await (await send('/api/inventory/vgp')).json()).configured, false);
 });
