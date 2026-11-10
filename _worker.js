@@ -1,5 +1,6 @@
 /** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
 import initialCmsState from './cms_db.json' with { type: 'json' };
+import { readGoogleInventory } from './inventory.mjs';
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
 const ACTIONS = new Set(['update_unit', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
@@ -184,10 +185,44 @@ async function initialState() {
 
 /** A single SQLite-backed Durable Object serializes read/modify/write transactions. */
 export class CmsStore {
-  constructor(context, env) { this.storage = context.storage; this.env = env; this.attempts = new Map(); }
+  constructor(context, env) {
+    this.storage = context.storage;
+    this.env = env;
+    this.attempts = new Map();
+    this.inventoryRefresh = null;
+  }
+  async kingParkInventory() {
+    if (!this.inventoryRefresh) {
+      this.inventoryRefresh = this.refreshKingParkInventory().finally(() => { this.inventoryRefresh = null; });
+    }
+    return this.inventoryRefresh;
+  }
+  async refreshKingParkInventory() {
+    const { KINGPARK_SHEETS_ID: sheetId, KINGPARK_SHEETS_GID: gid, ASSETS } = this.env;
+    const empty = { units: {}, syncedAt: null, stale: false };
+    if (!sheetId || !gid) return { ...empty, configured: false };
+    const key = 'kingpark_inventory';
+    const previous = await this.storage.get(key);
+    const sameSource = previous?.sheetId === sheetId && previous?.gid === gid;
+    if (sameSource && Date.now() - previous.checkedAt < 60000) return previous.snapshot;
+    const checkedAt = Date.now();
+    let snapshot;
+    try {
+      const asset = await ASSETS.fetch(new Request('https://assets.internal/kingpark_lot_codes.json'));
+      if (!asset.ok) throw new Error('Thiếu danh mục mã lô King Park.');
+      const result = await readGoogleInventory({ sheetId, gid }, await asset.json());
+      if (result.sourceCount && !result.matchedCount) throw new Error('Không có mã lô King Park.');
+      snapshot = { configured: true, units: result.units, syncedAt: new Date(checkedAt).toISOString(), stale: false };
+    } catch {
+      snapshot = { ...(sameSource ? previous.snapshot : empty), configured: true, stale: true };
+    }
+    await this.storage.put(key, { sheetId, gid, checkedAt, snapshot });
+    return snapshot;
+  }
   async fetch(request) {
     try {
       const input = await request.json();
+      if (input.operation === 'kingpark_inventory') return json(await this.kingParkInventory());
       if (input.operation === 'login_attempt') {
         const now = Date.now();
         for (const [key, entry] of this.attempts) if (entry.until <= now) this.attempts.delete(key);
@@ -214,9 +249,9 @@ export class CmsStore {
     }
   }
 }
-function store(env, operation) {
+function store(env, operation, name = 'cms') {
   if (!env.CMS_STORE) throw new ApiError(503, 'Chưa cấu hình lưu trữ CMS_STORE. Dữ liệu chưa được lưu.');
-  const stub = env.CMS_STORE.get(env.CMS_STORE.idFromName('cms'));
+  const stub = env.CMS_STORE.get(env.CMS_STORE.idFromName(name));
   return stub.fetch(new Request('https://cms.internal/', { method: 'POST', body: JSON.stringify(operation) }));
 }
 export default {
@@ -226,13 +261,16 @@ export default {
       if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: 'GET, POST, OPTIONS' } });
-      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
+      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/inventory/kingpark'];
       if (!known.includes(path)) throw new ApiError(404, 'Endpoint API không tồn tại.');
       const allowed = ['/api/admin/auth', '/api/admin/save'].includes(path) ? 'POST' : 'GET';
       if (request.method !== allowed) {
         const response = json({ ok: false, error: `Sử dụng phương thức ${allowed}.` }, 405);
         response.headers.set('Allow', allowed);
         return response;
+      }
+      if (path === '/api/inventory/kingpark') {
+        return await store(env, { operation: 'kingpark_inventory' }, 'kingpark-inventory');
       }
       if (path === '/api/admin/auth') {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');

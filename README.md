@@ -6,6 +6,12 @@ Website: [map.phamduyluc.com](https://map.phamduyluc.com). [Trang quản trị](
 
 Repository private này đã kết nối Cloudflare Workers Builds: push vào `main` sẽ chạy kiểm tra, build và triển khai production. Secret quản trị nằm trong Cloudflare, không nằm trong repository.
 
+## Quỹ căn King Park
+
+Mở **Quỹ căn King Park** trên sa bàn riêng hoặc sau khi chọn King Park ở bản đồ tổng hợp. Hai trang dùng chung bảng hàng Google Sheets và tự làm mới mỗi phút khi khung quỹ căn đang mở.
+
+Trong **Settings → Variables and Secrets** của Worker, cấu hình `KINGPARK_SHEETS_ID` và `KINGPARK_SHEETS_GID` cho tab King Park mà Worker có thể đọc dạng CSV. Chỉ sử dụng tab chứa dữ liệu được phép hiển thị công khai. Tab cần cột **Mã căn** (hoặc **Mã lô**) và **Giá bán** (VNĐ) hoặc **Giá gồm VAT và KPBT**. Các cột tùy chọn gồm **Loại hình**, **DTĐ**, **DTXD**, **Hướng**, **Trạng thái** và **Hiển thị**. Mã trùng hoặc không khớp sa bàn sẽ bị bỏ qua.
+
 ## Chạy cục bộ
 
 Yêu cầu Node.js 22 trở lên.

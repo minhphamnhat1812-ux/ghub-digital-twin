@@ -1,0 +1,103 @@
+/** Read-only Google Sheets inventory. Only explicitly selected sales fields leave this module. */
+const plain = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').trim().toLowerCase().replace(/\s+/g, ' ');
+const normalizeCode = value => String(value ?? '').trim().toUpperCase().replace(/[–—−]/g, '-').replace(/\s*-\s*/g, '-');
+function kindName(value) {
+  const kinds = { dl: 'Biệt thự đơn lập', 'don lap': 'Biệt thự đơn lập', sl: 'Biệt thự song lập', 'song lap': 'Biệt thự song lập', lk: 'Nhà liền kề', 'lien ke': 'Nhà liền kề', sh: 'Shophouse' };
+  return kinds[plain(value)] || String(value ?? '').trim().slice(0, 100);
+}
+function directionName(value) {
+  const text = String(value ?? '').trim();
+  const directions = { d: 'Đông', dong: 'Đông', t: 'Tây', tay: 'Tây', n: 'Nam', nam: 'Nam', b: 'Bắc', bac: 'Bắc', db: 'Đông Bắc', 'dong bac': 'Đông Bắc', dn: 'Đông Nam', 'dong nam': 'Đông Nam', tb: 'Tây Bắc', 'tay bac': 'Tây Bắc', tn: 'Tây Nam', 'tay nam': 'Tây Nam' };
+  return directions[plain(text).replace(/[-.]/g, '')] || text.slice(0, 80);
+}
+
+function parseCSV(text) {
+  if (text.length > 1024 * 1024) throw new Error('Bảng hàng vượt giới hạn 1 MiB.');
+  const rows = []; let row = [], field = '', quoted = false;
+  text = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') { if (quoted && text[i + 1] === '"') { field += '"'; i++; } else quoted = !quoted; }
+    else if (c === ',' && !quoted) { row.push(field); field = ''; }
+    else if ((c === '\n' || c === '\r') && !quoted) { if (c === '\r' && text[i + 1] === '\n') i++; row.push(field); rows.push(row); row = []; field = ''; }
+    else field += c;
+  }
+  if (quoted) throw new Error('Bảng hàng có ô CSV chưa đóng dấu ngoặc kép.');
+  row.push(field); if (row.some(value => value.trim())) rows.push(row);
+  return rows;
+}
+
+function areaVI(value) {
+  const text = String(value ?? '').replace(/\s*m[²2].*$/i, '').trim();
+  if (!text) return null;
+  const number = Number(text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text);
+  return Number.isFinite(number) && number > 0 ? number : null;
+}
+function priceVI(value) {
+  const text = String(value ?? '').trim();
+  const billions = text.match(/^([\d.,]+)\s*t[yỷỉ](?:\s*vn[đd])?$/i);
+  if (billions) return areaVI(billions[1]) * 1e9 || null;
+  const amount = text.replace(/\s*(?:vn[đd]|[₫đ])$/i, '').replace(/\s/g, '');
+  if (!/^\d+$/.test(amount) && !/^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(amount)) return null;
+  const number = Number(amount.replace(/[.,]/g, ''));
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+
+export function inventoryFromCSV(text, knownCodes) {
+  const rows = parseCSV(text), catalog = new Set(knownCodes);
+  const headerIndex = rows.findIndex(row => row.some(cell => ['ma can', 'ma lo', 'code'].includes(plain(cell))));
+  if (headerIndex < 0 || headerIndex > 20) throw new Error('Không tìm thấy cột Mã căn trong bảng hàng.');
+  const headers = rows[headerIndex].map(plain);
+  const column = (...names) => headers.findIndex(cell => names.includes(cell));
+  const codeColumn = column('ma can', 'ma lo', 'code');
+  const totalColumn = column('gia gom vat va kpbt', 'gia ban', 'gia ban (vnd)', 'price', 'gia');
+  if (totalColumn < 0) throw new Error('Không tìm thấy cột giá bán hoặc Giá gồm VAT và KPBT.');
+  const areaColumn = column('dtd', 'dien tich', 'dien tich dat', 'area');
+  const buildColumn = column('dtxd', 'dien tich xay dung');
+  const statusColumn = column('trang thai', 'status');
+  const showColumn = column('hien thi', 'hien thi web', 'display');
+  const directionColumn = column('huong', 'direction');
+  const kindColumn = column('loai hinh', 'loai hinh can', 'kind', 'type');
+  const units = Object.create(null), seen = new Set();
+  let sourceCount = 0, matchedCount = 0;
+  for (let index = headerIndex + 1; index < rows.length; index++) {
+    const row = rows[index], code = normalizeCode(row[codeColumn]);
+    if (!code) continue; // Section headings and empty rows are not inventory.
+    sourceCount++;
+    if (!catalog.has(code)) continue;
+    matchedCount++;
+    if (seen.has(code)) { delete units[code]; continue; }
+    seen.add(code);
+    if (showColumn >= 0 && ['khong', 'no', 'false', '0', 'an'].includes(plain(row[showColumn]))) continue;
+    let status = 'listed';
+    if (statusColumn >= 0 && plain(row[statusColumn])) {
+      const statuses = { 'con hang': 'available', 'dang mo ban': 'available', available: 'available', 'trong quy': 'listed', listed: 'listed', 'dat coc': 'deposit', 'da coc': 'deposit', deposit: 'deposit', 'da ban': 'sold', sold: 'sold', 'tam giu': 'locked', 'dang khoa': 'locked', locked: 'locked' };
+      status = statuses[plain(row[statusColumn])];
+      if (!['listed', 'available', 'deposit', 'sold', 'locked'].includes(status)) continue;
+    }
+    const price = priceVI(row[totalColumn]);
+    if (String(row[totalColumn] ?? '').trim() && !price) continue;
+    units[code] = {
+      code, status, price, area: areaVI(row[areaColumn]), builtArea: areaVI(row[buildColumn]),
+      kind: kindName(row[kindColumn]), direction: directionName(row[directionColumn])
+    };
+  }
+  return { units, sourceCount, matchedCount };
+}
+
+export async function readGoogleInventory(config, knownCodes, fetcher = fetch) {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(config.sheetId || '') || !/^\d+$/.test(config.gid || '')) throw new Error('Chưa cấu hình nguồn Google Sheets.');
+  const url = `https://docs.google.com/spreadsheets/d/${config.sheetId}/export?format=csv&gid=${config.gid}`;
+  const response = await fetcher(url, { signal: AbortSignal.timeout(12000), headers: { Accept: 'text/csv' } });
+  if (!response.ok || !/text\/(?:csv|plain)/i.test(response.headers.get('Content-Type') || '')) throw new Error('Không đọc được Google Sheets. Hãy kiểm tra quyền xem bảng.');
+  const reader = response.body.getReader(); const chunks = []; let size = 0;
+  while (true) {
+    const { value, done } = await reader.read(); if (done) break;
+    size += value.length; if (size > 1024 * 1024) { await reader.cancel(); throw new Error('Bảng hàng vượt giới hạn 1 MiB.'); }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size); let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  return inventoryFromCSV(new TextDecoder().decode(bytes), knownCodes);
+}
+

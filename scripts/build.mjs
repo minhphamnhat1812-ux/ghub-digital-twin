@@ -1,6 +1,7 @@
 import { readdir, readFile, writeFile, mkdir, rm, copyFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { pages, scripts, mediaPattern, generatedBundles } from './assets.mjs';
 import { publicDataSource } from './public-data.mjs';
@@ -11,7 +12,11 @@ if (path.dirname(output) !== path.resolve(root)) throw new Error('Unsafe build o
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 const entries = await readdir(root);
-const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const kingPark = { window: {} };
+runInNewContext(await readFile(path.join(root, 'kingpark_data.js'), 'utf8'), kingPark);
+const lotCodes = kingPark.window.KINGPARK_LOTS_3D.features.map(feature => feature.properties.code);
+await writeFile(path.join(output, 'kingpark_lot_codes.json'), JSON.stringify(lotCodes));
+const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'kingpark_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;

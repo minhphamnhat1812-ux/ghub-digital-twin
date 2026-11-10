@@ -229,6 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // King Park State
   let kingparkMarkers = [];
+  let kingParkInventory;
   const KINGPARK_CAMERA = {
     center: [106.0605, 21.2112],
     zoom: 15.8,
@@ -1697,6 +1698,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
     }
+    if (proj !== 'kingpark') kingParkInventory?.close();
     currentProject = proj;
     selectedUnitMarker?.remove();
     selectedUnitMarker = null;
@@ -2201,6 +2203,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const navKP = document.getElementById('navKingPark');
       if (navKP) navKP.style.display = 'flex';
+      navKP?.querySelectorAll('[data-kingpark-view]').forEach(button => {
+        button.classList.toggle('active', button.dataset.kingparkView === 'all');
+      });
+      kingParkInventory?.setZone('');
 
       setLayerListVis(KINGPARK_LAYER_IDS, 'visible');
       kingparkMarkers.forEach(m => { m.getElement().style.display = 'flex'; });
@@ -2958,6 +2964,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const p = e.features[0].properties;
         const meta = (item.meta && item.meta() && item.meta()[p.code]) || p;
         const code = meta.code || p.code;
+        if (item.layer === 'kingpark-lots-extrusion' && kingParkInventory?.getLot(code)) {
+          focusPortalUnit({ code, project: 'kingpark', properties: meta });
+          return;
+        }
+        if (item.layer === 'kingpark-lots-extrusion') kingParkInventory?.select(null);
         const priceStr = meta.price ? `${meta.price} tỷ VNĐ` : 'Liên hệ';
         const stStr = meta.status === 'available' ? 'Đang mở bán' : (meta.status === 'locked' ? 'Đang khóa' : (meta.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
         showInspector({
@@ -3042,6 +3053,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (closeInspectorBtn) {
     closeInspectorBtn.onclick = () => {
       inspectorCard.classList.remove('active');
+      kingParkInventory?.select(null);
     };
   }
 
@@ -4479,11 +4491,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  async function focusPortalUnit(entry) {
+  async function focusPortalUnit(entry, moveCamera = true) {
     if (currentProject !== entry.project) await switchProject(entry.project);
     if (currentProject !== entry.project) return;
     const p = entry.properties;
     const info = window.GHUB_DATA.projects[entry.project];
+    const stock = entry.project === 'kingpark' ? kingParkInventory?.getLot(entry.code) : null;
+    if (entry.project === 'kingpark') kingParkInventory?.select(entry.code);
     if (entry.project === 'maison') maisonLayer?.selectFloor(p.tower, p.f, true);
     if (entry.project === 'hsg') {
       selectHsgTower(p.buildingCode === 'HH-A' ? 'L1' : 'L2');
@@ -4505,8 +4519,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let prices = {};
     try { prices = typeof p.prices === 'string' ? JSON.parse(p.prices) : p.prices || {}; } catch {}
     const amount = info.lots ? Number(p.price) * 1e9 : Number(prices.price_tts || prices.giaTTS || p.priceFullVAT || p.listedPrice || 0);
-    const price = amount > 0 ? `${(amount / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ VNĐ` : 'Liên hệ';
-    const status = { available: 'Đang mở bán', sold: 'Đã bán', locked: 'Đang khóa', deposited: 'Đã cọc', none: 'Chưa có trong bảng hàng' }[p.cmsStatus || p.status] || 'Liên hệ';
+    const price = stock ? window.KingParkInventory.money(stock.price) : amount > 0 ? `${(amount / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ VNĐ` : 'Liên hệ';
+    const status = stock ? window.KingParkInventory.labels[stock.status] :
+      { available: 'Đang mở bán', sold: 'Đã bán', locked: 'Đang khóa', deposited: 'Đã cọc', none: 'Chưa có trong bảng hàng' }[p.cmsStatus || p.status] || 'Liên hệ';
     showInspector({ type: info.title, title: `Mã ${info.lots ? 'lô' : 'căn'}: ${entry.code}`,
       area: `${p.area || p.areaNet || p.areaUseable || '—'} m² · ${p.kind || p.unitTypeLabel || p.unitType || 'Căn hộ'}`,
       desc: `${p.f || p.floorCode ? `Tầng: <strong>${escapeHtml(p.f || p.floorCode)}</strong><br>` : ''}Trạng thái: <strong>${status}</strong><br>Giá tham khảo: <strong>${price}</strong>${info.url ? `<br><br><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng ↗</a>` : ''}`,
@@ -4541,7 +4556,7 @@ document.addEventListener('DOMContentLoaded', () => {
       onRemove() { label.remove(); }
     });
     selectedUnitMarker = { remove() { if (map.getLayer(anchorId)) map.removeLayer(anchorId); label.remove(); } };
-    map.flyTo({ center, zoom: entry.project === 'maison' ? 18.2 : info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0, offset: entry.project === 'maison' ? [0, 130] : [0, 0], duration: 1000 });
+    if (moveCamera) map.flyTo({ center, zoom: entry.project === 'maison' ? 18.2 : info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0, offset: entry.project === 'maison' ? [0, 130] : [0, 0], duration: 1000 });
   }
 
   // Search every loaded inventory, including the final entries; current project wins ties.
@@ -5082,11 +5097,20 @@ document.addEventListener('DOMContentLoaded', () => {
   function initKingParkControls() {
     const navKP = document.getElementById('navKingPark');
     if (!navKP) return;
+    kingParkInventory ||= window.KingParkInventory.mount({
+      map, toggle: document.getElementById('kingparkInventoryToggle'), is3D: () => is3D,
+      detail: document.getElementById('inspectorCard'),
+      focus(code) {
+        const properties = window.KINGPARK_LOTS_META[code];
+        if (properties) focusPortalUnit({ code, project: 'kingpark', properties }, false);
+      }
+    });
     navKP.querySelectorAll('button[data-kingpark-view]').forEach(btn => {
       btn.onclick = () => {
         navKP.querySelectorAll('.zone-chip').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const view = btn.dataset.kingparkView;
+        kingParkInventory.setZone(view === 'all' ? '' : view);
         if (view === 'all') {
           map.easeTo({ center: KINGPARK_CAMERA.center, zoom: KINGPARK_CAMERA.zoom, pitch: KINGPARK_CAMERA.pitch, bearing: KINGPARK_CAMERA.bearing, duration: 1500 });
         } else if (view === 'thoi-dai') {
