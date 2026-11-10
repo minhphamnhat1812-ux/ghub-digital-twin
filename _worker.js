@@ -4,7 +4,7 @@ import { inventorySource, readGoogleInventory, unlocatedProjects } from './inven
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
 const INVENTORY_PROJECTS = new Set([...PROJECTS, 'oceanpark']);
-const ACTIONS = new Set(['update_unit', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
+const ACTIONS = new Set(['update_unit', 'update_inventory', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
 const MAX_BODY = 1024 * 1024;
 
 class ApiError extends Error {
@@ -96,7 +96,8 @@ function identifier(value) {
 }
 function validateMutation(action, payload) {
   if (!ACTIONS.has(action) || !record(payload)) throw new ApiError(400, 'Hành động hoặc dữ liệu không hợp lệ.');
-  if (action !== 'delete_pin' && action !== 'save_pin' && !PROJECTS.has(payload.project)) throw new ApiError(400, 'Dự án không hợp lệ.');
+  const projects = action === 'update_inventory' ? INVENTORY_PROJECTS : PROJECTS;
+  if (action !== 'delete_pin' && action !== 'save_pin' && !projects.has(payload.project)) throw new ApiError(400, 'Dự án không hợp lệ.');
   function changes(value) {
     if (!record(value) || Object.keys(value).length === 0) throw new ApiError(400, 'Thiếu dữ liệu cập nhật.');
     if (value.status !== undefined && !['available', 'deposit', 'sold', 'booking', 'locked', 'unavailable', 'none'].includes(value.status)) throw new ApiError(400, 'Trạng thái không hợp lệ.');
@@ -104,6 +105,13 @@ function validateMutation(action, payload) {
   if (action === 'update_unit') {
     if (!identifier(payload.code)) throw new ApiError(400, 'Mã căn không hợp lệ.');
     changes(payload.changes);
+  }
+  if (action === 'update_inventory') {
+    const { code, changes: fields } = payload;
+    if (typeof code !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_. /-]{0,99}$/.test(code) || !identifier(code.replace(/\//g, '-'))) throw new ApiError(400, 'Mã căn không hợp lệ.');
+    if (!record(fields) || !Object.keys(fields).length || Object.keys(fields).some(key => !['inventoryPrice', 'inventoryStatus'].includes(key))) throw new ApiError(400, 'Dữ liệu Quỹ căn không hợp lệ.');
+    if (fields.inventoryPrice != null && (!Number.isSafeInteger(fields.inventoryPrice) || fields.inventoryPrice < 0)) throw new ApiError(400, 'Giá phải là số nguyên VNĐ từ 0 trở lên.');
+    if (fields.inventoryStatus != null && !['listed', 'available', 'deposit', 'sold', 'locked', 'none'].includes(fields.inventoryStatus)) throw new ApiError(400, 'Trạng thái không hợp lệ.');
   }
   if (action === 'bulk_units') {
     if (!record(payload.updates) || !Object.keys(payload.updates).length || Object.keys(payload.updates).length > 1000) throw new ApiError(400, 'Mỗi lần cập nhật từ 1 đến 1000 căn.');
@@ -149,6 +157,31 @@ function publicState(state) {
     customPins: (state.customPins || []).map(pin => pick(pin, ['id', 'project', 'title', 'category', 'desc', 'color', 'lng', 'lat', 'zoom', 'pitch', 'bearing']))
   };
 }
+function inventoryOverrides(entries) {
+  const overrides = Object.create(null);
+  const statuses = { available: 'available', deposit: 'deposit', deposited: 'deposit', sold: 'sold',
+    locked: 'locked', booking: 'locked', none: 'none', unavailable: 'none', listed: 'listed' };
+  for (const [code, unit] of Object.entries(entries || {})) {
+    const row = {};
+    const status = Object.hasOwn(unit, 'inventoryStatus') ? unit.inventoryStatus : unit.status;
+    if (Object.hasOwn(statuses, status)) row.status = statuses[status];
+    if (Object.hasOwn(unit, 'inventoryPrice')) {
+      if (Number.isSafeInteger(unit.inventoryPrice) && unit.inventoryPrice >= 0) {
+        row.price = unit.inventoryPrice;
+        row.priceBasis = 'manual';
+      }
+    } else {
+      const raw = unit.price_tts ?? unit.priceFullVAT ?? unit.price;
+      if (raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0) {
+        row.price = unit.price_tts == null && unit.priceFullVAT == null && Number(raw) < 10000 ? Number(raw) * 1e9 : Number(raw);
+        row.priceBasis = unit.price_tts == null ? 'manual' : 'tts';
+      }
+    }
+    if (Object.keys(row).length) overrides[code] = row;
+  }
+  return overrides;
+}
+
 function mutate(state, action, payload, user) {
   state.units ||= {};
   state.projects ||= {};
@@ -157,9 +190,9 @@ function mutate(state, action, payload, user) {
   const now = new Date().toISOString();
   const { project } = payload;
   let target = project;
-  if (action === 'update_unit' || action === 'bulk_units') {
+  if (['update_unit', 'update_inventory', 'bulk_units'].includes(action)) {
     state.units[project] ||= {};
-    const updates = action === 'update_unit' ? { [payload.code]: payload.changes } : payload.updates;
+    const updates = action === 'bulk_units' ? payload.updates : { [payload.code]: payload.changes };
     for (const [code, changes] of Object.entries(updates)) state.units[project][code] = { ...state.units[project][code], ...changes, updatedAt: now };
     target = `${project}:${Object.keys(updates).join(',')}`.slice(0, 500);
   } else if (action === 'save_pin') {
@@ -232,6 +265,10 @@ export class CmsStore {
     try {
       const input = await request.json();
       if (input.operation === 'project_inventory') return json(await this.projectInventory(input.project));
+      if (input.operation === 'inventory_overrides') {
+        const state = await this.storage.get('cms_state') || await initialState();
+        return json(inventoryOverrides(state.units?.[input.project]));
+      }
       if (input.operation === 'login_attempt') {
         const now = Date.now();
         for (const [key, entry] of this.attempts) if (entry.until <= now) this.attempts.delete(key);
@@ -280,7 +317,17 @@ export default {
         return response;
       }
       if (inventoryProject) {
-        return await store(env, { operation: 'project_inventory', project: inventoryProject }, inventoryProject + '-inventory');
+        const [sheet, edits] = await Promise.all([
+          store(env, { operation: 'project_inventory', project: inventoryProject }, inventoryProject + '-inventory'),
+          store(env, { operation: 'inventory_overrides', project: inventoryProject })
+        ]);
+        if (!sheet.ok) return sheet;
+        if (!edits.ok) return edits;
+        const [snapshot, overrides] = await Promise.all([sheet.json(), edits.json()]);
+        for (const [code, unit] of Object.entries(snapshot.units)) {
+          if (Object.hasOwn(overrides, code)) snapshot.units[code] = { ...unit, ...overrides[code] };
+        }
+        return json({ ...snapshot, overrides });
       }
       if (path === '/api/admin/auth') {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');

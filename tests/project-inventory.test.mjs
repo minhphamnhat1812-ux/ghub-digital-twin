@@ -70,7 +70,7 @@ test('Inventory routes keep sources, catalogs, and cached results separate by pr
   assert.deepEqual(Object.keys(vgp.units), ['VN47-07']);
   assert.equal(oceanpark.located, false);
   assert.deepEqual(Object.keys(oceanpark.units), ['OP-12']);
-  assert.deepEqual([...objects].sort(), ['kingpark-inventory', 'oceanpark-inventory', 'vgp-inventory']);
+  assert.deepEqual([...objects].sort(), ['cms', 'kingpark-inventory', 'oceanpark-inventory', 'vgp-inventory']);
   assert.deepEqual(await (await get('vgp')).json(), vgp);
   assert.equal(sheet.mock.callCount(), 3);
   assert.equal((await get('unknown')).status, 404);
@@ -100,4 +100,42 @@ test('A dedicated Sheet binding only overrides its own project', () => {
   };
   assert.deepEqual(inventorySource(env, 'vgp'), vgp);
   assert.deepEqual(inventorySource(env, 'mgc'), mgc);
+});
+
+test('Authenticated inventory edits override Sheet values and can be reset', async t => {
+  const memory = new Map();
+  const storage = {
+    get: key => memory.get(key), put: (key, value) => memory.set(key, value),
+    transaction: callback => callback(storage)
+  };
+  const sheetId = 'example-editable-workbook-id';
+  const env = {
+    ADMIN_USER: 'admin', ADMIN_PASS: 'test-password-only', JWT_SECRET: 'test-key-not-used-outside-local-tests-12345678',
+    PROJECT_INVENTORY_SHEET_KINGPARK: JSON.stringify({ sheetId, gid: '0' }),
+    ASSETS: { fetch: async () => Response.json(catalog) }
+  };
+  const object = new CmsStore({ storage }, env);
+  env.CMS_STORE = { idFromName: name => name, get: () => object };
+  t.mock.method(globalThis, 'fetch', async () => new Response(header + '\n' + row, { headers: { 'Content-Type': 'text/csv' } }));
+  const get = () => worker.fetch(new Request('https://map.test/api/inventory/kingpark'), env).then(response => response.json());
+  const post = (path, body, token) => worker.fetch(new Request('https://map.test' + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+    body: JSON.stringify(body)
+  }), env);
+  const save = (changes, token) => post('/api/admin/save', {
+    action: 'update_inventory', payload: { project: 'kingpark', code: 'DLTH-135', changes }
+  }, token);
+  assert.equal((await save({ inventoryPrice: 100 })).status, 401);
+  const { token } = await (await post('/api/admin/auth', { username: env.ADMIN_USER, password: env.ADMIN_PASS })).json();
+  assert.ok(token);
+  assert.equal((await save({ inventoryPrice: -2 }, token)).status, 400);
+  assert.equal((await save({ inventoryPrice: 7100000000, inventoryStatus: 'sold' }, token)).status, 200);
+  const edited = (await get()).units['DLTH-135'];
+  assert.equal(edited.price, 7100000000);
+  assert.equal(edited.status, 'sold');
+  assert.equal(edited.priceBasis, 'manual');
+  assert.equal((await save({ inventoryPrice: null, inventoryStatus: null }, token)).status, 200);
+  const restored = (await get()).units['DLTH-135'];
+  assert.equal(restored.price, 7200000000);
+  assert.equal(restored.status, 'deposit');
 });

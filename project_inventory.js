@@ -1,19 +1,25 @@
 (function () {
   'use strict';
-  const labels = { listed: 'Trong quỹ', available: 'Còn hàng', deposit: 'Đặt cọc', locked: 'Tạm giữ', sold: 'Đã bán' };
+  const labels = { listed: 'Trong quỹ', available: 'Còn hàng', deposit: 'Đặt cọc', locked: 'Tạm giữ', sold: 'Đã bán', none: 'Chưa mở bán' };
   const money = amount => amount ? Number(amount / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' tỷ VNĐ' : 'Liên hệ';
   const area = amount => amount ? Number(amount).toLocaleString('vi-VN') + ' m²' : 'Chưa có';
   const normalize = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
   const projectionLayer = 'kingpark-inventory-projection';
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  window.ProjectInventory = { mount, money, labels };
+  let active;
+  window.ProjectInventory = { mount, money, labels, bindDetails: (...args) => active?.bindDetails(...args) };
   function mount({ project = 'kingpark', title, map, toggle, is3D, detail, focus }) {
     const G = window.QuyCanGeometry;
     const anchors = new Map();
-    let snapshot, selected, hovered, matrix, frame, interval, request, zone = '';
+    let snapshot, selected, hovered, matrix, frame, request, zone = '';
     let limit = 100;
     let entries = [];
+    let binding, snapshotTime = 0;
+    const getLot = code => snapshot?.units?.[code] ?? snapshot?.overrides?.[code];
+    const token = () => sessionStorage.getItem('ghub_cms_jwt');
+    const statusAliases = { deposited: 'deposit', unavailable: 'none', booking: 'locked' };
+    const labelForPrice = lot => lot?.priceBasis === 'tts' ? 'Giá TTS' : 'Giá tham khảo';
     const panel = document.createElement('aside');
     panel.className = 'kp-inventory';
     panel.id = 'projectInventory';
@@ -51,12 +57,13 @@
     search.oninput = status.onchange = () => { limit = 100; render(); };
     fit.onclick = () => fitEntries(entries);
     points.onclick = () => { points.setAttribute('aria-pressed', String(points.getAttribute('aria-pressed') !== 'true')); schedule(); };
-    refreshButton.onclick = refresh;
+    refreshButton.onclick = () => refresh();
     list.addEventListener('scroll', schedule, { passive: true });
     list.addEventListener('pointerover', event => { hovered = event.target.closest('[data-code]')?.dataset.code; schedule(); });
     list.addEventListener('pointerleave', () => { hovered = null; schedule(); });
     window.addEventListener('resize', schedule);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !panel.hidden) refresh(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    setInterval(refresh, 60000);
     new ResizeObserver(() => {
       if (panel.hidden) return;
       document.body.style.setProperty('--kp-inventory-height', panel.offsetHeight + 'px');
@@ -80,7 +87,7 @@
       toggle.setAttribute('aria-expanded', 'true');
       prepare();
       refresh();
-      interval = setInterval(refresh, 60000);
+ 
     }
     function prepare() {
       const pinsEnabled = !!map && project === 'kingpark';
@@ -101,8 +108,7 @@
       document.body.classList.remove('kp-inventory-open');
       document.body.style.removeProperty('--kp-inventory-height');
       toggle.setAttribute('aria-expanded', 'false');
-      clearInterval(interval);
-      cancelRequest();
+ 
       clearProjection();
     }
     function cancelRequest() {
@@ -119,8 +125,10 @@
       if (project === next) return;
       cancelRequest();
       clearProjection();
+      bindDetails(null);
       project = next;
       snapshot = null;
+      snapshotTime = 0;
       zone = search.value = status.value = '';
       limit = 100;
       if (!panel.hidden) {
@@ -128,8 +136,8 @@
         refresh();
       }
     }
-    async function refresh() {
-      if (request || panel.hidden || document.hidden) return;
+    async function refresh(force = false) {
+      if (request || document.hidden || (force !== true && panel.hidden && !binding?.host.getClientRects().length)) return;
       const controller = request = new AbortController();
       refreshButton.disabled = true;
       try {
@@ -137,11 +145,13 @@
         if (!response.ok) throw new Error();
         const updated = await response.json();
         if (request !== controller) return;
-        const changed = selected && JSON.stringify(snapshot?.units?.[selected]) !== JSON.stringify(updated.units?.[selected]);
         snapshot = updated;
-        if (changed && project === 'kingpark' && !panel.hidden && detailVisible()) focus(selected);
+        snapshotTime = Date.now();
+        renderDetails();
+        return true;
       } catch {
         if (request === controller) snapshot = { ...snapshot, stale: true };
+        return false;
       } finally {
         if (request === controller) {
           request = null;
@@ -190,6 +200,13 @@
         const price = document.createElement('span');
         price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + (lot.priceBasis === 'tts' ? 'Giá TTS ' : '') + money(lot.price);
         card.append(title, detail, price);
+        if (!selectable && token()) {
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.textContent = 'Sửa giá và trạng thái';
+          edit.onclick = () => openEditor(lot.code, lot);
+          card.append(edit);
+        }
         cards.append(card);
       });
       const focused = list.contains(document.activeElement) ? document.activeElement.dataset.code : null;
@@ -198,6 +215,117 @@
       if (focused) [...list.children].find(card => card.dataset.code === focused)?.focus({ preventScroll: true });
       if (snapshot?.located === false && snapshot.syncedAt) sync.textContent += ' · Chưa có vị trí theo mã';
       schedule();
+    }
+    function bindDetails(host, code, fields = {}) {
+      binding?.controls.remove();
+      binding = null;
+      if (!host || !code) return;
+      const node = key => host.querySelector(fields[key] || '[data-missing]');
+      const price = node('price'), label = node('label'), group = node('group');
+      const statuses = Array.from(host.querySelectorAll(fields.status || '[data-missing]'), element => {
+        delete element.dataset.inventoryStatus;
+        return { element, text: element.textContent };
+      });
+      const controls = document.createElement('div');
+      controls.className = 'inventory-detail-controls';
+      if (group) group.before(controls);
+      else host.append(controls);
+      binding = { host, code, fields, price, statuses, label, group, controls,
+        original: { price: price?.firstChild?.textContent ?? '', label: label?.textContent ?? '' } };
+      renderDetails();
+      if (!snapshot || Date.now() - snapshotTime >= 60000) refresh(true);
+    }
+    function renderDetails() {
+      if (!binding?.host.isConnected) return;
+      const { code, fields, price, statuses, label, group, controls, original } = binding;
+      const stock = getLot(code);
+      const hasPrice = stock && Object.hasOwn(stock, 'price');
+      const hasStatus = stock && Object.hasOwn(labels, stock.status);
+      const signature = JSON.stringify([stock, !!token()]);
+      if (binding.signature === signature) return;
+      binding.signature = signature;
+      if (price && (hasPrice || binding.hadPrice)) price.textContent = hasPrice ? money(stock.price) : original.price;
+      binding.hadPrice = !!hasPrice;
+      if (label) label.textContent = hasPrice ? labelForPrice(stock) : original.label;
+      for (const { element, text } of statuses) {
+        element.textContent = hasStatus ? labels[stock.status] : text;
+        if (hasStatus) element.dataset.inventoryStatus = stock.status;
+        else delete element.dataset.inventoryStatus;
+      }
+      if (group) group.classList.toggle('inventory-replaced-price', !!hasPrice);
+      controls.replaceChildren();
+      if ((hasPrice && !price) || (hasStatus && !statuses.length)) {
+        const sales = document.createElement('p');
+        sales.className = 'inventory-detail-sales';
+        sales.textContent = [hasPrice && !price && labelForPrice(stock) + ' · ' + money(stock.price),
+          hasStatus && !statuses.length && labels[stock.status]].filter(Boolean).join(' · ');
+        controls.append(sales);
+      }
+      if (token()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Sửa giá và trạng thái';
+        button.onclick = () => openEditor(code, {
+          price: hasPrice ? stock.price : fields.amount,
+          status: hasStatus ? stock.status : statusAliases[fields.baseStatus] || fields.baseStatus
+        });
+        controls.append(button);
+      }
+    }
+    function openEditor(code, values) {
+      const projectAtOpen = project;
+      const dialog = document.createElement('dialog');
+      dialog.className = 'inventory-edit-dialog';
+      dialog.innerHTML = '<form><h2></h2><p>Bản chỉnh sửa trên web được ưu tiên so với bảng hàng.</p>' +
+        '<label>Giá (VNĐ)<input name="price" type="number" min="0" step="1" max="9007199254740991" placeholder="Theo bảng hàng"></label>' +
+        '<label>Trạng thái<select name="status"><option value="">Theo bảng hàng</option></select></label>' +
+        '<p role="status"></p><div><button type="submit">Lưu thay đổi</button><button type="button" data-reset>Về dữ liệu đồng bộ</button><button type="button" data-cancel>Đóng</button></div></form>';
+      const form = dialog.querySelector('form');
+      const price = form.elements.price;
+      const status = form.elements.status;
+      const message = dialog.querySelector('[role=status]');
+      dialog.querySelector('h2').textContent = 'Sửa căn ' + code;
+      price.value = Number.isFinite(values.price) ? Math.round(values.price) : '';
+      for (const [value, label] of Object.entries(labels)) status.add(new Option(label, value));
+      status.value = Object.hasOwn(labels, values.status) ? values.status : '';
+      const initial = { price: price.value, status: status.value };
+      const save = async changes => {
+        if (!Object.keys(changes).length) { dialog.close(); return; }
+        for (const button of form.querySelectorAll('button')) button.disabled = true;
+        message.textContent = 'Đang lưu…';
+        try {
+          const response = await fetch('/api/admin/save', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || '') },
+            body: JSON.stringify({ action: 'update_inventory', payload: { project: projectAtOpen, code, changes } })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.ok) throw new Error(result.error || 'Chưa lưu được thay đổi.');
+          if (project === projectAtOpen) {
+            cancelRequest();
+            if (!await refresh(true)) {
+              message.textContent = 'Đã lưu trên máy chủ. Mở lại Quỹ căn để tải dữ liệu mới.';
+              return;
+            }
+          }
+          dialog.close();
+        } catch (error) {
+          message.textContent = error.message;
+        } finally {
+          for (const button of form.querySelectorAll('button')) button.disabled = false;
+        }
+      };
+      form.onsubmit = event => {
+        event.preventDefault();
+        const changes = {};
+        if (price.value !== initial.price) changes.inventoryPrice = price.value === '' ? null : price.valueAsNumber;
+        if (status.value !== initial.status) changes.inventoryStatus = status.value || null;
+        save(changes);
+      };
+      dialog.querySelector('[data-reset]').onclick = () => save({ inventoryPrice: null, inventoryStatus: null });
+      dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
+      dialog.addEventListener('close', () => dialog.remove(), { once: true });
+      document.body.append(dialog);
+      dialog.showModal();
     }
     function select(code) {
       selected = code;
@@ -297,6 +425,9 @@
         svg.append(line);
       }
     }
-    return { close, select, setProject, setZone(value) { zone = value; if (!panel.hidden) render(); }, getLot(code) { return snapshot?.units?.[code]; } };
+    active = { close, select, setProject, bindDetails, getLot,
+      setZone(value) { zone = value; if (!panel.hidden) render(); }
+    };
+    return active;
   }
 })();

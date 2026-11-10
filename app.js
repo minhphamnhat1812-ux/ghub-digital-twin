@@ -2974,9 +2974,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const stStr = meta.status === 'available' ? 'Đang mở bán' : (meta.status === 'locked' ? 'Đang khóa' : (meta.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
         showInspector({
           type: item.type,
+          code, amount: Number(meta.price || 0) * 1e9, baseStatus: meta.status,
           title: `Mã Lô: ${code}`,
           area: `${meta.area || p.area || 0} m² · ${meta.kind || p.kind || 'Biệt thự'}`,
-          desc: `Phân khu: <strong>${meta.zone || p.zone || 'Khu đô thị'}</strong><br>Trạng thái: <strong>${stStr}</strong><br>Giá tham khảo: <strong>${priceStr}</strong><br><br><a href="${item.url}" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">${item.btnText}</a>`,
+          desc: `Phân khu: <strong>${meta.zone || p.zone || 'Khu đô thị'}</strong><br>Trạng thái: <strong data-detail-status>${stStr}</strong><br><span data-detail-label>Giá tham khảo</span>: <strong data-detail-price>${priceStr}</strong><br><br><a href="${item.url}" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">${item.btnText}</a>`,
           bbox: null,
           center: meta.center,
           zoom: 18.2
@@ -3015,9 +3016,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch {}
         showInspector({
           type: 'The Magnolia',
+          code: p.code, baseStatus: p.status,
           title: `Căn Hộ ${code}`,
           area: `${p.areaNet || p.area || 68.5} m² · ${p.unitTypeLabel || p.unitType || 'Căn hộ'}`,
-          desc: `Tòa tháp biểu tượng M ven sông Hồng & sông Đuống.<br>Tầng: <strong>${p.f || p.floorNum || ''}</strong><br>Giá VAT: <strong>${price}</strong><br><br><a href="the_magnolia.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🏙️ Mở Sa Bàn 3D The Magnolia</a>`,
+          desc: `Tòa tháp biểu tượng M ven sông Hồng & sông Đuống.<br>Tầng: <strong>${p.f || p.floorNum || ''}</strong><br><span data-detail-label>Giá VAT</span>: <strong data-detail-price>${price}</strong><br><br><a href="the_magnolia.html" class="glass-btn primary" style="display:inline-flex; margin-top:6px; text-decoration:none;">🏙️ Mở Sa Bàn 3D The Magnolia</a>`,
           bbox: null,
           center: [105.87022, 21.05935],
           zoom: 18.2
@@ -3037,6 +3039,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('inspectorDesc').innerHTML = info.desc;
 
     inspectorCard.classList.add('active');
+    window.ProjectInventory?.bindDetails(inspectorCard, info.code, {
+      price: '[data-detail-price]', label: '[data-detail-label]',
+      status: '#inspectorStatus, [data-detail-status]', amount: info.amount, baseStatus: info.baseStatus
+    });
 
     const flyBtn = document.getElementById('inspectorFlyBtn');
     if (flyBtn) {
@@ -3055,6 +3061,7 @@ document.addEventListener('DOMContentLoaded', () => {
     closeInspectorBtn.onclick = () => {
       inspectorCard.classList.remove('active');
       projectInventory?.select(null);
+      window.ProjectInventory?.bindDetails(null);
     };
   }
 
@@ -4506,7 +4513,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentProject !== entry.project) return;
     const p = entry.properties;
     const info = window.GHUB_DATA.projects[entry.project];
-    const stock = projectInventory?.getLot(entry.code);
     projectInventory?.select(entry.code);
     if (entry.project === 'maison') maisonLayer?.selectFloor(p.tower, p.f, true);
     if (entry.project === 'hsg') {
@@ -4529,12 +4535,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let prices = {};
     try { prices = typeof p.prices === 'string' ? JSON.parse(p.prices) : p.prices || {}; } catch {}
     const amount = info.lots ? Number(p.price) * 1e9 : Number(prices.price_tts || prices.giaTTS || p.priceFullVAT || p.listedPrice || 0);
-    const price = stock ? window.ProjectInventory.money(stock.price) : amount > 0 ? `${(amount / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ VNĐ` : 'Liên hệ';
-    const status = stock ? window.ProjectInventory.labels[stock.status] :
-      { available: 'Đang mở bán', sold: 'Đã bán', locked: 'Đang khóa', deposited: 'Đã cọc', none: 'Chưa có trong bảng hàng' }[p.cmsStatus || p.status] || 'Liên hệ';
-    showInspector({ type: info.title, title: `Mã ${info.lots ? 'lô' : 'căn'}: ${entry.code}`,
+    const price = amount > 0 ? `${(amount / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ VNĐ` : 'Liên hệ';
+    const status = { available: 'Đang mở bán', sold: 'Đã bán', locked: 'Đang khóa', deposited: 'Đã cọc', none: 'Chưa có trong bảng hàng' }[p.cmsStatus || p.status] || 'Liên hệ';
+    showInspector({ type: info.title, code: entry.code, amount, baseStatus: p.cmsStatus || p.status, title: `Mã ${info.lots ? 'lô' : 'căn'}: ${entry.code}`,
       area: `${p.area || p.areaNet || p.areaUseable || '—'} m² · ${p.kind || p.unitTypeLabel || p.unitType || 'Căn hộ'}`,
-      desc: `${p.f || p.floorCode ? `Tầng: <strong>${escapeHtml(p.f || p.floorCode)}</strong><br>` : ''}Trạng thái: <strong>${status}</strong><br>${stock?.priceBasis === 'tts' ? 'Giá TTS tham khảo' : 'Giá tham khảo'}: <strong>${price}</strong>${info.url ? `<br><br><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng ↗</a>` : ''}`,
+      desc: `${p.f || p.floorCode ? `Tầng: <strong>${escapeHtml(p.f || p.floorCode)}</strong><br>` : ''}Trạng thái: <strong data-detail-status>${status}</strong><br><span data-detail-label>Giá tham khảo</span>: <strong data-detail-price>${price}</strong>${info.url ? `<br><br><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng ↗</a>` : ''}`,
       status, center, zoom: info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0 });
     selectedUnitMarker?.remove();
     const label = document.createElement('div');
