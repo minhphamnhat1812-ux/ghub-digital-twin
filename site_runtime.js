@@ -7,6 +7,13 @@
       window.location.assign(page);
     }
   }, true);
+  const directory = document.querySelector('.project-directory');
+  directory?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !directory.open) return;
+    event.stopPropagation();
+    directory.open = false;
+    directory.querySelector('summary').focus();
+  });
   const inventoryProject = document.documentElement.dataset.inventoryProject;
   function adminUrl() {
     const project = window.PORTAL_APP?.getCurrentProject() || inventoryProject;

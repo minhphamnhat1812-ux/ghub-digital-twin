@@ -1983,3 +1983,30 @@ body.ui-hidden #btnShowUI {
   font-weight: 700;
   color: var(--accent-gold);
 }
+
+.project-directory summary { list-style: none; white-space: nowrap; }
+.project-directory summary::-webkit-details-marker { display: none; }
+.project-directory nav {
+  position: absolute; inset-block-start: calc(100% + 8px); inset-inline-end: 0;
+  z-index: 24; width: min(410px, 100%); max-height: min(60dvh, 480px); overflow: auto;
+  box-sizing: border-box; padding: 14px; border-radius: 14px;
+  border: 1px solid #aab9c6; background: #f9fcff; color: #152a3c;
+  box-shadow: 0 10px 30px #14253338;
+}
+.app-header:has(.project-directory[open]) { z-index: 29; }
+.project-directory h1 { margin: 0 0 6px; font-size: 17px; }
+.project-directory p { margin: 0 0 10px; font-size: 12px; }
+.project-directory ul { list-style: none; display: grid; gap: 4px; padding: 0; margin: 0; }
+.project-directory a { display: block; padding: 8px; color: #123e67; text-decoration: underline; border-radius: 5px; }
+.project-directory a:hover { background: #e8f1fa; }
+.project-directory :is(summary, a):focus-visible { outline: 2px solid #205b92; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .app-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .app-header .brand-badge { min-width: 0; }
+  .app-header .brand-meta { min-width: 0; flex: 1; }
+  .app-header .project-dropdown-select { max-width: 100%; width: 100%; }
+  .app-header .search-wrapper { order: 0; margin-top: 0; }
+  .app-header .header-actions { min-width: 0; flex-wrap: wrap; }
+  .app-header .header-actions .glass-btn { min-height: 34px; }
+  .app-header #baseStyleSelect { max-width: 112px; }
+}
