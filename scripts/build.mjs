@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { pages, scripts, mediaPattern, generatedBundles } from './assets.mjs';
 import { publicDataSource } from './public-data.mjs';
+import { unlocatedProjects } from '../inventory.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, 'dist');
@@ -12,11 +13,12 @@ if (path.dirname(output) !== path.resolve(root)) throw new Error('Unsafe build o
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 const entries = await readdir(root);
-const kingPark = { window: {} };
-runInNewContext(await readFile(path.join(root, 'kingpark_data.js'), 'utf8'), kingPark);
-const lotCodes = kingPark.window.KINGPARK_LOTS_3D.features.map(feature => feature.properties.code);
-await writeFile(path.join(output, 'kingpark_lot_codes.json'), JSON.stringify(lotCodes));
-const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'kingpark_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const adapter = await readFile(path.join(root, 'project_data_adapter.js'), 'utf8');
+const registry = { window: {} };
+runInNewContext(adapter, registry);
+const projects = registry.window.GHUB_DATA.projects;
+const projectByPage = new Map(Object.entries(projects).map(([key, project]) => [project.url, key]));
+const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;
@@ -34,13 +36,31 @@ for (const file of files) {
     await writeFile(path.join(output, file), result.outputFiles[0].contents);
   } else if (file.endsWith('.html') && file !== 'admin.html') {
     const html = await readFile(source, 'utf8');
-    await writeFile(path.join(output, file), html.replace('</head>', '<script src="site_runtime.js" defer></script>\n</head>'));
+    const project = projectByPage.get(file);
+    const page = project ? html.replace('<html', `<html data-inventory-project="${project}"`) : html;
+    await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
   } else {
     await copyFile(source, path.join(output, file));
   }
   const size = (await stat(path.join(output, file))).size;
   if (size > 25 * 1024 * 1024) throw new Error(`${file} exceeds Cloudflare's 25 MiB asset limit`);
   after += size;
+}
+for (const project of Object.keys(projects)) {
+  if (unlocatedProjects.has(project)) continue;
+  let codes;
+  if (project === 'maison') {
+    const metadata = JSON.parse(await readFile(path.join(root, 'maison_metadata.json'), 'utf8'));
+    codes = metadata.units.map(unit => unit.code);
+  } else {
+    const context = { window: {} };
+    const dataset = await readFile(path.join(preparedData, `${project}_data.js`), 'utf8');
+    runInNewContext(dataset, context);
+    runInNewContext(adapter, context);
+    codes = context.window.GHUB_DATA.getInventory(project).map(entry => entry.code);
+  }
+  if (!codes.length || codes.some(code => typeof code !== 'string' || !code)) throw new Error(`Danh mục mã căn không hợp lệ: ${project}`);
+  await writeFile(path.join(output, `inventory_codes_${project}.json`), JSON.stringify([...new Set(codes)]));
 }
 for (const [name, entry] of Object.entries(generatedBundles)) {
   const result = await build({

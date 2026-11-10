@@ -7,21 +7,22 @@
   const projectionLayer = 'kingpark-inventory-projection';
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  window.KingParkInventory = { mount, money, labels };
-  function mount({ map, toggle, is3D, detail, focus }) {
+  window.ProjectInventory = { mount, money, labels };
+  function mount({ project = 'kingpark', title, map, toggle, is3D, detail, focus }) {
     const G = window.QuyCanGeometry;
     const anchors = new Map();
-    let snapshot, selected, hovered, matrix, frame, interval, pending = false, zone = '';
+    let snapshot, selected, hovered, matrix, frame, interval, request, zone = '';
+    let limit = 100;
     let entries = [];
     const panel = document.createElement('aside');
     panel.className = 'kp-inventory';
-    panel.id = 'kingparkInventory';
+    panel.id = 'projectInventory';
     panel.hidden = true;
-    panel.setAttribute('aria-label', 'Quỹ căn King Park');
-    panel.innerHTML = '<header><div><span>VINHOMES KING PARK</span><h2>Quỹ căn <small></small></h2></div><button type="button" data-close aria-label="Thu gọn quỹ căn">×</button></header>' +
+    panel.setAttribute('aria-label', 'Quỹ căn dự án');
+    panel.innerHTML = '<header><div><span data-project-name></span><h2>Quỹ căn <small></small></h2></div><button type="button" data-close aria-label="Thu gọn quỹ căn">×</button></header>' +
       '<div class="kp-inventory-filters"><input type="search" aria-label="Tìm trong quỹ căn" placeholder="Tìm mã căn, loại hình…"><select aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option></select></div>' +
       '<div class="kp-inventory-tools"><button type="button" data-fit>Xem toàn quỹ</button><button type="button" data-points aria-pressed="true">Điểm &amp; đường nối</button></div>' +
-      '<div class="kp-inventory-list"></div><footer><span role="status">Đang tải bảng hàng…</span><button type="button" data-refresh aria-label="Làm mới quỹ căn">↻</button></footer>';
+      '<div class="kp-inventory-list"></div><button type="button" data-more hidden>Xem thêm</button><footer><span role="status">Đang tải bảng hàng…</span><button type="button" data-refresh aria-label="Làm mới quỹ căn">↻</button></footer>';
     const layer = document.createElement('div');
     layer.className = 'kp-inventory-map';
     layer.hidden = true;
@@ -39,13 +40,15 @@
     const fit = panel.querySelector('[data-fit]');
     const points = panel.querySelector('[data-points]');
     const refreshButton = panel.querySelector('[data-refresh]');
+    const more = panel.querySelector('[data-more]');
+    more.onclick = () => { limit += 100; render(); };
     for (const [value, label] of Object.entries(labels)) status.add(new Option(label, value));
     toggle.setAttribute('aria-controls', panel.id);
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => panel.hidden ? open() : close());
     toggle.disabled = false;
     panel.querySelector('[data-close]').onclick = () => { close(); toggle.focus(); };
-    search.oninput = status.onchange = render;
+    search.oninput = status.onchange = () => { limit = 100; render(); };
     fit.onclick = () => fitEntries(entries);
     points.onclick = () => { points.setAttribute('aria-pressed', String(points.getAttribute('aria-pressed') !== 'true')); schedule(); };
     refreshButton.onclick = refresh;
@@ -61,7 +64,7 @@
     }).observe(panel);
 
     function addProjection() {
-      if (panel.hidden || map.getLayer(projectionLayer)) return;
+      if (!map || project !== 'kingpark' || panel.hidden || map.getLayer(projectionLayer)) return;
       map.addLayer({
         id: projectionLayer, type: 'custom', renderingMode: '3d',
         render(gl, input) {
@@ -70,22 +73,28 @@
         }
       });
     }
-    map.on('style.load', addProjection);
+    map?.on('style.load', addProjection);
 
     function open() {
       panel.hidden = false;
-      document.body.classList.add('kp-inventory-open');
       toggle.setAttribute('aria-expanded', 'true');
-      if (!anchors.size) {
-        for (const feature of window.KINGPARK_LOTS_3D.features) {
+      prepare();
+      refresh();
+      interval = setInterval(refresh, 60000);
+    }
+    function prepare() {
+      const pinsEnabled = !!map && project === 'kingpark';
+      document.body.classList.toggle('kp-inventory-open', pinsEnabled);
+      fit.hidden = points.hidden = !pinsEnabled;
+      panel.querySelector('[data-project-name]').textContent = window.GHUB_DATA?.projects[project]?.title || title || project;
+      if (pinsEnabled && !anchors.size) {
+        for (const feature of window.KINGPARK_LOTS_3D?.features || []) {
           const position = G.anchor(feature);
           if (position) anchors.set(feature.properties.code, { position, height: Number(feature.properties.height) || 0 });
         }
       }
       addProjection();
       render();
-      refresh();
-      interval = setInterval(refresh, 60000);
     }
     function close() {
       panel.hidden = layer.hidden = true;
@@ -93,33 +102,61 @@
       document.body.style.removeProperty('--kp-inventory-height');
       toggle.setAttribute('aria-expanded', 'false');
       clearInterval(interval);
-      if (map.getLayer(projectionLayer)) map.removeLayer(projectionLayer);
+      cancelRequest();
+      clearProjection();
+    }
+    function cancelRequest() {
+      request?.abort();
+      request = null;
+      refreshButton.disabled = false;
+    }
+    function clearProjection() {
+      if (map?.getLayer(projectionLayer)) map.removeLayer(projectionLayer);
       selected = hovered = matrix = null;
+      layer.hidden = true;
+    }
+    function setProject(next) {
+      if (project === next) return;
+      cancelRequest();
+      clearProjection();
+      project = next;
+      snapshot = null;
+      zone = search.value = status.value = '';
+      limit = 100;
+      if (!panel.hidden) {
+        prepare();
+        refresh();
+      }
     }
     async function refresh() {
-      if (pending || panel.hidden || document.hidden) return;
-      pending = refreshButton.disabled = true;
+      if (request || panel.hidden || document.hidden) return;
+      const controller = request = new AbortController();
+      refreshButton.disabled = true;
       try {
-        const response = await fetch('/api/inventory/kingpark', { cache: 'no-store' });
+        const response = await fetch('/api/inventory/' + encodeURIComponent(project), { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error();
         const updated = await response.json();
+        if (request !== controller) return;
         const changed = selected && JSON.stringify(snapshot?.units?.[selected]) !== JSON.stringify(updated.units?.[selected]);
         snapshot = updated;
-        if (changed && !panel.hidden && detailVisible()) focus(selected);
+        if (changed && project === 'kingpark' && !panel.hidden && detailVisible()) focus(selected);
       } catch {
-        snapshot = { ...snapshot, stale: true };
+        if (request === controller) snapshot = { ...snapshot, stale: true };
       } finally {
-        pending = refreshButton.disabled = false;
-        if (!panel.hidden) render();
+        if (request === controller) {
+          request = null;
+          refreshButton.disabled = false;
+          if (!panel.hidden) render();
+        }
       }
     }
     function render() {
       const query = normalize(search.value);
       const scroll = [list.scrollLeft, list.scrollTop];
       entries = Object.values(snapshot?.units || {}).flatMap(stock => {
-        const meta = window.KINGPARK_LOTS_META[stock.code];
-        const anchor = anchors.get(stock.code);
-        if (!meta || !anchor || (zone && zone !== meta.zone) || (status.value && stock.status !== status.value)) return [];
+        const meta = project === 'kingpark' ? window.KINGPARK_LOTS_META?.[stock.code] || {} : {};
+        const anchor = project === 'kingpark' ? anchors.get(stock.code) : null;
+        if ((zone && zone !== meta.zone) || (status.value && stock.status !== status.value)) return [];
         const lot = { ...stock, kind: stock.kind || meta.kind, area: stock.area || meta.area };
         if (query && !normalize([lot.code, lot.kind, window.KINGPARK_ZONES?.[meta.zone]?.name].join(' ')).includes(query)) return [];
         return [{ ...lot, ...anchor }];
@@ -132,29 +169,34 @@
       const cards = document.createDocumentFragment();
       if (!entries.length) {
         const empty = document.createElement('p');
-        empty.textContent = snapshot?.configured === false ? 'Quỹ căn sẽ xuất hiện sau khi kết nối bảng hàng King Park.' :
+        empty.textContent = snapshot?.configured === false ? 'Quỹ căn sẽ xuất hiện sau khi kết nối Google Sheet của dự án này.' :
           snapshot?.syncedAt ? 'Không có căn phù hợp.' : 'Danh sách quỹ căn đang chờ dữ liệu.';
         cards.append(empty);
       }
-      entries.forEach((lot, index) => {
-        const card = document.createElement('button');
-        card.type = 'button';
+      more.hidden = entries.length <= limit;
+      entries.slice(0, limit).forEach((lot, index) => {
+        const selectable = snapshot?.located !== false && !!focus;
+        const card = document.createElement(selectable ? 'button' : 'article');
+        if (selectable) {
+          card.type = 'button';
+          card.setAttribute('aria-pressed', String(selected === lot.code));
+          card.onclick = () => choose(lot);
+        }
         card.dataset.code = lot.code;
-        card.setAttribute('aria-pressed', String(selected === lot.code));
         const title = document.createElement('strong');
         title.textContent = (index + 1) + ' · ' + lot.code + ' · ' + labels[lot.status];
         const detail = document.createElement('span');
-        detail.textContent = lot.kind + ' · Đất ' + area(lot.area) + ' · Xây ' + area(lot.builtArea);
+        detail.textContent = [lot.kind, 'DT ' + area(lot.area), lot.builtArea && 'DT xây ' + area(lot.builtArea)].filter(Boolean).join(' · ');
         const price = document.createElement('span');
         price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + money(lot.price);
         card.append(title, detail, price);
-        card.onclick = () => choose(lot);
         cards.append(card);
       });
       const focused = list.contains(document.activeElement) ? document.activeElement.dataset.code : null;
       list.replaceChildren(cards);
       list.scrollTo(...scroll);
       if (focused) [...list.children].find(card => card.dataset.code === focused)?.focus({ preventScroll: true });
+      if (snapshot?.located === false && snapshot.syncedAt) sync.textContent += ' · Chưa có vị trí theo mã';
       schedule();
     }
     function select(code) {
@@ -182,14 +224,20 @@
         left: compact ? 36 : Math.min(bounds.width / 2, rect.right - bounds.left + 20) };
     }
     function choose(lot) {
-      focus(lot.code);
+      select(lot.code);
+      if (focus(lot.code) === false) {
+        sync.textContent = 'Sa bàn chưa sẵn sàng để mở mã này.';
+        return;
+      }
+      if (!map || !lot.position) return;
       const p = padding();
       map.easeTo({ center: lot.position, zoom: Math.max(map.getZoom(), 19), offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2], duration: 800 });
     }
     function fitEntries(lots) {
-      if (!lots.length) return;
+      const positioned = lots.filter(lot => lot.position);
+      if (!positioned.length) return;
       const bounds = new maplibregl.LngLatBounds();
-      for (const lot of lots) bounds.extend(lot.position);
+      for (const lot of positioned) bounds.extend(lot.position);
       map.fitBounds(bounds, { padding: padding(), maxZoom: 19, duration: 900 });
     }
     function schedule() {
@@ -206,6 +254,7 @@
       const compact = matchMedia('(max-width: 760px)').matches;
       const groups = new Map();
       entries.forEach((lot, index) => {
+        if (!lot.position) return;
         const coordinate = maplibregl.MercatorCoordinate.fromLngLat(lot.position, is3D() ? lot.height : 0);
         const point = G.project(matrix, coordinate, rect.width, rect.height);
         if (!point) return;
@@ -248,6 +297,6 @@
         svg.append(line);
       }
     }
-    return { close, select, setZone(value) { zone = value; if (!panel.hidden) render(); }, getLot(code) { return snapshot?.units?.[code]; } };
+    return { close, select, setProject, setZone(value) { zone = value; if (!panel.hidden) render(); }, getLot(code) { return snapshot?.units?.[code]; } };
   }
 })();

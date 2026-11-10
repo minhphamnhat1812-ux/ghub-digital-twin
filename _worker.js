@@ -1,8 +1,9 @@
 /** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
 import initialCmsState from './cms_db.json' with { type: 'json' };
-import { readGoogleInventory } from './inventory.mjs';
+import { inventorySource, readGoogleInventory, unlocatedProjects } from './inventory.mjs';
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
+const INVENTORY_PROJECTS = new Set([...PROJECTS, 'oceanpark']);
 const ACTIONS = new Set(['update_unit', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
 const MAX_BODY = 1024 * 1024;
 
@@ -189,32 +190,40 @@ export class CmsStore {
     this.storage = context.storage;
     this.env = env;
     this.attempts = new Map();
-    this.inventoryRefresh = null;
+    this.inventoryRefreshes = new Map();
   }
-  async kingParkInventory() {
-    if (!this.inventoryRefresh) {
-      this.inventoryRefresh = this.refreshKingParkInventory().finally(() => { this.inventoryRefresh = null; });
+  async projectInventory(project) {
+    if (!INVENTORY_PROJECTS.has(project)) throw new ApiError(404, 'Dự án không tồn tại.');
+    if (!this.inventoryRefreshes.has(project)) {
+      this.inventoryRefreshes.set(project, this.refreshInventory(project).finally(() => this.inventoryRefreshes.delete(project)));
     }
-    return this.inventoryRefresh;
+    return this.inventoryRefreshes.get(project);
   }
-  async refreshKingParkInventory() {
-    const { KINGPARK_SHEETS_ID: sheetId, KINGPARK_SHEETS_GID: gid, ASSETS } = this.env;
-    const empty = { units: {}, syncedAt: null, stale: false };
-    if (!sheetId || !gid) return { ...empty, configured: false };
-    const key = 'kingpark_inventory';
+  async refreshInventory(project) {
+    const source = inventorySource(this.env, project);
+    const located = !unlocatedProjects.has(project);
+    const empty = { units: {}, syncedAt: null, stale: false, located };
+    if (!source) return { ...empty, configured: false };
+    const { sheetId, gid } = source;
+    const key = project + '_inventory';
     const previous = await this.storage.get(key);
     const sameSource = previous?.sheetId === sheetId && previous?.gid === gid;
-    if (sameSource && Date.now() - previous.checkedAt < 60000) return previous.snapshot;
+    if (sameSource && Date.now() - previous.checkedAt < 60000) return { ...previous.snapshot, located };
     const checkedAt = Date.now();
     let snapshot;
     try {
-      const asset = await ASSETS.fetch(new Request('https://assets.internal/kingpark_lot_codes.json'));
-      if (!asset.ok) throw new Error('Thiếu danh mục mã lô King Park.');
-      const result = await readGoogleInventory({ sheetId, gid }, await asset.json());
-      if (result.sourceCount && !result.matchedCount) throw new Error('Không có mã lô King Park.');
-      snapshot = { configured: true, units: result.units, syncedAt: new Date(checkedAt).toISOString(), stale: false };
+      let codes = null;
+      if (located) {
+        const asset = await this.env.ASSETS.fetch(new Request(`https://assets.internal/inventory_codes_${project}.json`));
+        if (!asset.ok) throw new Error('Thiếu danh mục mã căn của dự án.');
+        codes = await asset.json();
+        if (!Array.isArray(codes) || !codes.length) throw new Error('Danh mục mã căn trống.');
+      }
+      const result = await readGoogleInventory(source, codes);
+      if (located && result.sourceCount && !result.matchedCount) throw new Error('Không có mã căn khớp với sa bàn.');
+      snapshot = { ...empty, configured: true, units: result.units, syncedAt: new Date(checkedAt).toISOString() };
     } catch {
-      snapshot = { ...(sameSource ? previous.snapshot : empty), configured: true, stale: true };
+      snapshot = { ...(sameSource ? previous.snapshot : empty), configured: true, stale: true, located };
     }
     await this.storage.put(key, { sheetId, gid, checkedAt, snapshot });
     return snapshot;
@@ -222,7 +231,7 @@ export class CmsStore {
   async fetch(request) {
     try {
       const input = await request.json();
-      if (input.operation === 'kingpark_inventory') return json(await this.kingParkInventory());
+      if (input.operation === 'project_inventory') return json(await this.projectInventory(input.project));
       if (input.operation === 'login_attempt') {
         const now = Date.now();
         for (const [key, entry] of this.attempts) if (entry.until <= now) this.attempts.delete(key);
@@ -261,16 +270,17 @@ export default {
       if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: 'GET, POST, OPTIONS' } });
-      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/inventory/kingpark'];
-      if (!known.includes(path)) throw new ApiError(404, 'Endpoint API không tồn tại.');
+      const inventoryProject = path.match(/^\/api\/inventory\/([a-z]+)$/)?.[1];
+      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
+      if (!(INVENTORY_PROJECTS.has(inventoryProject) || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
       const allowed = ['/api/admin/auth', '/api/admin/save'].includes(path) ? 'POST' : 'GET';
       if (request.method !== allowed) {
         const response = json({ ok: false, error: `Sử dụng phương thức ${allowed}.` }, 405);
         response.headers.set('Allow', allowed);
         return response;
       }
-      if (path === '/api/inventory/kingpark') {
-        return await store(env, { operation: 'kingpark_inventory' }, 'kingpark-inventory');
+      if (inventoryProject) {
+        return await store(env, { operation: 'project_inventory', project: inventoryProject }, inventoryProject + '-inventory');
       }
       if (path === '/api/admin/auth') {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');

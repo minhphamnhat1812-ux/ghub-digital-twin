@@ -217,9 +217,6 @@
 
     </style>
     <link rel="stylesheet" href="lowrise_responsive.css">
-    <link rel="stylesheet" href="kingpark_inventory.css">
-    <script src="inventory_geometry.js" defer></script>
-    <script src="kingpark_inventory.js" defer></script>
 </head>
 <body>
     <div id="map"></div>
@@ -373,7 +370,7 @@
                 buildZoneBar();
                 setupInteractions();
                 updateStats();
-                inventory = window.KingParkInventory.mount({
+                inventory = window.ProjectInventory.mount({
                     map, toggle: document.getElementById('kingparkInventoryToggle'), is3D: () => is3D,
                     detail: document.getElementById('drawerPanel'),
                     focus: code => openLotDetail(code, false)
@@ -555,9 +552,9 @@
             drawer.style.display = 'flex';
 
             const stock = inventory?.getLot(code);
-            const statusLabel = stock ? window.KingParkInventory.labels[stock.status] :
+            const statusLabel = stock ? window.ProjectInventory.labels[stock.status] :
                 u.status === 'available' ? 'Đang mở bán' : (u.status === 'locked' ? 'Đang khóa' : (u.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
-            const price = stock ? window.KingParkInventory.money(stock.price) : u.price ? u.price + ' tỷ VNĐ' : 'Liên hệ';
+            const price = stock ? window.ProjectInventory.money(stock.price) : u.price ? u.price + ' tỷ VNĐ' : 'Liên hệ';
 
             body.innerHTML = `
                 <div class="unit-card">

@@ -1,6 +1,19 @@
 /** Read-only Google Sheets inventory. Only explicitly selected sales fields leave this module. */
 const plain = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').trim().toLowerCase().replace(/\s+/g, ' ');
 const normalizeCode = value => String(value ?? '').trim().toUpperCase().replace(/[–—−]/g, '-').replace(/\s*-\s*/g, '-');
+export const unlocatedProjects = new Set(['vinhomes', 'oceanpark']);
+
+export function inventorySource(env, project) {
+  const sources = env.PROJECT_INVENTORY_SHEETS ? JSON.parse(env.PROJECT_INVENTORY_SHEETS) : {};
+  if (Object.hasOwn(sources, project)) {
+    const source = sources[project];
+    return { sheetId: String(source?.sheetId ?? ''), gid: String(source?.gid ?? '') };
+  }
+  if (project === 'kingpark' && env.KINGPARK_SHEETS_ID && env.KINGPARK_SHEETS_GID) {
+    return { sheetId: env.KINGPARK_SHEETS_ID, gid: env.KINGPARK_SHEETS_GID };
+  }
+  return null;
+}
 function kindName(value) {
   const kinds = { dl: 'Biệt thự đơn lập', 'don lap': 'Biệt thự đơn lập', sl: 'Biệt thự song lập', 'song lap': 'Biệt thự song lập', lk: 'Nhà liền kề', 'lien ke': 'Nhà liền kề', sh: 'Shophouse' };
   return kinds[plain(value)] || String(value ?? '').trim().slice(0, 100);
@@ -44,7 +57,8 @@ function priceVI(value) {
 }
 
 export function inventoryFromCSV(text, knownCodes) {
-  const rows = parseCSV(text), catalog = new Set(knownCodes);
+  const rows = parseCSV(text);
+  const catalog = knownCodes && new Map(knownCodes.map(code => [normalizeCode(code), code]));
   const headerIndex = rows.findIndex(row => row.some(cell => ['ma can', 'ma lo', 'code'].includes(plain(cell))));
   if (headerIndex < 0 || headerIndex > 20) throw new Error('Không tìm thấy cột Mã căn trong bảng hàng.');
   const headers = rows[headerIndex].map(plain);
@@ -61,10 +75,11 @@ export function inventoryFromCSV(text, knownCodes) {
   const units = Object.create(null), seen = new Set();
   let sourceCount = 0, matchedCount = 0;
   for (let index = headerIndex + 1; index < rows.length; index++) {
-    const row = rows[index], code = normalizeCode(row[codeColumn]);
-    if (!code) continue; // Section headings and empty rows are not inventory.
+    const row = rows[index], rawCode = normalizeCode(row[codeColumn]);
+    if (!rawCode) continue;
     sourceCount++;
-    if (!catalog.has(code)) continue;
+    const code = catalog ? catalog.get(rawCode) : /^[A-Z0-9][A-Z0-9._/-]{0,63}$/.test(rawCode) ? rawCode : null;
+    if (!code) continue;
     matchedCount++;
     if (seen.has(code)) { delete units[code]; continue; }
     seen.add(code);
