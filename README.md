@@ -19,9 +19,9 @@ Trong **Settings → Variables and Secrets** của Worker, thêm secret `PROJECT
 }
 ```
 
-Mã dự án được hỗ trợ gồm `vinhomes`, `hsg`, `lep`, `mgc`, `parkland`, `cityon`, `alluvia`, `vgg`, `vgp`, `magnolia`, `maison`, `kingpark`, `hvb`, `vhhl` và `oceanpark`. Có thể dùng chung một tài liệu với tab riêng cho mỗi dự án. Cấu hình cũ `KINGPARK_SHEETS_ID` và `KINGPARK_SHEETS_GID` vẫn dùng được nếu JSON chưa có mục `kingpark`.
+Mã dự án được hỗ trợ gồm `vinhomes`, `hsg`, `lep`, `mgc`, `parkland`, `cityon`, `alluvia`, `vgg`, `vgp`, `magnolia`, `maison`, `kingpark`, `hvb`, `vhhl` và `oceanpark`. Có thể dùng chung một tài liệu với tab riêng cho mỗi dự án. Để cấu hình độc lập, đặt secret `PROJECT_INVENTORY_SHEET_<MÃ_DỰ_ÁN_IN_HOA>` (ví dụ `PROJECT_INVENTORY_SHEET_MGC`) với JSON `{"sheetId":"…","gid":"…"}`. Secret riêng được ưu tiên cho dự án đó. Cấu hình cũ `KINGPARK_SHEETS_ID` và `KINGPARK_SHEETS_GID` vẫn dùng được nếu JSON chưa có mục `kingpark`.
 
-Tab cần tải được dưới dạng CSV, có cột **Mã căn** hoặc **Mã lô** và **Giá bán** (VNĐ) hoặc **Giá gồm VAT và KPBT**. Có thể thêm **Loại hình**, **Diện tích đất** hoặc **Diện tích**, **DTXD**, **Hướng**, **Trạng thái** và **Hiển thị**. Chỉ kết nối bảng hàng được phép công khai. Các cột ngoài danh sách trên không xuất hiện trong API. Mã trùng bị bỏ qua. Hai bản đồ Olympic và Ocean Park hiển thị bảng hàng mà chưa định vị theo mã. Các dự án còn lại chỉ hiển thị mã khớp với danh mục sa bàn.
+Tab cần tải được dưới dạng CSV, có cột **Mã căn** hoặc **Mã lô** và **Giá bán** (VNĐ) hoặc **Giá gồm VAT và KPBT**. Nếu cột giá tổng của bảng MGC để trống, Quỹ căn hiển thị cột TTS đã gồm VAT và KPBT dưới nhãn **Giá TTS**. Có thể thêm **Loại hình**, **Diện tích đất** hoặc **Diện tích**, **DTXD**, **Hướng**, **Trạng thái** và **Hiển thị**. Chỉ kết nối bảng hàng được phép công khai. Các cột ngoài danh sách trên không xuất hiện trong API. Mã trùng bị bỏ qua. Hai bản đồ Olympic và Ocean Park hiển thị bảng hàng mà chưa định vị theo mã. Các dự án còn lại chỉ hiển thị mã khớp với danh mục sa bàn.
 
 ## Chạy cục bộ
 
