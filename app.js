@@ -4534,7 +4534,7 @@ document.addEventListener('DOMContentLoaded', () => {
       { available: 'Đang mở bán', sold: 'Đã bán', locked: 'Đang khóa', deposited: 'Đã cọc', none: 'Chưa có trong bảng hàng' }[p.cmsStatus || p.status] || 'Liên hệ';
     showInspector({ type: info.title, title: `Mã ${info.lots ? 'lô' : 'căn'}: ${entry.code}`,
       area: `${p.area || p.areaNet || p.areaUseable || '—'} m² · ${p.kind || p.unitTypeLabel || p.unitType || 'Căn hộ'}`,
-      desc: `${p.f || p.floorCode ? `Tầng: <strong>${escapeHtml(p.f || p.floorCode)}</strong><br>` : ''}Trạng thái: <strong>${status}</strong><br>Giá tham khảo: <strong>${price}</strong>${info.url ? `<br><br><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng ↗</a>` : ''}`,
+      desc: `${p.f || p.floorCode ? `Tầng: <strong>${escapeHtml(p.f || p.floorCode)}</strong><br>` : ''}Trạng thái: <strong>${status}</strong><br>${stock?.priceBasis === 'tts' ? 'Giá TTS tham khảo' : 'Giá tham khảo'}: <strong>${price}</strong>${info.url ? `<br><br><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng ↗</a>` : ''}`,
       status, center, zoom: info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0 });
     selectedUnitMarker?.remove();
     const label = document.createElement('div');

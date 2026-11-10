@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker, { CmsStore } from '../_worker.js';
-import { inventoryFromCSV } from '../inventory.mjs';
+import { inventoryFromCSV, inventorySource } from '../inventory.mjs';
 
 const header = 'Mã căn,Giá gồm VAT và KPBT,Loại hình,DTĐ,DTXD,Hướng,Trạng thái,Hiển thị,STK';
 const row = 'DLTH-135,7.200.000.000,SH,"96,5",270,ĐB,Đặt cọc,Có,private';
@@ -74,4 +74,30 @@ test('Inventory routes keep sources, catalogs, and cached results separate by pr
   assert.deepEqual(await (await get('vgp')).json(), vgp);
   assert.equal(sheet.mock.callCount(), 3);
   assert.equal((await get('unknown')).status, 404);
+});
+
+test('Masteri Grand Coast uses net area and falls back to the labeled TTS price', () => {
+  const csv = [
+    'Mã căn,Loại căn,DT tim tường (m2),DT thông thủy (m2),"Giá Full có VAT, KPBT\n(tạm tính)","TTS (tạm tính)\n(Đã bao gồm VAT+KPBT)",Tình trạng,Thưởng Sale',
+    'C5L1-01-01,1BR+,"52,5","48,5",,4.500.000.000,CN VBTT,private',
+    'C5L1-01-02,2BR,75,70,5.500.000.000,5.000.000.000,-,private'
+  ].join('\n');
+  const { units } = inventoryFromCSV(csv, ['C5L1-01-01', 'C5L1-01-02']);
+  assert.deepEqual(units['C5L1-01-01'], {
+    code: 'C5L1-01-01', status: 'listed', price: 4500000000, priceBasis: 'tts',
+    area: 48.5, builtArea: null, kind: '1BR+', direction: ''
+  });
+  assert.equal(units['C5L1-01-02'].price, 5500000000);
+  assert.equal(units['C5L1-01-02'].priceBasis, undefined);
+});
+
+test('A dedicated Sheet binding only overrides its own project', () => {
+  const vgp = { sheetId: 'vgp-source', gid: '7' };
+  const mgc = { sheetId: 'mgc-source', gid: '0' };
+  const env = {
+    PROJECT_INVENTORY_SHEETS: JSON.stringify({ vgp, mgc: vgp }),
+    PROJECT_INVENTORY_SHEET_MGC: JSON.stringify(mgc)
+  };
+  assert.deepEqual(inventorySource(env, 'vgp'), vgp);
+  assert.deepEqual(inventorySource(env, 'mgc'), mgc);
 });

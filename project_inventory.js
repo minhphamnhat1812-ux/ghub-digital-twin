@@ -188,7 +188,7 @@
         const detail = document.createElement('span');
         detail.textContent = [lot.kind, 'DT ' + area(lot.area), lot.builtArea && 'DT xây ' + area(lot.builtArea)].filter(Boolean).join(' · ');
         const price = document.createElement('span');
-        price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + money(lot.price);
+        price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + (lot.priceBasis === 'tts' ? 'Giá TTS ' : '') + money(lot.price);
         card.append(title, detail, price);
         cards.append(card);
       });

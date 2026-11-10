@@ -4,9 +4,10 @@ const normalizeCode = value => String(value ?? '').trim().toUpperCase().replace(
 export const unlocatedProjects = new Set(['vinhomes', 'oceanpark']);
 
 export function inventorySource(env, project) {
-  const sources = env.PROJECT_INVENTORY_SHEETS ? JSON.parse(env.PROJECT_INVENTORY_SHEETS) : {};
-  if (Object.hasOwn(sources, project)) {
-    const source = sources[project];
+  const dedicated = env['PROJECT_INVENTORY_SHEET_' + project.toUpperCase()];
+  const sources = !dedicated && env.PROJECT_INVENTORY_SHEETS ? JSON.parse(env.PROJECT_INVENTORY_SHEETS) : {};
+  if (dedicated || Object.hasOwn(sources, project)) {
+    const source = dedicated ? JSON.parse(dedicated) : sources[project];
     return { sheetId: String(source?.sheetId ?? ''), gid: String(source?.gid ?? '') };
   }
   if (project === 'kingpark' && env.KINGPARK_SHEETS_ID && env.KINGPARK_SHEETS_GID) {
@@ -64,14 +65,15 @@ export function inventoryFromCSV(text, knownCodes) {
   const headers = rows[headerIndex].map(plain);
   const column = (...names) => headers.findIndex(cell => names.includes(cell));
   const codeColumn = column('ma can', 'ma lo', 'code');
-  const totalColumn = column('gia gom vat va kpbt', 'gia ban', 'gia ban (vnd)', 'price', 'gia');
-  if (totalColumn < 0) throw new Error('Không tìm thấy cột giá bán hoặc Giá gồm VAT và KPBT.');
-  const areaColumn = column('dtd', 'dien tich', 'dien tich dat', 'area');
+  const totalColumn = column('gia gom vat va kpbt', 'gia full co vat, kpbt (tam tinh)', 'gia ban', 'gia ban (vnd)', 'price', 'gia');
+  const ttsColumn = column('tts (tam tinh) (da bao gom vat+kpbt)');
+  if (totalColumn < 0 && ttsColumn < 0) throw new Error('Không tìm thấy cột giá bán hoặc giá TTS.');
+  const areaColumn = column('dtd', 'dien tich', 'dien tich dat', 'area', 'dt thong thuy (m2)');
   const buildColumn = column('dtxd', 'dien tich xay dung');
   const statusColumn = column('trang thai', 'status');
   const showColumn = column('hien thi', 'hien thi web', 'display');
   const directionColumn = column('huong', 'direction');
-  const kindColumn = column('loai hinh', 'loai hinh can', 'kind', 'type');
+  const kindColumn = column('loai hinh', 'loai hinh can', 'loai can', 'kind', 'type');
   const units = Object.create(null), seen = new Set();
   let sourceCount = 0, matchedCount = 0;
   for (let index = headerIndex + 1; index < rows.length; index++) {
@@ -90,10 +92,15 @@ export function inventoryFromCSV(text, knownCodes) {
       status = statuses[plain(row[statusColumn])];
       if (!['listed', 'available', 'deposit', 'sold', 'locked'].includes(status)) continue;
     }
-    const price = priceVI(row[totalColumn]);
-    if (String(row[totalColumn] ?? '').trim() && !price) continue;
+    const total = String(row[totalColumn] ?? '').trim();
+    const tts = String(row[ttsColumn] ?? '').trim();
+    const useTts = !total && !!tts;
+    const priceText = useTts ? tts : total;
+    const price = priceVI(priceText);
+    if (priceText && !price) continue;
     units[code] = {
-      code, status, price, area: areaVI(row[areaColumn]), builtArea: areaVI(row[buildColumn]),
+      code, status, price, ...(useTts ? { priceBasis: 'tts' } : {}),
+      area: areaVI(row[areaColumn]), builtArea: areaVI(row[buildColumn]),
       kind: kindName(row[kindColumn]), direction: directionName(row[directionColumn])
     };
   }
