@@ -6,6 +6,23 @@ Website: [map.phamduyluc.com](https://map.phamduyluc.com). [Trang quản trị](
 
 Repository private này đã kết nối Cloudflare Workers Builds: push vào `main` sẽ chạy kiểm tra, build và triển khai production. Secret quản trị nằm trong Cloudflare, không nằm trong repository.
 
+## Quỹ căn Google Sheets theo dự án
+
+Mở **Quỹ căn** trên sa bàn riêng hoặc sau khi chọn dự án ở bản đồ tổng hợp. Hai trang đọc cùng nguồn của dự án. Danh sách tự làm mới mỗi phút khi đang mở và giữ bản đồng bộ thành công gần nhất nếu nguồn tạm gián đoạn.
+
+Trong **Settings → Variables and Secrets** của Worker, thêm secret `PROJECT_INVENTORY_SHEETS` chứa một đối tượng JSON. Mỗi khóa là mã dự án. `sheetId` là phần sau `/spreadsheets/d/` trong liên kết Google Sheets và `gid` xác định tab, kể cả tab có `gid=0`.
+
+```json
+{
+  "kingpark": { "sheetId": "<ID Google Sheet King Park>", "gid": "0" },
+  "vgp": { "sheetId": "<ID Google Sheet Cần Giờ>", "gid": "79996549" }
+}
+```
+
+Mã dự án được hỗ trợ gồm `vinhomes`, `hsg`, `lep`, `mgc`, `parkland`, `cityon`, `alluvia`, `vgg`, `vgp`, `magnolia`, `maison`, `kingpark`, `hvb`, `vhhl` và `oceanpark`. Có thể dùng chung một tài liệu với tab riêng cho mỗi dự án. Cấu hình cũ `KINGPARK_SHEETS_ID` và `KINGPARK_SHEETS_GID` vẫn dùng được nếu JSON chưa có mục `kingpark`.
+
+Tab cần tải được dưới dạng CSV, có cột **Mã căn** hoặc **Mã lô** và **Giá bán** (VNĐ) hoặc **Giá gồm VAT và KPBT**. Có thể thêm **Loại hình**, **Diện tích đất** hoặc **Diện tích**, **DTXD**, **Hướng**, **Trạng thái** và **Hiển thị**. Chỉ kết nối bảng hàng được phép công khai. Các cột ngoài danh sách trên không xuất hiện trong API. Mã trùng bị bỏ qua. Hai bản đồ Olympic và Ocean Park hiển thị bảng hàng mà chưa định vị theo mã. Các dự án còn lại chỉ hiển thị mã khớp với danh mục sa bàn.
+
 ## Chạy cục bộ
 
 Yêu cầu Node.js 22 trở lên.

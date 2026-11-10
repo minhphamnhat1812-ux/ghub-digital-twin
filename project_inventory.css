@@ -1,0 +1,53 @@
+.kp-inventory[hidden], .kp-inventory-map[hidden] { display: none; }
+.project-inventory-toggle {
+  position: fixed; z-index: 33; bottom: max(54px, calc(env(safe-area-inset-bottom) + 42px)); left: 12px;
+  padding: 8px 12px; color: #fff; background: #163039; border: 1px solid #71918c;
+  border-radius: 9px; font: 600 13px Inter, sans-serif; cursor: pointer;
+}
+.project-inventory-toggle[aria-expanded="true"] { visibility: hidden; }
+.kp-inventory {
+  position: fixed; z-index: 32; top: min(220px, 34vh); bottom: 48px; left: 12px; width: min(310px, 35vw);
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; box-sizing: border-box;
+  color: #eaf3f0; background: #0c2027; border: 1px solid #45615f; border-radius: 16px;
+  box-shadow: 0 14px 35px #08161a66; font: 13px 'Be Vietnam Pro', sans-serif;
+}
+.kp-inventory header, .kp-inventory footer, .kp-inventory-filters, .kp-inventory-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.kp-inventory header span, .kp-inventory footer span { color: #b5c9c3; font-size: 10px; }
+.kp-inventory h2 { margin: 3px 0 0; font-size: 18px; }
+.kp-inventory h2 small { color: #ffd38d; padding-left: 4px; }
+.kp-inventory button, .kp-inventory select, .kp-inventory input {
+  font: inherit; color: inherit; border: 1px solid #45615f; background: #163039;
+  border-radius: 7px; padding: 6px 8px;
+}
+.kp-inventory input { width: 100%; min-width: 0; }
+.kp-inventory select { max-width: 50%; }
+.kp-inventory button { cursor: pointer; }
+.kp-inventory button:disabled { opacity: .55; cursor: default; }
+.kp-inventory button:focus-visible, .kp-inventory select:focus-visible, .kp-inventory input:focus-visible { outline: 2px solid #ffd38d; outline-offset: 1px; }
+.kp-inventory-tools { justify-content: flex-start; flex-wrap: wrap; }
+.kp-inventory-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.kp-inventory-list p { margin: 3px 0; line-height: 1.45; }
+.kp-inventory-list :is(button, article) { display: grid; gap: 4px; text-align: left; flex-shrink: 0; }
+.kp-inventory-list article { border: 1px solid #45615f; border-radius: 7px; padding: 6px 8px; }
+.kp-inventory-list span { color: #c5d8d2; font-size: 11px; }
+.kp-inventory-list button[aria-pressed="true"], .kp-inventory-list button:hover, .kp-inventory-tools button[aria-pressed="true"] { border-color: #ffc977; }
+.kp-inventory-map { position: fixed; z-index: 31; inset: 0; pointer-events: none; }
+.kp-inventory-map svg { position: absolute; width: 100%; height: 100%; }
+.kp-inventory-map line { stroke: #ffc977; stroke-width: 2; }
+.kp-inventory-map button {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+  min-width: 21px; min-height: 21px; padding: 2px 5px; border: 1px solid #ffd38d;
+  border-radius: 20px; color: #fff; background: #163039; font: 700 10px 'Be Vietnam Pro', sans-serif;
+}
+.kp-inventory-map button.is-active { z-index: 1; color: #17232a; background: #ffc977; }
+@media (max-width: 760px) {
+  .kp-inventory { top: auto; bottom: max(42px, calc(env(safe-area-inset-bottom) + 35px)); left: 8px; right: 8px; width: auto; max-height: 43dvh; gap: 5px; padding: 8px; }
+  .kp-inventory-list { flex: 0 1 auto; flex-direction: row; }
+  .kp-inventory-list :is(button, article) { max-width: 225px; }
+  .kp-inventory-open #drawerPanel, .kp-inventory-open #inspectorCard {
+    bottom: calc(var(--kp-inventory-height, 160px) + 48px) !important;
+    max-height: 25dvh; overflow-y: auto;
+  }
+}

@@ -1,0 +1,302 @@
+(function () {
+  'use strict';
+  const labels = { listed: 'Trong quỹ', available: 'Còn hàng', deposit: 'Đặt cọc', locked: 'Tạm giữ', sold: 'Đã bán' };
+  const money = amount => amount ? Number(amount / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' tỷ VNĐ' : 'Liên hệ';
+  const area = amount => amount ? Number(amount).toLocaleString('vi-VN') + ' m²' : 'Chưa có';
+  const normalize = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const projectionLayer = 'kingpark-inventory-projection';
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  window.ProjectInventory = { mount, money, labels };
+  function mount({ project = 'kingpark', title, map, toggle, is3D, detail, focus }) {
+    const G = window.QuyCanGeometry;
+    const anchors = new Map();
+    let snapshot, selected, hovered, matrix, frame, interval, request, zone = '';
+    let limit = 100;
+    let entries = [];
+    const panel = document.createElement('aside');
+    panel.className = 'kp-inventory';
+    panel.id = 'projectInventory';
+    panel.hidden = true;
+    panel.setAttribute('aria-label', 'Quỹ căn dự án');
+    panel.innerHTML = '<header><div><span data-project-name></span><h2>Quỹ căn <small></small></h2></div><button type="button" data-close aria-label="Thu gọn quỹ căn">×</button></header>' +
+      '<div class="kp-inventory-filters"><input type="search" aria-label="Tìm trong quỹ căn" placeholder="Tìm mã căn, loại hình…"><select aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option></select></div>' +
+      '<div class="kp-inventory-tools"><button type="button" data-fit>Xem toàn quỹ</button><button type="button" data-points aria-pressed="true">Điểm &amp; đường nối</button></div>' +
+      '<div class="kp-inventory-list"></div><button type="button" data-more hidden>Xem thêm</button><footer><span role="status">Đang tải bảng hàng…</span><button type="button" data-refresh aria-label="Làm mới quỹ căn">↻</button></footer>';
+    const layer = document.createElement('div');
+    layer.className = 'kp-inventory-map';
+    layer.hidden = true;
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    const pins = document.createElement('div');
+    layer.append(svg, pins);
+    document.body.append(panel, layer);
+
+    const list = panel.querySelector('.kp-inventory-list');
+    const search = panel.querySelector('input');
+    const status = panel.querySelector('select');
+    const count = panel.querySelector('small');
+    const sync = panel.querySelector('[role=status]');
+    const fit = panel.querySelector('[data-fit]');
+    const points = panel.querySelector('[data-points]');
+    const refreshButton = panel.querySelector('[data-refresh]');
+    const more = panel.querySelector('[data-more]');
+    more.onclick = () => { limit += 100; render(); };
+    for (const [value, label] of Object.entries(labels)) status.add(new Option(label, value));
+    toggle.setAttribute('aria-controls', panel.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => panel.hidden ? open() : close());
+    toggle.disabled = false;
+    panel.querySelector('[data-close]').onclick = () => { close(); toggle.focus(); };
+    search.oninput = status.onchange = () => { limit = 100; render(); };
+    fit.onclick = () => fitEntries(entries);
+    points.onclick = () => { points.setAttribute('aria-pressed', String(points.getAttribute('aria-pressed') !== 'true')); schedule(); };
+    refreshButton.onclick = refresh;
+    list.addEventListener('scroll', schedule, { passive: true });
+    list.addEventListener('pointerover', event => { hovered = event.target.closest('[data-code]')?.dataset.code; schedule(); });
+    list.addEventListener('pointerleave', () => { hovered = null; schedule(); });
+    window.addEventListener('resize', schedule);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !panel.hidden) refresh(); });
+    new ResizeObserver(() => {
+      if (panel.hidden) return;
+      document.body.style.setProperty('--kp-inventory-height', panel.offsetHeight + 'px');
+      schedule();
+    }).observe(panel);
+
+    function addProjection() {
+      if (!map || project !== 'kingpark' || panel.hidden || map.getLayer(projectionLayer)) return;
+      map.addLayer({
+        id: projectionLayer, type: 'custom', renderingMode: '3d',
+        render(gl, input) {
+          matrix = input?.defaultProjectionData?.mainMatrix || input;
+          schedule();
+        }
+      });
+    }
+    map?.on('style.load', addProjection);
+
+    function open() {
+      panel.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      prepare();
+      refresh();
+      interval = setInterval(refresh, 60000);
+    }
+    function prepare() {
+      const pinsEnabled = !!map && project === 'kingpark';
+      document.body.classList.toggle('kp-inventory-open', pinsEnabled);
+      fit.hidden = points.hidden = !pinsEnabled;
+      panel.querySelector('[data-project-name]').textContent = window.GHUB_DATA?.projects[project]?.title || title || project;
+      if (pinsEnabled && !anchors.size) {
+        for (const feature of window.KINGPARK_LOTS_3D?.features || []) {
+          const position = G.anchor(feature);
+          if (position) anchors.set(feature.properties.code, { position, height: Number(feature.properties.height) || 0 });
+        }
+      }
+      addProjection();
+      render();
+    }
+    function close() {
+      panel.hidden = layer.hidden = true;
+      document.body.classList.remove('kp-inventory-open');
+      document.body.style.removeProperty('--kp-inventory-height');
+      toggle.setAttribute('aria-expanded', 'false');
+      clearInterval(interval);
+      cancelRequest();
+      clearProjection();
+    }
+    function cancelRequest() {
+      request?.abort();
+      request = null;
+      refreshButton.disabled = false;
+    }
+    function clearProjection() {
+      if (map?.getLayer(projectionLayer)) map.removeLayer(projectionLayer);
+      selected = hovered = matrix = null;
+      layer.hidden = true;
+    }
+    function setProject(next) {
+      if (project === next) return;
+      cancelRequest();
+      clearProjection();
+      project = next;
+      snapshot = null;
+      zone = search.value = status.value = '';
+      limit = 100;
+      if (!panel.hidden) {
+        prepare();
+        refresh();
+      }
+    }
+    async function refresh() {
+      if (request || panel.hidden || document.hidden) return;
+      const controller = request = new AbortController();
+      refreshButton.disabled = true;
+      try {
+        const response = await fetch('/api/inventory/' + encodeURIComponent(project), { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const updated = await response.json();
+        if (request !== controller) return;
+        const changed = selected && JSON.stringify(snapshot?.units?.[selected]) !== JSON.stringify(updated.units?.[selected]);
+        snapshot = updated;
+        if (changed && project === 'kingpark' && !panel.hidden && detailVisible()) focus(selected);
+      } catch {
+        if (request === controller) snapshot = { ...snapshot, stale: true };
+      } finally {
+        if (request === controller) {
+          request = null;
+          refreshButton.disabled = false;
+          if (!panel.hidden) render();
+        }
+      }
+    }
+    function render() {
+      const query = normalize(search.value);
+      const scroll = [list.scrollLeft, list.scrollTop];
+      entries = Object.values(snapshot?.units || {}).flatMap(stock => {
+        const meta = project === 'kingpark' ? window.KINGPARK_LOTS_META?.[stock.code] || {} : {};
+        const anchor = project === 'kingpark' ? anchors.get(stock.code) : null;
+        if ((zone && zone !== meta.zone) || (status.value && stock.status !== status.value)) return [];
+        const lot = { ...stock, kind: stock.kind || meta.kind, area: stock.area || meta.area };
+        if (query && !normalize([lot.code, lot.kind, window.KINGPARK_ZONES?.[meta.zone]?.name].join(' ')).includes(query)) return [];
+        return [{ ...lot, ...anchor }];
+      });
+      count.textContent = entries.length.toLocaleString('vi-VN');
+      sync.textContent = snapshot?.syncedAt
+        ? (snapshot.stale ? 'Dữ liệu gần nhất · ' : 'Google Sheets · ') + new Date(snapshot.syncedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
+        : snapshot?.configured === false ? 'Chưa kết nối Google Sheets' : snapshot?.stale ? 'Chưa tải được bảng hàng' : 'Đang tải bảng hàng…';
+      fit.disabled = !entries.length;
+      const cards = document.createDocumentFragment();
+      if (!entries.length) {
+        const empty = document.createElement('p');
+        empty.textContent = snapshot?.configured === false ? 'Quỹ căn sẽ xuất hiện sau khi kết nối Google Sheet của dự án này.' :
+          snapshot?.syncedAt ? 'Không có căn phù hợp.' : 'Danh sách quỹ căn đang chờ dữ liệu.';
+        cards.append(empty);
+      }
+      more.hidden = entries.length <= limit;
+      entries.slice(0, limit).forEach((lot, index) => {
+        const selectable = snapshot?.located !== false && !!focus;
+        const card = document.createElement(selectable ? 'button' : 'article');
+        if (selectable) {
+          card.type = 'button';
+          card.setAttribute('aria-pressed', String(selected === lot.code));
+          card.onclick = () => choose(lot);
+        }
+        card.dataset.code = lot.code;
+        const title = document.createElement('strong');
+        title.textContent = (index + 1) + ' · ' + lot.code + ' · ' + labels[lot.status];
+        const detail = document.createElement('span');
+        detail.textContent = [lot.kind, 'DT ' + area(lot.area), lot.builtArea && 'DT xây ' + area(lot.builtArea)].filter(Boolean).join(' · ');
+        const price = document.createElement('span');
+        price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + money(lot.price);
+        card.append(title, detail, price);
+        cards.append(card);
+      });
+      const focused = list.contains(document.activeElement) ? document.activeElement.dataset.code : null;
+      list.replaceChildren(cards);
+      list.scrollTo(...scroll);
+      if (focused) [...list.children].find(card => card.dataset.code === focused)?.focus({ preventScroll: true });
+      if (snapshot?.located === false && snapshot.syncedAt) sync.textContent += ' · Chưa có vị trí theo mã';
+      schedule();
+    }
+    function select(code) {
+      selected = code;
+      hovered = null;
+      for (const card of list.children) {
+        if (card.dataset.code) card.setAttribute('aria-pressed', String(card.dataset.code === code));
+      }
+      const card = [...list.children].find(item => item.dataset.code === code);
+      card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      schedule();
+    }
+    function detailVisible() {
+      return detail && (detail.classList.contains('active') || detail.style.display === 'flex');
+    }
+    function padding() {
+      const compact = matchMedia('(max-width: 760px)').matches;
+      const rect = panel.getBoundingClientRect();
+      const bounds = map.getContainer().getBoundingClientRect();
+      const header = document.querySelector('#navKingPark, #zoneBar')?.getBoundingClientRect().bottom || 0;
+      const detailRect = selected && detailVisible() ? detail.getBoundingClientRect() : null;
+      const right = !compact && selected && detailRect?.width ? Math.min(bounds.width / 3, bounds.right - detailRect.left + 16) : 36;
+      return { top: Math.min(bounds.height / 3, Math.max(36, header - bounds.top + 26)), right,
+        bottom: compact ? Math.min(bounds.height * .6, bounds.bottom - (detailRect?.top || rect.top) + 16) : 36,
+        left: compact ? 36 : Math.min(bounds.width / 2, rect.right - bounds.left + 20) };
+    }
+    function choose(lot) {
+      select(lot.code);
+      if (focus(lot.code) === false) {
+        sync.textContent = 'Sa bàn chưa sẵn sàng để mở mã này.';
+        return;
+      }
+      if (!map || !lot.position) return;
+      const p = padding();
+      map.easeTo({ center: lot.position, zoom: Math.max(map.getZoom(), 19), offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2], duration: 800 });
+    }
+    function fitEntries(lots) {
+      const positioned = lots.filter(lot => lot.position);
+      if (!positioned.length) return;
+      const bounds = new maplibregl.LngLatBounds();
+      for (const lot of positioned) bounds.extend(lot.position);
+      map.fitBounds(bounds, { padding: padding(), maxZoom: 19, duration: 900 });
+    }
+    function schedule() {
+      if (!panel.hidden && !frame) frame = requestAnimationFrame(() => { frame = null; layout(); });
+    }
+    function layout() {
+      const show = !panel.hidden && points.getAttribute('aria-pressed') === 'true' && matrix;
+      layer.hidden = !show;
+      if (!show) return;
+      const rect = map.getContainer().getBoundingClientRect();
+      const rail = panel.getBoundingClientRect();
+      const active = hovered || selected;
+      const detailRect = active === selected && detailVisible() ? detail.getBoundingClientRect() : null;
+      const compact = matchMedia('(max-width: 760px)').matches;
+      const groups = new Map();
+      entries.forEach((lot, index) => {
+        if (!lot.position) return;
+        const coordinate = maplibregl.MercatorCoordinate.fromLngLat(lot.position, is3D() ? lot.height : 0);
+        const point = G.project(matrix, coordinate, rect.width, rect.height);
+        if (!point) return;
+        point.x += rect.left;
+        point.y += rect.top;
+        if (point.x < rect.left || point.x > rect.right || point.y < rect.top || point.y > rect.bottom ||
+            (point.x >= rail.left && point.x <= rail.right && point.y >= rail.top && point.y <= rail.bottom)) return;
+        const key = map.getZoom() >= 17.4 || lot.code === active ? lot.code : Math.floor(point.x / 52) + ':' + Math.floor(point.y / 52);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ ...point, lot, index });
+      });
+      pins.replaceChildren();
+      svg.replaceChildren();
+      for (const group of groups.values()) {
+        const point = group[0];
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.tabIndex = -1;
+        button.style.left = point.x + 'px';
+        button.style.top = point.y + 'px';
+        button.textContent = group.length > 1 ? group.length + ' căn' : String(point.index + 1);
+        button.setAttribute('aria-label', group.length > 1 ? 'Phóng tới cụm ' + group.length + ' căn' : 'Chọn căn ' + point.lot.code);
+        button.onclick = group.length > 1 ? () => fitEntries(group.map(item => item.lot)) : () => choose(point.lot);
+        pins.append(button);
+        if (group.length > 1 || point.lot.code !== active) continue;
+        button.classList.add('is-active');
+        const card = list.children[point.index]?.getBoundingClientRect();
+        const listRect = list.getBoundingClientRect();
+        if (!card || card.bottom <= listRect.top || card.top >= listRect.bottom || card.right <= listRect.left || card.left >= listRect.right) continue;
+        const line = document.createElementNS(svgNS, 'line');
+        const start = detailRect || rail;
+        const fromX = compact
+          ? Math.max(start.left + 12, Math.min(start.right - 12, detailRect ? point.x : card.left + card.width / 2))
+          : detailRect ? start.left : start.right;
+        const fromY = compact ? start.top : detailRect ? start.top + 44 : Math.max(listRect.top, Math.min(listRect.bottom, card.top + card.height / 2));
+        line.setAttribute('x1', fromX);
+        line.setAttribute('y1', fromY);
+        line.setAttribute('x2', point.x);
+        line.setAttribute('y2', point.y);
+        svg.append(line);
+      }
+    }
+    return { close, select, setProject, setZone(value) { zone = value; if (!panel.hidden) render(); }, getLot(code) { return snapshot?.units?.[code]; } };
+  }
+})();

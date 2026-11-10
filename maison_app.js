@@ -193,7 +193,7 @@
       });
       map.getCanvas().addEventListener('mouseleave', () => { $('floorHover').hidden = true; });
       window.MAISON_APP = { getMap: () => map, getLayer: () => layer, selectUnit, selectFloor, home, openLayout, closeLayout, getState: () => ({ selectedCode: selected?.code, tab, is2D, filters: filters(), layout: layoutView.isOpen() ? layoutView.getState() : null }) };
-      window.SHOWROOM_APP = { getMap: () => map, refreshAll() { renderUnits(); if (selected) { renderDetail(selected); layoutView.select(selected.code); } } };
+    window.SHOWROOM_APP = { getMap: () => map, selectUnit, refreshAll() { renderUnits(); if (selected) { renderDetail(selected); layoutView.select(selected.code); } } };
     } catch (error) { modelError(error); }
 
     document.querySelectorAll('.panel-tabs button').forEach(button => { button.onclick = () => setTab(button.dataset.tab); });

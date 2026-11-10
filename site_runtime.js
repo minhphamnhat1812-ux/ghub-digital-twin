@@ -7,6 +7,25 @@
       window.location.assign(page);
     }
   }, true);
+  const inventoryProject = document.documentElement.dataset.inventoryProject;
+  if (inventoryProject && !['vinhomes', 'kingpark'].includes(inventoryProject)) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'project-inventory-toggle';
+    toggle.textContent = 'Quỹ căn';
+    document.body.appendChild(toggle);
+    window.ProjectInventory.mount({
+      project: inventoryProject,
+      title: inventoryProject === 'oceanpark' ? 'Vinhomes Ocean Park' : undefined,
+      toggle,
+      focus(code) {
+        const app = window.SHOWROOM_APP || window.MGC_APP;
+        const select = app?.selectUnit || window.selectUnitByCode || window.selectLot || window.searchUnitCode || window.onSearchLot;
+        if (!app?.getMap() || !select) return false;
+        return select(code);
+      }
+    });
+  }
   window.GHUB_RUNTIME = {
     disposeThree(renderer, scenes) {
       const resources = new Set();

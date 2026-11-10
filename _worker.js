@@ -1,7 +1,9 @@
 /** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
 import initialCmsState from './cms_db.json' with { type: 'json' };
+import { inventorySource, readGoogleInventory, unlocatedProjects } from './inventory.mjs';
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
+const INVENTORY_PROJECTS = new Set([...PROJECTS, 'oceanpark']);
 const ACTIONS = new Set(['update_unit', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
 const MAX_BODY = 1024 * 1024;
 
@@ -184,10 +186,52 @@ async function initialState() {
 
 /** A single SQLite-backed Durable Object serializes read/modify/write transactions. */
 export class CmsStore {
-  constructor(context, env) { this.storage = context.storage; this.env = env; this.attempts = new Map(); }
+  constructor(context, env) {
+    this.storage = context.storage;
+    this.env = env;
+    this.attempts = new Map();
+    this.inventoryRefreshes = new Map();
+  }
+  async projectInventory(project) {
+    if (!INVENTORY_PROJECTS.has(project)) throw new ApiError(404, 'Dự án không tồn tại.');
+    if (!this.inventoryRefreshes.has(project)) {
+      this.inventoryRefreshes.set(project, this.refreshInventory(project).finally(() => this.inventoryRefreshes.delete(project)));
+    }
+    return this.inventoryRefreshes.get(project);
+  }
+  async refreshInventory(project) {
+    const source = inventorySource(this.env, project);
+    const located = !unlocatedProjects.has(project);
+    const empty = { units: {}, syncedAt: null, stale: false, located };
+    if (!source) return { ...empty, configured: false };
+    const { sheetId, gid } = source;
+    const key = project + '_inventory';
+    const previous = await this.storage.get(key);
+    const sameSource = previous?.sheetId === sheetId && previous?.gid === gid;
+    if (sameSource && Date.now() - previous.checkedAt < 60000) return { ...previous.snapshot, located };
+    const checkedAt = Date.now();
+    let snapshot;
+    try {
+      let codes = null;
+      if (located) {
+        const asset = await this.env.ASSETS.fetch(new Request(`https://assets.internal/inventory_codes_${project}.json`));
+        if (!asset.ok) throw new Error('Thiếu danh mục mã căn của dự án.');
+        codes = await asset.json();
+        if (!Array.isArray(codes) || !codes.length) throw new Error('Danh mục mã căn trống.');
+      }
+      const result = await readGoogleInventory(source, codes);
+      if (located && result.sourceCount && !result.matchedCount) throw new Error('Không có mã căn khớp với sa bàn.');
+      snapshot = { ...empty, configured: true, units: result.units, syncedAt: new Date(checkedAt).toISOString() };
+    } catch {
+      snapshot = { ...(sameSource ? previous.snapshot : empty), configured: true, stale: true, located };
+    }
+    await this.storage.put(key, { sheetId, gid, checkedAt, snapshot });
+    return snapshot;
+  }
   async fetch(request) {
     try {
       const input = await request.json();
+      if (input.operation === 'project_inventory') return json(await this.projectInventory(input.project));
       if (input.operation === 'login_attempt') {
         const now = Date.now();
         for (const [key, entry] of this.attempts) if (entry.until <= now) this.attempts.delete(key);
@@ -214,9 +258,9 @@ export class CmsStore {
     }
   }
 }
-function store(env, operation) {
+function store(env, operation, name = 'cms') {
   if (!env.CMS_STORE) throw new ApiError(503, 'Chưa cấu hình lưu trữ CMS_STORE. Dữ liệu chưa được lưu.');
-  const stub = env.CMS_STORE.get(env.CMS_STORE.idFromName('cms'));
+  const stub = env.CMS_STORE.get(env.CMS_STORE.idFromName(name));
   return stub.fetch(new Request('https://cms.internal/', { method: 'POST', body: JSON.stringify(operation) }));
 }
 export default {
@@ -226,13 +270,17 @@ export default {
       if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: 'GET, POST, OPTIONS' } });
+      const inventoryProject = path.match(/^\/api\/inventory\/([a-z]+)$/)?.[1];
       const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
-      if (!known.includes(path)) throw new ApiError(404, 'Endpoint API không tồn tại.');
+      if (!(INVENTORY_PROJECTS.has(inventoryProject) || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
       const allowed = ['/api/admin/auth', '/api/admin/save'].includes(path) ? 'POST' : 'GET';
       if (request.method !== allowed) {
         const response = json({ ok: false, error: `Sử dụng phương thức ${allowed}.` }, 405);
         response.headers.set('Allow', allowed);
         return response;
+      }
+      if (inventoryProject) {
+        return await store(env, { operation: 'project_inventory', project: inventoryProject }, inventoryProject + '-inventory');
       }
       if (path === '/api/admin/auth') {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');

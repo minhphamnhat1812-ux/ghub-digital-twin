@@ -237,6 +237,7 @@
         </div>
 
         <div class="top-actions">
+            <button type="button" class="action-pill" id="kingparkInventoryToggle" disabled>Quỹ căn King Park</button>
             <button class="action-pill active" id="btnToggleLabels" onclick="toggleLotLabels()">🏷️ Mã Căn: BẬT</button>
             <button class="action-pill active" id="btnToggleGround" onclick="toggleGround()">🗺️ Nền Vệ Tinh</button>
             <button class="action-pill" id="btnOrbit" onclick="toggleOrbit()">🔄 Xoay 360°</button>
@@ -310,6 +311,7 @@
         let orbitTimer = null;
         let activeZone = 'ALL';
         let selectedLotCode = null;
+        let inventory;
 
         function showToast(text) {
             const toast = document.getElementById('toastMsg');
@@ -368,6 +370,11 @@
                 buildZoneBar();
                 setupInteractions();
                 updateStats();
+                inventory = window.ProjectInventory.mount({
+                    map, toggle: document.getElementById('kingparkInventoryToggle'), is3D: () => is3D,
+                    detail: document.getElementById('drawerPanel'),
+                    focus: code => openLotDetail(code, false)
+                });
             });
         }
 
@@ -488,6 +495,7 @@
             refreshRoofLabels();
             updateStats();
             closeDrawer();
+            inventory?.setZone(key === 'ALL' ? '' : key);
         }
 
         function setupInteractions() {
@@ -533,27 +541,31 @@
             });
         }
 
-        function openLotDetail(code) {
+        function openLotDetail(code, moveCamera = true) {
             const u = LOTS_META[code];
             if (!u) return;
             selectedLotCode = code;
+            inventory?.select(code);
 
             const drawer = document.getElementById('drawerPanel');
             const body = document.getElementById('drawerBody');
             drawer.style.display = 'flex';
 
-            const statusLabel = u.status === 'available' ? 'Đang mở bán' : (u.status === 'locked' ? 'Đang khóa' : (u.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
+            const stock = inventory?.getLot(code);
+            const statusLabel = stock ? window.ProjectInventory.labels[stock.status] :
+                u.status === 'available' ? 'Đang mở bán' : (u.status === 'locked' ? 'Đang khóa' : (u.status === 'deposited' ? 'Đã cọc' : 'Đã bán'));
+            const price = stock ? window.ProjectInventory.money(stock.price) : u.price ? u.price + ' tỷ VNĐ' : 'Liên hệ';
 
             body.innerHTML = `
                 <div class="unit-card">
                     <div class="unit-title-row">
                         <span class="unit-code">${code}</span>
-                        <span class="unit-badge-status status-${u.status}">${statusLabel}</span>
+                    <span class="unit-badge-status status-${stock?.status === 'deposit' ? 'deposited' : stock?.status || u.status}">${statusLabel}</span>
                     </div>
 
                     <div class="price-hero">
                         <div class="price-label">Giá bán tham khảo (tạm tính)</div>
-                        <div class="price-val">${u.price ? u.price + ' tỷ VNĐ' : 'Liên hệ'}</div>
+                        <div class="price-val">${price}</div>
                     </div>
 
                     <div class="unit-metric-grid">
@@ -582,7 +594,7 @@
                 </div>
             `;
 
-            if (u.center && u.center[0]) {
+            if (moveCamera && u.center && u.center[0]) {
                 map.easeTo({ center: u.center, zoom: 17.5, duration: 1000 });
             }
         }
@@ -590,6 +602,7 @@
         function closeDrawer() {
             document.getElementById('drawerPanel').style.display = 'none';
             selectedLotCode = null;
+            inventory?.select(null);
         }
 
         function setMode3D() {

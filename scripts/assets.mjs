@@ -3,6 +3,7 @@ export const scripts = ['oceanpark_data.js', 'data.js', 'blocks_data.js', 'house
 export const mediaPattern = /^(?:oceanpark_|alluvia_|cityon_|mgc_|parkland_|vgg_|vgp_|magnolia_|kingpark_|hvb_|vhhl_|maison_).+\.(?:jpg|png|webp|glb)$/;
 scripts.push('project_data_adapter.js');
 scripts.push('site_runtime.js');
+scripts.push('inventory_geometry.js', 'project_inventory.js');
 
 export const generatedBundles = {
   'maison_model.js': 'src/maison_model.mjs',
