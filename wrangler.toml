@@ -1,8 +1,11 @@
-name = "nguyentuyenbds-map"
+name = "hieuhobds-map"
 main = "_worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 preview_urls = false
+
+[vars]
+LOW_RISE_ONLY = "true"
 
 [assets]
 directory = "./dist"

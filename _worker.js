@@ -1,6 +1,7 @@
 /** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
 import initialCmsState from './cms_db.json' with { type: 'json' };
 import { inventorySource, readGoogleInventory, unlocatedProjects } from './inventory.mjs';
+import { siteProjects } from './site-projects.mjs';
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
 const INVENTORY_PROJECTS = new Set([...PROJECTS, 'oceanpark']);
@@ -387,6 +388,8 @@ export default {
       const adminInventoryProject = path.match(/^\/api\/admin\/inventory\/([a-z]+)$/)?.[1];
       const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
       if (!(INVENTORY_PROJECTS.has(inventoryProject) || INVENTORY_PROJECTS.has(adminInventoryProject) || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
+      const project = inventoryProject || adminInventoryProject;
+      if (env.LOW_RISE_ONLY === 'true' && project && !siteProjects.has(project)) throw new ApiError(404, 'Dự án không tồn tại.');
       const allowed = adminInventoryProject ? ['GET', 'PUT'] : ['/api/admin/auth', '/api/admin/save'].includes(path) ? ['POST'] : ['GET'];
       if (!allowed.includes(request.method)) {
         const methods = allowed.join(', ');
@@ -433,6 +436,8 @@ export default {
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
         const { action, payload } = await bodyJson(request);
         validateMutation(action, payload);
+        const project = payload.project || payload.pin?.project;
+        if (env.LOW_RISE_ONLY === 'true' && project && project !== 'all' && !siteProjects.has(project)) throw new ApiError(404, 'Dự án không tồn tại.');
         return await store(env, { operation: 'write', action, payload, user: admin.sub });
       }
       if (path === '/api/admin/session' && !admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');

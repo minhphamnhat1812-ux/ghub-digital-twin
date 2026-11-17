@@ -1,27 +1,23 @@
-const origin = 'https://nguyentuyenbds.com';
+import { homePage, siteProjects } from '../site-projects.mjs';
+
+const origin = 'https://hieuhobds.com';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 const names = {
-  mgc: 'Masteri Grand Coast · Ocean Park 2',
   vgp: 'Vinhomes Green Paradise · Cần Giờ',
-  parkland: 'The Parkland · Imperia Ocean City',
-  cityon: 'The CityOn · Imperia Ocean City',
-  maison: 'Maison Privée · Ciputra',
   kingpark: 'Vinhomes King Park · Bắc Ninh'
 };
 
 export function discoveryPages(pages, projectByPage, projects) {
-  return pages.filter(file => file !== 'admin.html').map(file => {
+  return pages.filter(file => siteProjects.has(projectByPage.get(file))).map(file => {
     const project = projectByPage.get(file);
-    const home = file === 'index.html';
-    const title = home ? 'Bản đồ 15 dự án bất động sản 2D/3D | Nguyễn Tuyến BĐS' : (names[project] || projects[project].title) + ' | Nguyễn Tuyến BĐS';
-    const heading = home ? 'Bản đồ bất động sản 2D/3D' : names[project] || projects[project].title;
-    const description = home
-      ? 'Khám phá sa bàn 2D/3D của 15 dự án bất động sản. Tìm mã căn, xem phân khu và theo dõi quỹ căn trên bản đồ.'
-      : (project === 'oceanpark'
-        ? 'Khám phá sa bàn Vinhomes Ocean Park từ bản vẽ tổng mặt bằng. Chuyển giữa bản vẽ 2D, sa bàn 3D và nền vệ tinh.'
-        : 'Khám phá sa bàn ' + heading + '. Xem mặt bằng, tra cứu mã căn hoặc mã lô và theo dõi quỹ căn của dự án.');
+    const home = file === homePage;
+    const heading = names[project] || projects[project].title;
+    const title = heading + ' | Hiếu Hồ BĐS';
+    const description = project === 'oceanpark'
+      ? 'Khám phá sa bàn Vinhomes Ocean Park từ bản vẽ tổng mặt bằng. Chuyển giữa bản vẽ 2D, sa bàn 3D và nền vệ tinh.'
+      : 'Khám phá sa bàn ' + heading + '. Xem mặt bằng, tra cứu mã lô và theo dõi quỹ căn của dự án.';
     return { file, project, home, title, heading, description, path: home ? '/' : '/' + file.slice(0, -5) };
   });
 }
@@ -44,16 +40,16 @@ export function addDiscovery(html, page, pages) {
     .replace(/<meta\b[^>]*\bname="description"[^>]*>\s*/gi, '')
     .replace(/<link\b[^>]*\brel="canonical"[^>]*>\s*/gi, '');
   let body = html.slice(headEnd);
-  if (page.home) {
-    const links = pages.filter(entry => !entry.home)
-      .map(entry => '<li><a href="' + entry.path + '">' + escape(entry.heading) + '</a></li>').join('\n');
-    body = body.replace('<!-- PROJECT_DIRECTORY -->', links);
-  } else if (!/<h1(?:\s|>)/i.test(body)) {
+  if (!/<h1(?:\s|>)/i.test(body)) {
     const brand = /<div(\s+class="brand-title"[^>]*)>([^<]+)<\/div>/i;
     body = brand.test(body) ? body.replace(brand, '<h1$1 style="margin:0">$2</h1>') :
       body.replace(/<body\b[^>]*>/i, '$&<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">' + escape(page.heading) + '</h1>');
   }
-  return head + tags + '\n' + body;
+  const links = pages.filter(entry => entry !== page)
+    .map(entry => '<li><a href="' + entry.path + '">' + escape(entry.heading) + '</a></li>').join('\n');
+  const directory = '<details class="project-directory lowrise-directory"><summary>Sa bàn dự án</summary>' +
+    '<nav aria-label="Sa bàn dự án"><ul>' + links + '</ul></nav></details>';
+  return head + tags + '\n' + body.replace('</body>', directory + '\n</body>');
 }
 
 export function sitemap(pages) {

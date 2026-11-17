@@ -23,13 +23,17 @@ const publicPages = discoveryPages(pages, projectByPage, projects);
 const publicByFile = new Map(publicPages.map(page => [page.file, page]));
 await writeFile(path.join(output, 'sitemap.xml'), sitemap(publicPages));
 await writeFile(path.join(output, 'robots.txt'), robots);
-const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+await writeFile(path.join(output, '_redirects'), '/vinhomes_hai_van_bay / 301\n/vinhomes_hai_van_bay.html / 301\n');
+const omit = /^(?:maison_|magnolia_|mgc_|parkland_|cityon_|hsg_|lep_)/;
+const sharedScripts = scripts.filter(file => !omit.test(file) && !['app.js', 'data.js', 'blocks_data.js', 'house_generator.js', 'overlays.js'].includes(file));
+const files = [...publicPages.map(page => page.file), 'admin.html', ...sharedScripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'project_inventory.css', 'manifest.json', '_headers', ...entries.filter(name => mediaPattern.test(name) && !omit.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;
 let after = 0;
 for (const file of files) {
   const source = path.join(root, file);
+  const destination = publicByFile.get(file)?.home ? 'index.html' : file;
   before += (await stat(source)).size;
   if (/\.(?:js|css)$/.test(file)) {
     let input = source;
@@ -38,40 +42,34 @@ for (const file of files) {
       await writeFile(input, publicDataSource(await readFile(source, 'utf8'), file));
     }
     const result = await build({ entryPoints: [input], bundle: false, write: false, minify: true, target: 'es2020', legalComments: 'none', logLevel: 'silent' });
-    await writeFile(path.join(output, file), result.outputFiles[0].contents);
+    await writeFile(path.join(output, destination), result.outputFiles[0].contents);
   } else if (file.endsWith('.html') && file !== 'admin.html') {
     const html = await readFile(source, 'utf8');
     const project = projectByPage.get(file);
     const annotated = project ? html.replace('<html', `<html data-inventory-project="${project}"`) : html;
     const page = addDiscovery(annotated, publicByFile.get(file), publicPages);
-    await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
+    await writeFile(path.join(output, destination), page.replace('</head>', '<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
   } else if (file === 'admin.html') {
     const html = await readFile(source, 'utf8');
-    await writeFile(path.join(output, file), html.replace('</head>', '<meta name="robots" content="noindex">\n</head>'));
+    await writeFile(path.join(output, destination), html.replace('</head>', '<meta name="robots" content="noindex">\n</head>'));
   } else {
-    await copyFile(source, path.join(output, file));
+    await copyFile(source, path.join(output, destination));
   }
-  const size = (await stat(path.join(output, file))).size;
+  const size = (await stat(path.join(output, destination))).size;
   if (size > 25 * 1024 * 1024) throw new Error(`${file} exceeds Cloudflare's 25 MiB asset limit`);
   after += size;
 }
-for (const project of Object.keys(projects)) {
+for (const { project } of publicPages) {
   if (unlocatedProjects.has(project)) continue;
-  let codes;
-  if (project === 'maison') {
-    const metadata = JSON.parse(await readFile(path.join(root, 'maison_metadata.json'), 'utf8'));
-    codes = metadata.units.map(unit => unit.code);
-  } else {
-    const context = { window: {} };
-    const dataset = await readFile(path.join(preparedData, `${project}_data.js`), 'utf8');
-    runInNewContext(dataset, context);
-    runInNewContext(adapter, context);
-    codes = context.window.GHUB_DATA.getInventory(project).map(entry => entry.code);
-  }
+  const context = { window: {} };
+  const dataset = await readFile(path.join(preparedData, `${project}_data.js`), 'utf8');
+  runInNewContext(dataset, context);
+  runInNewContext(adapter, context);
+  const codes = context.window.GHUB_DATA.getInventory(project).map(entry => entry.code);
   if (!codes.length || codes.some(code => typeof code !== 'string' || !code)) throw new Error(`Danh mục mã căn không hợp lệ: ${project}`);
   await writeFile(path.join(output, `inventory_codes_${project}.json`), JSON.stringify([...new Set(codes)]));
 }
-for (const [name, entry] of Object.entries(generatedBundles)) {
+for (const [name, entry] of Object.entries(generatedBundles).filter(([name]) => !omit.test(name))) {
   const result = await build({
     entryPoints: [path.join(root, entry)], bundle: true, write: false, minify: true,
     target: 'es2020', format: 'iife', legalComments: 'eof',
