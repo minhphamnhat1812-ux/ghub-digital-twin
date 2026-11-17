@@ -65,12 +65,13 @@
       renderer?.dispose();
     }
   };
-  const notice = document.createElement('div');
+  const notice = document.createElement('footer');
   notice.className = 'site-price-notice';
   const priceReference = 'Giá chỉ mang tính chất tham khảo';
-  notice.textContent = priceReference + '.';
+  notice.innerHTML = '<span>Giá chỉ mang tính chất tham khảo. · <a href="tel:0852105555">0852105555</a></span>' +
+    '<small>design by <a href="mailto:duyluc286@gmail.com">duyluc286@gmail.com</a></small>';
   const style = document.createElement('style');
-  style.textContent = '.site-price-notice{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:1000;background:rgba(255,255,255,.96);color:#334155;border:1px solid #e2e8f0;border-radius:12px;padding:7px 12px;font:500 11px/1.5 Inter,Arial,sans-serif;text-align:center;box-shadow:0 2px 12px #0001;max-width:calc(100vw - 20px);width:max-content;pointer-events:auto}.site-price-notice a{font-weight:800;color:#c2410c;text-decoration:none;white-space:nowrap}.site-price-notice span{white-space:nowrap}@media(max-width:600px){.site-price-notice{font-size:10px;padding:5px 9px;bottom:max(4px,env(safe-area-inset-bottom))}.site-price-notice span{display:block}}';
+  style.textContent = '.site-price-notice{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:1000;background:rgba(255,255,255,.96);color:#334155;border:1px solid #e2e8f0;border-radius:12px;padding:7px 12px;font:500 11px/1.5 Inter,Arial,sans-serif;text-align:center;box-shadow:0 2px 12px #0001;max-width:calc(100vw - 20px);width:max-content;pointer-events:auto}.site-price-notice a{font-weight:800;color:#c2410c;text-decoration:none;white-space:nowrap}.site-price-notice span{white-space:nowrap}.site-price-notice small{display:block;font-size:9px;line-height:1.25;color:#475569}.site-price-notice small a{color:inherit;font-weight:500}@media(max-width:600px){.site-price-notice{font-size:10px;padding:5px 9px;bottom:max(4px,env(safe-area-inset-bottom))}.site-price-notice span{display:block}}';
   document.head.appendChild(style);
   document.body.appendChild(notice);
   const priceSelectors = '#inspectorDesc, #phtPrice, #lhtPrice, #uhtPrice, #lotPriceVal, #kpiMinPrice, .price-hero, .price-methods, .u-price, .f-unit-price';

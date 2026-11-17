@@ -1,4 +1,4 @@
-const origin = 'https://map.phamduyluc.com';
+const origin = 'https://nguyentuyenbds.com';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
@@ -15,7 +15,7 @@ export function discoveryPages(pages, projectByPage, projects) {
   return pages.filter(file => file !== 'admin.html').map(file => {
     const project = projectByPage.get(file);
     const home = file === 'index.html';
-    const title = home ? 'Bản đồ 15 dự án bất động sản 2D/3D | Phạm Duy Lực' : (names[project] || projects[project].title) + ' | Sa bàn 3D/2D';
+    const title = home ? 'Bản đồ 15 dự án bất động sản 2D/3D | Nguyễn Tuyến BĐS' : (names[project] || projects[project].title) + ' | Nguyễn Tuyến BĐS';
     const heading = home ? 'Bản đồ bất động sản 2D/3D' : names[project] || projects[project].title;
     const description = home
       ? 'Khám phá sa bàn 2D/3D của 15 dự án bất động sản. Tìm mã căn, xem phân khu và theo dõi quỹ căn trên bản đồ.'

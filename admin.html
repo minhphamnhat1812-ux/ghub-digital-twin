@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>LUK-TK Digital Twin — Trung Tâm Quản Trị Hệ Thống (CMS Admin)</title>
+  <title>Nguyễn Tuyến BĐS — Trung Tâm Quản Trị Hệ Thống (CMS Admin)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
@@ -248,7 +248,7 @@
   <header>
     <div class="brand">
       <span class="badge">SECURE CMS</span>
-      <span class="title">LUK-TK Digital Twin Studio</span>
+      <span class="title">Nguyễn Tuyến BĐS</span>
     </div>
     <div id="authHeaderActions" style="display: none; align-items: center; gap: 12px;">
       <span id="adminGreeting" style="font-size: 12px; color: var(--text-muted);"></span>
@@ -278,6 +278,9 @@
       </form>
     </div>
   </main>
+  <footer style="padding:12px;text-align:center;font-size:11px;color:var(--text-muted)">
+    <a href="tel:0852105555">0852105555</a> · design by <a href="mailto:duyluc286@gmail.com">duyluc286@gmail.com</a>
+  </footer>
 
   <!-- 2. DASHBOARD SCREEN -->
   <main id="dashboardScreen">
@@ -458,7 +461,7 @@
       sheetStatus.textContent = data.count !== undefined
         ? `Đã lưu nguồn. Đã tải ${data.count.toLocaleString('vi-VN')} căn/lô.`
         : source ? (data.origin === 'admin' ? 'Đang dùng nguồn đã lưu trong Quản trị.' : 'Đang dùng nguồn đã cấu hình trên máy chủ.')
-        : 'Dự án này chưa kết nối Google Sheets.';
+        : 'Dự án này chưa có link Google Sheets riêng.';
     }
     async function loadInventorySource() {
       const request = ++sheetRequest;

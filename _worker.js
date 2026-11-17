@@ -222,6 +222,8 @@ function parseInventorySheetLink(value) {
   return { sheetId: match[1], gid };
 }
 
+const upstreamInventoryProjects = new Set(['vinhomes', 'hvb']);
+
 const sameSheet = (first, second) => first?.sheetId === second?.sheetId && first?.gid === second?.gid;
 
 async function initialState() {
@@ -271,6 +273,9 @@ export class CmsStore {
   async refreshInventory(project, source) {
     const located = !unlocatedProjects.has(project);
     const empty = { units: {}, syncedAt: null, stale: false, located };
+    if (!source && upstreamInventoryProjects.has(project)) {
+      return this.refreshUpstreamInventory(project, empty);
+    }
     if (!source) return { ...empty, configured: false };
     const key = project + '_inventory';
     const previous = await this.storage.get(key);
@@ -290,6 +295,24 @@ export class CmsStore {
         await txn.put(key, { ...source, checkedAt, snapshot });
       }
     });
+    return snapshot;
+  }
+  async refreshUpstreamInventory(project, empty) {
+    const key = project + '_upstream_inventory';
+    const previous = await this.storage.get(key);
+    const checkedAt = Date.now();
+    if (previous && checkedAt - previous.checkedAt < 60000) return previous.snapshot;
+    let snapshot;
+    try {
+      const response = await fetch(`https://map.phamduyluc.com/api/inventory/${project}`, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error('Không đọc được quỹ căn nguồn.');
+      const data = await response.json();
+      if (!data.configured || !data.units) throw new Error('Quỹ căn nguồn chưa sẵn sàng.');
+      snapshot = { ...empty, configured: true, units: data.units, syncedAt: data.syncedAt, stale: !!data.stale };
+    } catch {
+      snapshot = { ...(previous?.snapshot || empty), configured: true, stale: true };
+    }
+    await this.storage.put(key, { checkedAt, snapshot });
     return snapshot;
   }
   async saveInventorySource(project, sheetUrl) {

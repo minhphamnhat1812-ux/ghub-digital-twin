@@ -2290,7 +2290,7 @@ document.addEventListener('DOMContentLoaded', () => {
       panel.innerHTML = `<div class="section-label">${escapeHtml(info.title)}</div><p>${count} mã căn/lô. Phóng gần để đọc mã trên bản đồ hoặc nhập mã vào ô tìm kiếm.</p><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng đầy đủ ↗</a>`;
       panel.style.display = 'block';
     }
-    document.title = `${info?.title || 'Bản đồ dự án'} | Phạm Duy Lực`;
+    document.title = `${info?.title || 'Bản đồ dự án'} | Nguyễn Tuyến BĐS`;
     syncMapMode();
     projectInventory?.setProject(proj);
     window.dispatchEvent(new Event('ghub:project-changed'));

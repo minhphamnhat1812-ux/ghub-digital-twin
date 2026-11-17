@@ -18,10 +18,10 @@ test('Public maps use one canonical URL in the page, directory and sitemap', asy
     const html = addDiscovery(await readFile(entry.file, 'utf8'), entry, entries);
     assert.equal(html.match(/rel="canonical"/g)?.length, 1);
     assert.match(html, /<h1(?:\s|>)/);
-    assert.ok(html.includes('rel="canonical" href="https://map.phamduyluc.com' + entry.path + '"'));
-    assert.ok(sitemap(entries).includes('<loc>https://map.phamduyluc.com' + entry.path + '</loc>'));
+    assert.ok(html.includes('rel="canonical" href="https://nguyentuyenbds.com' + entry.path + '"'));
+    assert.ok(sitemap(entries).includes('<loc>https://nguyentuyenbds.com' + entry.path + '</loc>'));
     if (!entry.home) assert.ok(root.includes('<a href="' + entry.path + '">'));
   }
   assert.ok(!sitemap(entries).includes('/admin'));
-  assert.ok(robots.includes('Sitemap: https://map.phamduyluc.com/sitemap.xml'));
+  assert.ok(robots.includes('Sitemap: https://nguyentuyenbds.com/sitemap.xml'));
 });
