@@ -30,6 +30,7 @@ try {
   ]) {
     await desktop.goto(`${base}/${path}`, { waitUntil: 'load' });
     await desktop.waitForFunction(() => window.SHOWROOM_APP?.getMap()?.isStyleLoaded());
+    if (slug === 'vhhl') await desktop.evaluate(() => { window.SHOWROOM_APP.getMap().isStyleLoaded = () => false; });
     const code = await desktop.evaluate(project => window[project.toUpperCase() + '_LOTS_3D'].features[3].properties.code, slug);
     const units = slug === 'alluvia' ? { [code]: { code, status: 'listed', price: 0 } } : {};
     await desktop.route(`**/api/inventory/${slug}`, route => route.fulfill({ json: { configured: Boolean(Object.keys(units).length), located: true, units } }));

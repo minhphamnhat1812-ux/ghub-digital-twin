@@ -104,7 +104,9 @@
     if (detail && map) new ResizeObserver(schedule).observe(detail);
 
     function addProjection() {
-      if (!mappedLots() || (panel.hidden && !selected) || map.getLayer(projectionLayer) || !map.isStyleLoaded()) return;
+      if (!mappedLots() || (panel.hidden && !selected) || map.getLayer(projectionLayer)) return;
+      // The parcel layer is ready even when unrelated map tiles are still being requested.
+      if (!map.getLayer(project + '-lots-extrusion') && !map.getLayer(project + '-lots3d-layer')) return;
       map.addLayer({
         id: projectionLayer, type: 'custom', renderingMode: '3d',
         render(gl, input) {
@@ -115,7 +117,7 @@
       });
     }
     map?.on('idle', addProjection);
-    map?.on('style.load', addProjection);
+    map?.on('styledata', addProjection);
 
     function open() {
       panel.hidden = false;
