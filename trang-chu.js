@@ -7,19 +7,22 @@
   const empty = document.getElementById('project-empty');
   const more = document.getElementById('project-more');
   const pageSize = 6;
-  const normalize = value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd');
+  const normalize = value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
   let limit = pageSize;
   let view = 'all';
   let loading = true;
   let inventoryUnavailable = false;
 
-  const mapCards = [...grid.children].map(card => ({ card, terms: normalize(card.textContent) }));
+  const mapCards = [...grid.children].map(card => ({
+    card,
+    labels: [card.querySelector('h3').textContent, card.querySelector('.card-location').textContent].map(normalize)
+  }));
   const mapSlugs = new Set(mapCards.map(({ card }) => card.dataset.slug));
   const cards = [...mapCards];
 
   function render() {
-    const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
-    const matches = cards.filter(({ card, terms: text }) => (view === 'all' || card.dataset.view === view) && terms.every(term => text.includes(term)));
+    const query = normalize(search.value);
+    const matches = cards.filter(({ card, labels }) => (view === 'all' || card.dataset.view === view) && (!query || labels.some(label => ` ${label}`.includes(` ${query}`))));
     const shown = matches.slice(0, limit);
     const visible = new Set(shown);
     cards.forEach(item => { item.card.hidden = !visible.has(item); });
@@ -68,7 +71,7 @@
       const link = card.querySelector('a');
       link.href = `/bang-hang?project=${encodeURIComponent(item.slug)}`;
       link.setAttribute('aria-label', `Xem bảng hàng ${title}`);
-      cards.push({ card, terms: normalize(title) });
+      cards.push({ card, labels: [normalize(title)] });
       fragment.append(card);
     }
     grid.append(fragment);
