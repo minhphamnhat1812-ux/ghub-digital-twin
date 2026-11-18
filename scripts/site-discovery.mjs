@@ -15,10 +15,10 @@ export function discoveryPages(pages, projectByPage, projects) {
   return pages.filter(file => file !== 'admin.html').map(file => {
     const project = projectByPage.get(file);
     const home = file === 'index.html';
-    const title = home ? 'Bản đồ 15 dự án bất động sản 2D/3D | Nguyễn Tuyến BĐS' : (names[project] || projects[project].title) + ' | Nguyễn Tuyến BĐS';
-    const heading = home ? 'Bản đồ bất động sản 2D/3D' : names[project] || projects[project].title;
+    const title = home ? 'Vinhomes Global Gate Hạ Long · Sa bàn 2D/3D | Nguyễn Tuyến BĐS' : (names[project] || projects[project].title) + ' | Nguyễn Tuyến BĐS';
+    const heading = home ? 'Vinhomes Global Gate Hạ Long · Sa bàn 2D/3D' : names[project] || projects[project].title;
     const description = home
-      ? 'Khám phá sa bàn 2D/3D của 15 dự án bất động sản. Tìm mã căn, xem phân khu và theo dõi quỹ căn trên bản đồ.'
+      ? 'Khám phá sa bàn Vinhomes Global Gate Hạ Long tại Nguyễn Tuyến BĐS. Tra cứu mã lô, phân khu, bảng hàng và liên hệ tư vấn Zalo 0852105555.'
       : (project === 'oceanpark'
         ? 'Khám phá sa bàn Vinhomes Ocean Park từ bản vẽ tổng mặt bằng. Chuyển giữa bản vẽ 2D, sa bàn 3D và nền vệ tinh.'
         : 'Khám phá sa bàn ' + heading + '. Xem mặt bằng, tra cứu mã căn hoặc mã lô và theo dõi quỹ căn của dự án.');

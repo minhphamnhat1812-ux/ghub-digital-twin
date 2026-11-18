@@ -24,7 +24,7 @@ publicPages.push({ file: 'bang-hang.html', path: '/bang-hang', title: 'Báº£ng hÃ
 const publicByFile = new Map(publicPages.map(page => [page.file, page]));
 await writeFile(path.join(output, 'sitemap.xml'), sitemap(publicPages));
 await writeFile(path.join(output, 'robots.txt'), robots);
-const files = [...pages, ...scripts, 'bang-hang.html', 'inventory_hub.css', 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const files = [...pages, ...scripts, 'bang-hang.html', 'contact_zalo.css', 'inventory_hub.css', 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;
@@ -47,7 +47,7 @@ for (const file of files) {
     const project = projectByPage.get(file);
     const annotated = project ? html.replace('<html', `<html data-inventory-project="${project}"`) : html;
     const page = addDiscovery(annotated, publicByFile.get(file), publicPages);
-    await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="inventory_catalog.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
+    await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="contact_zalo.css">\n<script src="contact_zalo.js" defer></script>\n<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="inventory_catalog.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
   } else if (file === 'admin.html') {
     const html = await readFile(source, 'utf8');
     await writeFile(path.join(output, file), html.replace('</head>', '<meta name="robots" content="noindex">\n</head>'));

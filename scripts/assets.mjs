@@ -5,6 +5,7 @@ scripts.push('project_data_adapter.js');
 scripts.push('site_runtime.js');
 scripts.push('inventory_geometry.js', 'project_inventory.js');
 scripts.push('inventory_catalog.js', 'inventory_hub_page.js');
+scripts.push('contact_zalo.js');
 
 export const generatedBundles = {
   'maison_model.js': 'src/maison_model.mjs',

@@ -357,14 +357,17 @@ document.addEventListener('DOMContentLoaded', () => {
     'gh-pk-facade'
   ];
 
+  // Start the homepage at the project selected in its HTML.
+  const startupProject = document.getElementById('projectSelect')?.value || 'vinhomes';
+  const startupCamera = startupProject === 'vhhl' ? VHHL_CAMERA : initialCamera;
   // Initialize MapLibre Map with Positron Style
   const map = new maplibregl.Map({
     container: 'map',
     style: BASE_STYLES.positron,
-    center: initialCamera.center,
-    zoom: initialCamera.zoom,
-    bearing: initialCamera.bearing,
-    pitch: initialCamera.pitch,
+    center: startupCamera.center,
+    zoom: startupCamera.zoom,
+    bearing: startupCamera.bearing,
+    pitch: startupCamera.pitch,
     antialias: true,
     attributionControl: false
   });
@@ -4281,7 +4284,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initVhhlControls();
     setupInteractions();
     syncMapMode();
-    showToast('✨ Bản đồ không gian 3D sẵn sàng! Chọn dự án ở thanh tiêu đề.');
+    const firstProject = document.getElementById('projectSelect')?.value || startupProject;
+    if (firstProject !== currentProject) switchProject(firstProject);
+    else showToast('✨ Bản đồ không gian 3D sẵn sàng! Chọn dự án ở thanh tiêu đề.');
   });
 
   // Switch Base Style
