@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { pages, scripts, mediaPattern, generatedBundles } from './assets.mjs';
 import { publicDataSource } from './public-data.mjs';
 import { addDiscovery, discoveryPages, robots, sitemap } from './site-discovery.mjs';
+import { homepage, renderHomepage } from './homepage.mjs';
 import { unlocatedProjects } from '../inventory.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -22,15 +23,21 @@ const projectByPage = new Map(Object.entries(projects).map(([key, project]) => [
 const publicPages = discoveryPages(pages, projectByPage, projects);
 publicPages.push({ file: 'bang-hang.html', path: '/bang-hang', title: 'Bảng hàng các dự án | Nguyễn Tuyến BĐS', heading: 'Bảng hàng các dự án', description: 'Tra cứu giá tham khảo, diện tích và trạng thái quỹ căn của các dự án.' });
 const publicByFile = new Map(publicPages.map(page => [page.file, page]));
-await writeFile(path.join(output, 'sitemap.xml'), sitemap(publicPages));
-await writeFile(path.join(output, 'robots.txt'), robots);
-const files = [...pages, ...scripts, 'bang-hang.html', 'contact_zalo.css', 'inventory_hub.css', 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const homeTemplate = await readFile(path.join(root, 'trang-chu.html'), 'utf8');
+const catalog = JSON.parse(await readFile(path.join(root, 'project_catalog.json'), 'utf8'));
+const home = addDiscovery(renderHomepage(homeTemplate, catalog), homepage, publicPages);
+await writeFile(path.join(output, 'index.html'), home);
+await writeFile(path.join(output, 'sitemap.xml'), sitemap([homepage, ...publicPages]));
+const preview = process.argv.includes('--preview');
+await writeFile(path.join(output, 'robots.txt'), preview ? 'User-agent: *\nDisallow: /\n' : robots);
+const files = [...pages, ...scripts, 'bang-hang.html', 'trang-chu.css', 'contact_zalo.css', 'inventory_hub.css', 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;
 let after = 0;
 for (const file of files) {
   const source = path.join(root, file);
+  const destination = path.join(output, file === 'index.html' ? 'sa-ban.html' : file);
   before += (await stat(source)).size;
   if (/\.(?:js|css)$/.test(file)) {
     let input = source;
@@ -39,22 +46,25 @@ for (const file of files) {
       await writeFile(input, publicDataSource(await readFile(source, 'utf8'), file));
     }
     const result = await build({ entryPoints: [input], bundle: false, write: false, minify: true, target: 'es2020', legalComments: 'none', logLevel: 'silent' });
-    await writeFile(path.join(output, file), result.outputFiles[0].contents);
+    await writeFile(destination, result.outputFiles[0].contents);
   } else if (file === 'bang-hang.html') {
-    await copyFile(source, path.join(output, file));
+    await copyFile(source, destination);
   } else if (file.endsWith('.html') && file !== 'admin.html') {
     const html = await readFile(source, 'utf8');
     const project = projectByPage.get(file);
     const annotated = project ? html.replace('<html', `<html data-inventory-project="${project}"`) : html;
     const page = addDiscovery(annotated, publicByFile.get(file), publicPages);
-    await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="contact_zalo.css">\n<script src="contact_zalo.js" defer></script>\n<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="inventory_catalog.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
+    await writeFile(destination, page.replace('</head>', '<link rel="stylesheet" href="contact_zalo.css">\n<script src="contact_zalo.js" defer></script>\n<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="inventory_catalog.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
   } else if (file === 'admin.html') {
     const html = await readFile(source, 'utf8');
-    await writeFile(path.join(output, file), html.replace('</head>', '<meta name="robots" content="noindex">\n</head>'));
+    await writeFile(destination, html.replace('</head>', '<meta name="robots" content="noindex">\n</head>'));
+  } else if (file === '_headers' && preview) {
+    const headers = await readFile(source, 'utf8');
+    await writeFile(destination, headers.replace('/*\n', '/*\n  X-Robots-Tag: noindex\n'));
   } else {
-    await copyFile(source, path.join(output, file));
+    await copyFile(source, destination);
   }
-  const size = (await stat(path.join(output, file))).size;
+  const size = (await stat(destination)).size;
   if (size > 25 * 1024 * 1024) throw new Error(`${file} exceeds Cloudflare's 25 MiB asset limit`);
   after += size;
 }

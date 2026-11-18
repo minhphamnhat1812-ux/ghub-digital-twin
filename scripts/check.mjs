@@ -7,7 +7,7 @@ for (const file of scripts) {
   new vm.Script(await readFile(file, 'utf8'), { filename: file });
   checked++;
 }
-for (const file of [...pages, 'bang-hang.html']) {
+for (const file of [...pages, 'bang-hang.html', 'trang-chu.html']) {
   const html = await readFile(file, 'utf8');
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     if (!/\bsrc\s*=|application\/ld\+json/i.test(match[1]) && match[2].trim()) new vm.Script(match[2], { filename: file });

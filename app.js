@@ -357,8 +357,12 @@ document.addEventListener('DOMContentLoaded', () => {
     'gh-pk-facade'
   ];
 
-  // Start the homepage at the project selected in its HTML.
-  const startupProject = document.getElementById('projectSelect')?.value || 'vinhomes';
+  const projectPicker = document.getElementById('projectSelect');
+  const requestedProject = new URLSearchParams(location.search).get('project');
+  if (projectPicker && Array.from(projectPicker.options).some(option => option.value === requestedProject && !option.dataset.page)) {
+    projectPicker.value = requestedProject;
+  }
+  const startupProject = projectPicker?.value || 'vinhomes';
   const startupCamera = startupProject === 'vhhl' ? VHHL_CAMERA : initialCamera;
   // Initialize MapLibre Map with Positron Style
   const map = new maplibregl.Map({

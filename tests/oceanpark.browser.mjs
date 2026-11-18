@@ -71,7 +71,7 @@ try {
   await page.waitForFunction(() => OCEANPARK_VIEWER.getState().mode === '2d');
   assert.ok(await page.locator('#view2d').isVisible());
   assert.deepEqual(errors, []);
-  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.goto(base + '/sa-ban', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.PORTAL_APP);
   assert.equal(await page.locator('#projectSelect option').count(), 15);
   await page.selectOption('#projectSelect', 'oceanpark');

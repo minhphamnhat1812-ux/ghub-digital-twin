@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d2923">
+  <meta name="author" content="Nguyễn Tuyến BĐS">
+  <meta property="og:image" content="https://nguyentuyenbds.com/vhhl_home.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/trang-chu.css">
+  <script defer src="/trang-chu.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#noi-dung">Đến nội dung</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="Nguyễn Tuyến BĐS, trang chủ">
+        <span class="brand-mark" aria-hidden="true">NT</span>
+        <span>Nguyễn Tuyến<small>BẤT ĐỘNG SẢN</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="#du-an">Dự án</a>
+        <a href="/sa-ban">Sa bàn 3D</a>
+        <a href="/bang-hang">Bảng hàng</a>
+      </nav>
+      <a class="header-contact" href="https://zalo.me/0852105555">Tư vấn Zalo <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="noi-dung" tabindex="-1">
+    <section class="hero" aria-labelledby="home-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow hero-eyebrow"><span></span> KHÁM PHÁ DỰ ÁN</p>
+          <h1 id="home-title">Bất động sản<br> qua sa bàn <em>3D.</em></h1>
+          <p class="hero-description">Xem vị trí căn hộ, lô đất và tiện ích trên sa bàn. Đối chiếu bảng hàng trước khi chọn dự án phù hợp.</p>
+          <div class="hero-actions">
+            <a class="button button-gold" href="#du-an">Khám phá dự án <span aria-hidden="true">↓</span></a>
+            <a class="button button-outline" href="/bang-hang">Xem bảng hàng <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="hero-facts">
+            <span><strong><!-- MAP_COUNT --></strong> sa bàn tương tác</span>
+            <span><strong>2D / 3D</strong> chế độ xem</span>
+          </div>
+        </div>
+        <a class="featured" href="/vinhomes_global_gate_ha_long" aria-label="Mở sa bàn Vinhomes Global Gate Hạ Long">
+          <picture>
+            <source media="(max-width: 600px)" srcset="/vhhl_home_mobile.webp">
+            <img src="/vhhl_home.webp" width="1440" height="920" fetchpriority="high" alt="">
+          </picture>
+          <span class="featured-tag"><span></span> SA BÀN NỔI BẬT</span>
+          <span class="featured-info">
+            <span><small>QUẢNG NINH</small><strong>Vinhomes Global Gate Hạ Long</strong></span>
+            <span class="round-arrow" aria-hidden="true">↗</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="directory wrap" id="du-an" aria-labelledby="directory-title">
+      <div class="directory-heading">
+        <div>
+          <p class="eyebrow section-eyebrow"><span></span> DANH MỤC</p>
+          <h2 id="directory-title">Tìm dự án của bạn</h2>
+        </div>
+        <label class="search" id="home-search" hidden>
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Tìm tên dự án hoặc tỉnh, thành</span>
+          <input type="search" id="project-search" placeholder="Tìm dự án, tỉnh hoặc thành phố…" autocomplete="off">
+        </label>
+      </div>
+      <div class="filter-bar" id="home-filters" hidden>
+        <div class="filters" role="group" aria-label="Lọc theo loại dự án">
+          <button type="button" data-view="all" aria-pressed="true">Tất cả</button>
+          <button type="button" data-view="map" aria-pressed="false">Có sa bàn</button>
+          <button type="button" data-view="inventory" aria-pressed="false">Chỉ bảng hàng</button>
+        </div>
+        <p id="project-count" role="status"></p>
+      </div>
+      <div class="project-grid" id="project-grid"><!-- PROJECT_CARDS --></div>
+      <div class="pagination" id="home-pagination" hidden>
+        <p id="project-empty" hidden>Không tìm thấy dự án phù hợp.</p>
+        <button class="button button-light" type="button" id="project-more" hidden>Xem thêm dự án <span aria-hidden="true">↓</span></button>
+      </div>
+    </section>
+
+    <section class="wrap advice" id="lien-he" aria-labelledby="advice-title">
+      <div>
+        <p class="eyebrow hero-eyebrow"><span></span> NGUYỄN TUYẾN BĐS</p>
+        <h2 id="advice-title">Bạn đang quan tâm dự án nào?</h2>
+        <p>Liên hệ để nhận bảng hàng và trao đổi về căn hộ hoặc lô đất bạn đang xem.</p>
+      </div>
+      <div class="advice-actions">
+        <a class="button button-gold" href="https://zalo.me/0852105555">Nhắn Zalo <span aria-hidden="true">↗</span></a>
+        <a class="button button-outline" href="tel:0852105555">0852 105 555</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <a class="brand" href="/" aria-label="Nguyễn Tuyến BĐS, trang chủ"><span class="brand-mark" aria-hidden="true">NT</span><span>Nguyễn Tuyến<small>BẤT ĐỘNG SẢN</small></span></a>
+    <p>Thông tin quy hoạch và giá bán mang tính tham khảo.</p>
+    <a href="/admin">Quản trị</a>
+  </footer>
+</body>
+</html>

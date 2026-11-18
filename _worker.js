@@ -419,7 +419,12 @@ async function hubCatalog(env) {
 export default {
   async fetch(request, env) {
     try {
-      const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+      const url = new URL(request.url);
+      const path = url.pathname.replace(/\/+$/, '') || '/';
+      if (path === '/index' || path === '/index.html' || (path === '/' && (url.searchParams.has('project') || url.searchParams.has('unit')))) {
+        url.pathname = '/sa-ban';
+        return Response.redirect(url, 302);
+      }
       if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: path.startsWith('/api/admin/inventory/') ? 'GET, PUT, OPTIONS' : 'GET, POST, OPTIONS' } });

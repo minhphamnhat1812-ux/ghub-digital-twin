@@ -15,7 +15,7 @@ try {
   page.on('pageerror', error => { errors.push(error.message); console.log('runtime:', error.message); });
   page.on('console', message => { if (message.type() === 'error') { console.log('console:', message.text().slice(0, 220)); if (/sources\.|layers\.|non-existing layer|Cannot style/.test(message.text())) errors.push(message.text().slice(0, 300)); } });
   page.on('response', response => { if (response.status() >= 400) console.log('http:', response.status(), response.url().slice(0, 200)); });
-  await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(base + '/sa-ban?project=vinhomes', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => !!window.PORTAL_APP && !!window.GHUB_CMS, { timeout: 60000 });
   await page.waitForFunction(() => !!window.PORTAL_APP.getMap().getLayer('gh-zone-fill'), null, { timeout: 60000 });
   assert.equal(await page.locator('#btnExportData').count(), 0, 'public GeoJSON export button must be removed');
@@ -82,7 +82,7 @@ try {
   mobile.setDefaultTimeout(60000);
   const mobilePage = await mobile.newPage();
   mobilePage.on('pageerror', error => { errors.push(error.message); console.log('mobile runtime:', error.message); });
-  await mobilePage.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await mobilePage.goto(base + '/sa-ban?project=vinhomes', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await mobilePage.waitForFunction(() => !!window.PORTAL_APP && !!window.GHUB_CMS, { timeout: 60000 });
   assert.ok(await mobilePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile layout should not overflow horizontally');
   await mobilePage.screenshot({ path: 'test-results/portal-mobile.png' });

@@ -12,7 +12,7 @@ try {
   page.setDefaultTimeout(20000);
   page.on('pageerror', e => errors.push(e.message));
   const started = Date.now();
-  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.goto(base + '/sa-ban?project=vinhomes', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('gh-zone-fill'));
   timings.push({ project: 'boot', ms: Date.now() - started });
   const allProjects = await page.locator('#projectSelect option').evaluateAll(es => es.map(e => e.value));
@@ -70,7 +70,7 @@ try {
   await page.screenshot({ path: 'test-results/projects-desktop.png' });
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   mobile.on('pageerror', e => errors.push(e.message));
-  await mobile.goto(base, { waitUntil: 'domcontentloaded' });
+  await mobile.goto(base + '/sa-ban?project=vinhomes', { waitUntil: 'domcontentloaded' });
   await mobile.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('gh-zone-fill'));
   await mobile.selectOption('#projectSelect', 'vgp');
   await mobile.waitForFunction(() => window.PORTAL_APP.getCurrentProject() === 'vgp', null, { timeout: 60000 });
