@@ -1,6 +1,7 @@
 const arrow = '<span aria-hidden="true">↗</span>';
 export const homepage = {
   path: '/',
+  image: '/vhhl_home.webp',
   title: 'Nguyễn Tuyến BĐS | Sa bàn 3D và bảng hàng bất động sản',
   description: 'Khám phá các dự án bất động sản trên sa bàn 2D/3D, tra cứu mã căn, mã lô và bảng hàng. Tư vấn Zalo 0852 105 555.'
 };

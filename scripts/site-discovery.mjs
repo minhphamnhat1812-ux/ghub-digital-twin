@@ -1,4 +1,4 @@
-const origin = 'https://nguyentuyenbds.com';
+const origin = new URL(process.env.PUBLIC_SITE_ORIGIN || 'https://nguyentuyenbds.com').origin;
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
@@ -36,7 +36,8 @@ export function addDiscovery(html, page, pages) {
     '<meta property="og:locale" content="vi_VN">',
     '<meta property="og:title" content="' + escape(page.title) + '">',
     '<meta property="og:description" content="' + escape(page.description) + '">',
-    '<meta property="og:url" content="' + canonical + '">'
+    '<meta property="og:url" content="' + canonical + '">',
+    ...(page.image ? ['<meta property="og:image" content="' + escape(new URL(page.image, origin)) + '">'] : [])
   ].join('\n');
   const headEnd = html.indexOf('</head>');
   const head = html.slice(0, headEnd)

@@ -33,6 +33,7 @@ test('Homepage includes every map link and has a root canonical distinct from th
   const catalog = JSON.parse(await readFile('project_catalog.json', 'utf8'));
   const page = addDiscovery(renderHomepage(await readFile('trang-chu.html', 'utf8'), catalog), homepage, []);
   assert.match(page, /rel="canonical" href="https:\/\/nguyentuyenbds\.com\/"/);
+  assert.match(page, /property="og:image" content="https:\/\/nguyentuyenbds\.com\/vhhl_home\.webp"/);
   assert.equal([...page.matchAll(/data-slug="[^"]+" data-view="map"/g)].length, catalog.length);
   for (const project of catalog) assert.ok(page.includes(`href="${project.url}"`), project.slug);
   assert.ok(sitemap([homepage]).includes('<loc>https://nguyentuyenbds.com/</loc>'));
