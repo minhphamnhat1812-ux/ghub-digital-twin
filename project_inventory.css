@@ -35,20 +35,25 @@
 .kp-inventory-list button[aria-pressed="true"], .kp-inventory-list button:hover, .kp-inventory-tools button[aria-pressed="true"] { border-color: #ffc977; }
 .kp-inventory-map { position: fixed; z-index: 31; inset: 0; pointer-events: none; }
 .kp-inventory-map svg { position: absolute; width: 100%; height: 100%; }
-.kp-inventory-map line { stroke: #ffc977; stroke-width: 2; }
+.kp-inventory-map line { stroke: #ffca7a; stroke-width: 2.5; filter: drop-shadow(0 1px 1px #0a2425); }
 .kp-inventory-map button {
   position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
   min-width: 21px; min-height: 21px; padding: 2px 5px; border: 1px solid #ffd38d;
   border-radius: 20px; color: #fff; background: #163039; font: 700 10px 'Be Vietnam Pro', sans-serif;
 }
-.kp-inventory-map button.is-active { z-index: 1; color: #17232a; background: #ffc977; }
+.kp-inventory-map button.is-active {
+  z-index: 1; transform: translate(-50%, calc(-100% - 5px));
+  padding: 3px 8px; white-space: nowrap; color: #17232a; background: #ffc977;
+  box-shadow: 0 1px 6px #142b2b99;
+}
 @media (max-width: 760px) {
   .kp-inventory { top: auto; bottom: max(42px, calc(env(safe-area-inset-bottom) + 35px)); left: 8px; right: 8px; width: auto; max-height: 43dvh; gap: 5px; padding: 8px; }
   .kp-inventory-list { flex: 0 1 auto; flex-direction: row; }
   .kp-inventory-list :is(button, article) { max-width: 225px; }
-  .kp-inventory-open #drawerPanel, .kp-inventory-open #inspectorCard {
+  .kp-inventory-open :is(#drawerPanel, #lotDrawer, #inspectorCard) {
+    top: auto !important;
     bottom: calc(var(--kp-inventory-height, 160px) + 48px) !important;
-    max-height: 25dvh; overflow-y: auto;
+    max-height: 25dvh !important; overflow-y: auto;
   }
 }
 

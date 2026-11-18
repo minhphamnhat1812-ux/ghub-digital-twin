@@ -1433,9 +1433,11 @@
             });
         }
 
-        function selectLot(code) {
+        function selectLot(code, moveCamera = true) {
             const data = window.VGP_LOTS_META[code];
-            if (!data) return;
+            if (!data) return false;
+            const zone = map.getFilter('vgp-lots-extrusion')?.[2];
+            if (zone && zone !== data.zone) filterZone('all', document.querySelector('.z-pill'), false);
 
             if (selectedLotId) {
                 map.setFeatureState({ source: 'vgp-lots-3d', id: selectedLotId }, { selected: false });
@@ -1444,16 +1446,6 @@
             map.setFeatureState({ source: 'vgp-lots-3d', id: selectedLotId }, { selected: true });
 
             currentLotData = data;
-
-            if (data.center && data.center[0]) {
-                map.flyTo({
-                    center: data.center,
-                    zoom: 17.5,
-                    pitch: 58,
-                    bearing: -15,
-                    duration: 1400
-                });
-            }
 
             document.getElementById('lotZoneBadge').innerText = data.zoneName;
             document.getElementById('lotCodeTitle').innerText = data.code;
@@ -1483,25 +1475,33 @@
                 price: '#lotPriceVal', label: '.spec-item:has(#lotPriceVal) .spec-label', status: '#lotStatusBadge',
                 amount: data.price ? Number(data.price) * 1e9 : null, baseStatus: data.status
             });
+            if (moveCamera && !window.ProjectInventory?.moveToLot(code) && data.center) {
+                map.flyTo({ center: data.center, zoom: 17.5, pitch: is3D ? 58 : 0, bearing: -15, duration: 1400 });
+            }
+            return true;
         }
 
         function closeDrawer() {
             document.getElementById('lotDrawer').style.display = 'none';
+            window.ProjectInventory?.bindDetails(null);
             if (selectedLotId) {
                 map.setFeatureState({ source: 'vgp-lots-3d', id: selectedLotId }, { selected: false });
                 selectedLotId = null;
             }
         }
 
-        function filterZone(zKey, btn) {
+        function filterZone(zKey, btn, moveCamera = true) {
+            closeDrawer();
+            window.ProjectInventory?.setZone(zKey === 'all' ? '' : zKey);
             document.querySelectorAll('.z-pill').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
 
             if (zKey === 'all') {
                 map.setFilter('vgp-lots-extrusion', null);
-                resetCamera();
+                if (moveCamera) resetCamera();
             } else {
                 map.setFilter('vgp-lots-extrusion', ['==', ['get', 'zone'], zKey]);
+                if (!moveCamera) return;
                 const z = window.VGP_ZONES[zKey];
                 if (z && z.bbox && z.bbox.length === 4) {
                     map.fitBounds([[z.bbox[0], z.bbox[1]], [z.bbox[2], z.bbox[3]]], {
@@ -1903,7 +1903,7 @@
         </div>
     </div>
 
-<script>window.SHOWROOM_KEY = 'vgp'; window.SHOWROOM_APP = { getMap: () => typeof map !== 'undefined' && map && typeof map.getCanvas === 'function' ? map : null };</script>
+<script>window.SHOWROOM_KEY = 'vgp'; window.SHOWROOM_APP = { getMap: () => map, is3D: () => is3D, focusLot: code => selectLot(code, false) };</script>
 <script src="cms_sync_engine.js"></script>
 </body>
 </html>

@@ -36,17 +36,28 @@
     toggle.className = 'project-inventory-toggle';
     toggle.textContent = 'Quỹ căn';
     document.body.appendChild(toggle);
-    window.ProjectInventory.mount({
-      project: inventoryProject,
-      title: inventoryProject === 'oceanpark' ? 'Vinhomes Ocean Park' : undefined,
-      toggle,
-      focus(code) {
-        const app = window.SHOWROOM_APP || window.MGC_APP;
-        const select = app?.selectUnit || window.selectUnitByCode || window.selectLot || window.searchUnitCode || window.onSearchLot;
-        if (!app?.getMap() || !select) return false;
-        return select(code);
-      }
-    });
+    const supportsPointers = window.ProjectInventory.supportsPointers(inventoryProject);
+    function mountInventory() {
+      const app = window.SHOWROOM_APP || window.MGC_APP;
+      window.ProjectInventory.mount({
+        project: inventoryProject,
+        title: inventoryProject === 'oceanpark' ? 'Vinhomes Ocean Park' : undefined,
+        toggle,
+        map: supportsPointers ? app?.getMap() : undefined,
+        is3D: app?.is3D,
+        detail: supportsPointers ? document.querySelector('#drawerPanel, #lotDrawer') : null,
+        focus(code) {
+          const viewer = window.SHOWROOM_APP || window.MGC_APP;
+          const select = viewer?.focusLot || viewer?.selectUnit || window.selectUnitByCode || window.searchUnitCode;
+          if (!viewer?.getMap() || !select) return false;
+          return select(code);
+        }
+      });
+    }
+    if (supportsPointers && document.readyState !== 'complete') {
+      toggle.disabled = true;
+      window.addEventListener('load', mountInventory, { once: true });
+    } else mountInventory();
   }
   window.GHUB_RUNTIME = {
     adminUrl,

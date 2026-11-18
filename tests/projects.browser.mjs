@@ -52,7 +52,8 @@ try {
         await result.click();
         await page.waitForFunction(() => !window.PORTAL_APP.getMap().isMoving());
         if (!(await page.locator('#inspectorTitle').innerText()).includes(state.code)) failures.push(`${project}: search does not open details for ${state.code}`);
-        if (!await page.locator('.selected-unit-code').isVisible()) failures.push(`${project}: selected code has no readable map label`);
+        const pointer = await page.evaluate(project => window.GHUB_DATA.projects[project].lots, project);
+        if (!await page.locator(pointer ? '.kp-inventory-map button.is-active' : '.selected-unit-code').isVisible()) failures.push(`${project}: selected code has no readable map label`);
       }
       await page.fill('#searchInput', '');
     }
@@ -79,10 +80,11 @@ try {
   const mobileResult = mobile.locator('#searchResults .search-item').filter({ hasText: 'SX4-30' }).first();
   if (!await mobileResult.isVisible()) failures.push('mobile: SX4-30 cannot be found');
   else { await mobileResult.click(); await mobile.waitForTimeout(1800); }
-  if (await mobile.locator('.selected-unit-code').isVisible()) {
+  const mobilePointer = mobile.locator('.kp-inventory-map button.is-active');
+  if (await mobilePointer.isVisible()) {
     assert.ok(await mobile.evaluate(() => {
       const point = window.PORTAL_APP.getMap().project(window.VGP_LOTS_META['SX4-30'].center);
-      return document.querySelector('.selected-unit-code').getBoundingClientRect().bottom < point.y - 2;
+      return document.querySelector('.kp-inventory-map button.is-active').getBoundingClientRect().bottom < point.y - 2;
     }), 'the selected 3D label must be raised to its roof rather than the ground of a neighboring lot');
   }
   await mobile.screenshot({ path: 'test-results/projects-mobile.png' });

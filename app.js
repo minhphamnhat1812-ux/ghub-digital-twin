@@ -3003,6 +3003,7 @@ document.addEventListener('DOMContentLoaded', () => {
           center: meta.center,
           zoom: 18.2
         });
+        projectInventory?.moveToLot(code);
       });
     });
 
@@ -4268,7 +4269,7 @@ document.addEventListener('DOMContentLoaded', () => {
       focus(code) {
         const entry = window.GHUB_DATA.getInventory(currentProject).find(item => item.code === code);
         if (!entry) return false;
-        focusPortalUnit(entry, currentProject !== 'kingpark');
+        focusPortalUnit(entry, !window.ProjectInventory.supportsPointers(currentProject));
       }
     });
     setupExactGHubLayers();
@@ -4565,6 +4566,11 @@ document.addEventListener('DOMContentLoaded', () => {
       desc: `${p.f || p.floorCode ? `Tầng: <strong>${escapeHtml(p.f || p.floorCode)}</strong><br>` : ''}Trạng thái: <strong data-detail-status>${status}</strong><br><span data-detail-label>Giá tham khảo</span>: <strong data-detail-price>${price}</strong>${info.url ? `<br><br><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng ↗</a>` : ''}`,
       status, center, zoom: info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0 });
     selectedUnitMarker?.remove();
+    selectedUnitMarker = null;
+    if (info.lots) {
+      if (moveCamera && !projectInventory?.moveToLot(entry.code)) map.flyTo({ center, zoom: 20, pitch: is3D ? 20 : 0, duration: 1000 });
+      return;
+    }
     const label = document.createElement('div');
     label.className = 'selected-unit-code';
     label.textContent = entry.code;
@@ -4594,7 +4600,7 @@ document.addEventListener('DOMContentLoaded', () => {
       onRemove() { label.remove(); }
     });
     selectedUnitMarker = { remove() { if (map.getLayer(anchorId)) map.removeLayer(anchorId); label.remove(); } };
-    if (moveCamera) map.flyTo({ center, zoom: entry.project === 'maison' ? 18.2 : info.lots ? 20 : 18.8, pitch: is3D ? (info.lots ? 20 : 55) : 0, offset: entry.project === 'maison' ? [0, 130] : [0, 0], duration: 1000 });
+    if (moveCamera) map.flyTo({ center, zoom: entry.project === 'maison' ? 18.2 : 18.8, pitch: is3D ? 55 : 0, offset: entry.project === 'maison' ? [0, 130] : [0, 0], duration: 1000 });
   }
 
   // Search every loaded inventory, including the final entries; current project wins ties.

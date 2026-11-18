@@ -311,7 +311,6 @@
         let orbitTimer = null;
         let activeZone = 'ALL';
         let selectedLotCode = null;
-        let inventory;
 
         function showToast(text) {
             const toast = document.getElementById('toastMsg');
@@ -362,7 +361,7 @@
                 antialias: true
             });
 
-            window.SHOWROOM_APP = { getMap: () => map };
+            window.SHOWROOM_APP = { getMap: () => map, is3D: () => is3D, focusLot };
             map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
             map.on('load', () => {
@@ -370,10 +369,10 @@
                 buildZoneBar();
                 setupInteractions();
                 updateStats();
-                inventory = window.ProjectInventory.mount({
+                window.ProjectInventory.mount({
                     map, toggle: document.getElementById('kingparkInventoryToggle'), is3D: () => is3D,
                     detail: document.getElementById('drawerPanel'),
-                    focus: code => openLotDetail(code, false)
+                    focus: focusLot
                 });
             });
         }
@@ -495,7 +494,7 @@
             refreshRoofLabels();
             updateStats();
             closeDrawer();
-            inventory?.setZone(key === 'ALL' ? '' : key);
+            window.ProjectInventory?.setZone(key === 'ALL' ? '' : key);
         }
 
         function setupInteractions() {
@@ -541,11 +540,18 @@
             });
         }
 
+        function focusLot(code) {
+            const lot = LOTS_META[code];
+            if (!lot) return false;
+            if (activeZone !== 'ALL' && lot.zone !== activeZone) selectZone(lot.zone);
+            openLotDetail(code, false);
+            return true;
+        }
+
         function openLotDetail(code, moveCamera = true) {
             const u = LOTS_META[code];
             if (!u) return;
             selectedLotCode = code;
-            inventory?.select(code);
 
             const drawer = document.getElementById('drawerPanel');
             const body = document.getElementById('drawerBody');
@@ -596,7 +602,7 @@
                 amount: u.price ? Number(u.price) * 1e9 : null, baseStatus: u.status
             });
 
-            if (moveCamera && u.center && u.center[0]) {
+            if (moveCamera && !window.ProjectInventory?.moveToLot(code) && u.center) {
                 map.easeTo({ center: u.center, zoom: 17.5, duration: 1000 });
             }
         }
@@ -604,7 +610,7 @@
         function closeDrawer() {
             document.getElementById('drawerPanel').style.display = 'none';
             selectedLotCode = null;
-            inventory?.select(null);
+            window.ProjectInventory?.bindDetails(null);
         }
 
         function setMode3D() {
@@ -672,6 +678,7 @@
             if (!q) return;
             const code = window.GHUB_DATA.searchInventory(q, window.SHOWROOM_KEY, 1)[0]?.code;
             if (code) {
+                if (window.ProjectInventory?.focusLot(code)) return;
                 if (activeZone !== 'ALL' && LOTS_META[code]?.zone !== activeZone) selectZone(LOTS_META[code].zone);
                 openLotDetail(code);
                 const u = LOTS_META[code];

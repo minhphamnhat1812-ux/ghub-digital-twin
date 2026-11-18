@@ -1032,9 +1032,11 @@
             });
         }
 
-        function selectLot(code) {
+        function selectLot(code, moveCamera = true) {
             const data = window.ALLUVIA_LOTS_META[code];
-            if (!data) return;
+            if (!data) return false;
+            const zone = map.getFilter('alluvia-lots-extrusion')?.[2];
+            if (zone && zone !== data.zone) filterZone('all', document.querySelector('.z-pill'), false);
 
             // Update feature-state
             if (selectedLotId) {
@@ -1046,16 +1048,6 @@
             currentLotData = data;
 
             // Fly camera smoothly
-            if (data.center && data.center[0]) {
-                map.flyTo({
-                    center: data.center,
-                    zoom: 17.5,
-                    pitch: 58,
-                    bearing: -20,
-                    duration: 1400
-                });
-            }
-
             // Populate Drawer
             document.getElementById('lotZoneBadge').innerText = data.zoneName;
             document.getElementById('lotCodeTitle').innerText = data.code;
@@ -1097,25 +1089,33 @@
                 price: '#lotPriceVal', label: '.spec-item:has(#lotPriceVal) .spec-label', status: '#lotStatusBadge',
                 amount: data.price ? Number(data.price) * 1e9 : null, baseStatus: data.status
             });
+            if (moveCamera && !window.ProjectInventory?.moveToLot(code) && data.center) {
+                map.flyTo({ center: data.center, zoom: 17.5, pitch: is3D ? 58 : 0, bearing: -20, duration: 1400 });
+            }
+            return true;
         }
 
         function closeDrawer() {
             document.getElementById('lotDrawer').style.display = 'none';
+            window.ProjectInventory?.bindDetails(null);
             if (selectedLotId) {
                 map.setFeatureState({ source: 'alluvia-lots-3d', id: selectedLotId }, { selected: false });
                 selectedLotId = null;
             }
         }
 
-        function filterZone(zKey, btn) {
+        function filterZone(zKey, btn, moveCamera = true) {
+            closeDrawer();
+            window.ProjectInventory?.setZone(zKey === 'all' ? '' : zKey);
             document.querySelectorAll('.z-pill').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
 
             if (zKey === 'all') {
                 map.setFilter('alluvia-lots-extrusion', null);
-                resetCamera();
+                if (moveCamera) resetCamera();
             } else {
                 map.setFilter('alluvia-lots-extrusion', ['==', ['get', 'zone'], zKey]);
+                if (!moveCamera) return;
                 // Fly to zone center
                 const z = window.ALLUVIA_ZONES[zKey];
                 if (z && z.ring && z.ring.length > 0) {
@@ -1297,7 +1297,7 @@
         function closeTableModal(e) { document.getElementById('tableModal').style.display = 'none'; }
         function closeTableModalDirect() { document.getElementById('tableModal').style.display = 'none'; }
     </script>
-<script>window.SHOWROOM_KEY = 'alluvia'; window.SHOWROOM_APP = { getMap: () => typeof map !== 'undefined' && map && typeof map.getCanvas === 'function' ? map : null };</script>
+<script>window.SHOWROOM_KEY = 'alluvia'; window.SHOWROOM_APP = { getMap: () => map, is3D: () => is3D, focusLot: code => selectLot(code, false) };</script>
 <script src="cms_sync_engine.js"></script>
 </body>
 </html>
