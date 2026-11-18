@@ -73,6 +73,14 @@ try {
   await mobile.waitForFunction(() => !window.SHOWROOM_APP.getMap().isMoving());
   assert.ok(await mobile.evaluate(() => SHOWROOM_APP.getMap().getPitch() > 0));
   await checkPointer(mobile, 'BM88-17');
+  await mobile.locator('.project-inventory-toggle').click();
+  await mobile.getByRole('searchbox', { name: 'Tìm trong quỹ căn' }).fill('BM88-17');
+  await mobile.locator('.kp-inventory-list button[data-code="BM88-17"]').click();
+  await mobile.waitForFunction(() => !window.SHOWROOM_APP.getMap().isMoving());
+  const [, roofY] = await checkPointer(mobile, 'BM88-17');
+  const searchBottom = await mobile.locator('.search-box').evaluate(box => box.getBoundingClientRect().bottom);
+  const detailTop = await mobile.locator('#drawerPanel').evaluate(box => box.getBoundingClientRect().top);
+  assert.ok(roofY > searchBottom + 24 && roofY < detailTop, `Roof ${roofY} should be clear of search ${searchBottom} and details ${detailTop}`);
 
   await desktop.goto(base + '/sa-ban?project=vhhl', { waitUntil: 'load' });
   await desktop.waitForFunction(() => window.PORTAL_APP?.getCurrentProject() === 'vhhl' && window.VHHL_LOTS_META);

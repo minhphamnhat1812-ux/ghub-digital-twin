@@ -409,7 +409,8 @@
       const compact = matchMedia('(max-width: 760px)').matches;
       const rect = panel.getBoundingClientRect();
       const bounds = map.getContainer().getBoundingClientRect();
-      const header = document.querySelector('#navKingPark, #navVhhl, #navHvb, #zoneBar, .zone-bar, .app-header')?.getBoundingClientRect().bottom || 0;
+      const chrome = document.querySelectorAll('#navKingPark, #navVhhl, #navHvb, #zoneBar, .zone-bar, .app-header, .search-box');
+      const header = Math.max(0, ...Array.from(chrome, element => element.getBoundingClientRect().bottom));
       const detailRect = selected && detailVisible() ? detail.getBoundingClientRect() : null;
       const right = !compact && selected && detailRect?.width ? Math.min(bounds.width / 3, bounds.right - detailRect.left + 16) : 36;
       return { top: Math.min(bounds.height / 3, Math.max(36, header - bounds.top + 26)), right,
@@ -429,8 +430,13 @@
       const anchor = anchorFor(code);
       if (!anchor) return false;
       const p = padding();
-      map.easeTo({ center: anchor.position, zoom: Math.max(map.getZoom(), 19.2), pitch: is3D() ? Math.max(24, Math.min(map.getPitch(), 42)) : 0,
-        offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2], duration: 800 });
+      const compact = matchMedia('(max-width: 760px)').matches;
+      const tilted = is3D();
+      // On a phone the roof projects above the ground center. Leave room under the search controls.
+      const roofOffset = compact && tilted ? Math.min(40, Math.max(0, map.getCanvas().clientHeight - p.top - p.bottom) / 4) : 0;
+      const pitch = tilted ? (compact ? 24 : Math.max(24, Math.min(map.getPitch(), 42))) : 0;
+      map.easeTo({ center: anchor.position, zoom: compact ? 19.2 : Math.max(map.getZoom(), 19.2), pitch,
+        offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2 + roofOffset], duration: 800 });
       return true;
     }
     function fitEntries(lots) {
