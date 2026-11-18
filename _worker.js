@@ -429,7 +429,8 @@ export default {
       const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/projects', '/api/admin/inventory-hub'];
       const targetProject = inventoryProject || adminInventoryProject;
       let hub;
-      if (inventoryProject || (targetProject && !INVENTORY_PROJECTS.has(targetProject)) || path === '/api/projects') hub = await hubCatalog(env);
+      // Existing dedicated sources stay independent of the hub's availability and latency.
+      if ((inventoryProject && !inventorySource(env, inventoryProject)) || (targetProject && !INVENTORY_PROJECTS.has(targetProject)) || path === '/api/projects') hub = await hubCatalog(env);
       const hubProject = hub?.projects.some(p => p.slug === targetProject);
       if (!(INVENTORY_PROJECTS.has(targetProject) || hubProject || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
       const allowed = adminInventoryProject || hubAdmin ? ['GET', 'PUT'] : ['/api/admin/auth', '/api/admin/save'].includes(path) ? ['POST'] : ['GET'];
