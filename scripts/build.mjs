@@ -20,10 +20,11 @@ runInNewContext(adapter, registry);
 const projects = registry.window.GHUB_DATA.projects;
 const projectByPage = new Map(Object.entries(projects).map(([key, project]) => [project.url, key]));
 const publicPages = discoveryPages(pages, projectByPage, projects);
+publicPages.push({ file: 'bang-hang.html', path: '/bang-hang', title: 'Bảng hàng các dự án | Nguyễn Tuyến BĐS', heading: 'Bảng hàng các dự án', description: 'Tra cứu giá tham khảo, diện tích và trạng thái quỹ căn của các dự án.' });
 const publicByFile = new Map(publicPages.map(page => [page.file, page]));
 await writeFile(path.join(output, 'sitemap.xml'), sitemap(publicPages));
 await writeFile(path.join(output, 'robots.txt'), robots);
-const files = [...pages, ...scripts, 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
+const files = [...pages, ...scripts, 'bang-hang.html', 'inventory_hub.css', 'oceanpark.css', 'style.css', 'lowrise_responsive.css', 'magnolia_responsive.css', 'maison.css', 'project_inventory.css', 'manifest.json', '_headers', 'phoi-canh-the-thao.webp', 'san-golf.webp', ...entries.filter(name => mediaPattern.test(name))];
 const preparedData = path.join(root, '.wrangler', 'public-build');
 await mkdir(preparedData, { recursive: true });
 let before = 0;
@@ -39,12 +40,14 @@ for (const file of files) {
     }
     const result = await build({ entryPoints: [input], bundle: false, write: false, minify: true, target: 'es2020', legalComments: 'none', logLevel: 'silent' });
     await writeFile(path.join(output, file), result.outputFiles[0].contents);
+  } else if (file === 'bang-hang.html') {
+    await copyFile(source, path.join(output, file));
   } else if (file.endsWith('.html') && file !== 'admin.html') {
     const html = await readFile(source, 'utf8');
     const project = projectByPage.get(file);
     const annotated = project ? html.replace('<html', `<html data-inventory-project="${project}"`) : html;
     const page = addDiscovery(annotated, publicByFile.get(file), publicPages);
-    await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
+    await writeFile(path.join(output, file), page.replace('</head>', '<link rel="stylesheet" href="project_inventory.css">\n<script src="inventory_geometry.js" defer></script>\n<script src="project_inventory.js" defer></script>\n<script src="inventory_catalog.js" defer></script>\n<script src="site_runtime.js" defer></script>\n</head>'));
   } else if (file === 'admin.html') {
     const html = await readFile(source, 'utf8');
     await writeFile(path.join(output, file), html.replace('</head>', '<meta name="robots" content="noindex">\n</head>'));

@@ -9,7 +9,7 @@
 
   let active;
   window.ProjectInventory = { mount, money, labels, bindDetails: (...args) => active?.bindDetails(...args) };
-  function mount({ project = 'kingpark', title, map, toggle, is3D, detail, focus }) {
+  function mount({ project = 'kingpark', title, map, toggle, is3D, detail, focus, embedded = false }) {
     const G = window.QuyCanGeometry;
     const anchors = new Map();
     let snapshot, selected, hovered, matrix, frame, request, zone = '';
@@ -47,6 +47,18 @@
     const points = panel.querySelector('[data-points]');
     const refreshButton = panel.querySelector('[data-refresh]');
     const more = panel.querySelector('[data-more]');
+    const extra = document.createElement('div');
+    extra.className = 'inventory-extra-filters';
+    extra.innerHTML = '<label>Hướng<select aria-label="Lọc hướng"><option value="">Mọi hướng</option></select></label>' +
+      '<label>Giá từ (tỷ)<input type="number" min="0" step="0.1" aria-label="Giá từ (tỷ)"></label><label>Giá đến (tỷ)<input type="number" min="0" step="0.1" aria-label="Giá đến (tỷ)"></label>' +
+      '<label>Diện tích từ (m²)<input type="number" min="0" aria-label="Diện tích từ (m²)"></label><label>Diện tích đến (m²)<input type="number" min="0" aria-label="Diện tích đến (m²)"></label>';
+    const [direction, minPrice, maxPrice, minArea, maxArea] = extra.querySelectorAll('select,input');
+    if (embedded) {
+      panel.querySelector('.kp-inventory-filters').after(extra);
+      panel.querySelector('[data-close]').hidden = true;
+      document.getElementById('inventoryContent').append(panel);
+    }
+    extra.oninput = extra.onchange = () => { limit = 100; render(); };
     more.onclick = () => { limit += 100; render(); };
     for (const [value, label] of Object.entries(labels)) status.add(new Option(label, value));
     toggle.setAttribute('aria-controls', panel.id);
@@ -127,6 +139,7 @@
       clearProjection();
       bindDetails(null);
       project = next;
+      for (const input of [direction, minPrice, maxPrice, minArea, maxArea]) input.value = '';
       snapshot = null;
       snapshotTime = 0;
       zone = search.value = status.value = '';
@@ -146,6 +159,10 @@
         const updated = await response.json();
         if (request !== controller) return;
         snapshot = updated;
+        const chosenDirection = direction.value;
+        direction.replaceChildren(new Option('Mọi hướng', ''));
+        [...new Set(Object.values(updated.units || {}).map(u => u.direction).filter(Boolean))].sort().forEach(value => direction.add(new Option(value, value)));
+        direction.value = chosenDirection;
         snapshotTime = Date.now();
         renderDetails();
         return true;
@@ -168,12 +185,17 @@
         const anchor = project === 'kingpark' ? anchors.get(stock.code) : null;
         if ((zone && zone !== meta.zone) || (status.value && stock.status !== status.value)) return [];
         const lot = { ...stock, kind: stock.kind || meta.kind, area: stock.area || meta.area };
-        if (query && !normalize([lot.code, lot.kind, window.KINGPARK_ZONES?.[meta.zone]?.name].join(' ')).includes(query)) return [];
+        if (query && !normalize([lot.code, lot.kind, lot.ext?.tower, lot.ext?.floor, window.KINGPARK_ZONES?.[meta.zone]?.name].join(' ')).includes(query)) return [];
+        if (embedded && ((direction.value && lot.direction !== direction.value) ||
+          (minPrice.value !== '' && (!lot.price || lot.price < Number(minPrice.value) * 1e9)) ||
+          (maxPrice.value !== '' && (!lot.price || lot.price > Number(maxPrice.value) * 1e9)) ||
+          (minArea.value !== '' && (!lot.area || lot.area < Number(minArea.value))) ||
+          (maxArea.value !== '' && (!lot.area || lot.area > Number(maxArea.value))))) return [];
         return [{ ...lot, ...anchor }];
       });
       count.textContent = entries.length.toLocaleString('vi-VN');
       sync.textContent = snapshot?.syncedAt
-        ? (snapshot.stale ? 'Dữ liệu gần nhất · ' : 'Google Sheets · ') + new Date(snapshot.syncedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
+        ? (snapshot.source === 'snapshot' ? 'Bản dữ liệu · ' : snapshot.stale ? 'Dữ liệu gần nhất · ' : 'Google Sheets · ') + new Date(snapshot.syncedAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + (snapshot.automatic === false ? ' · Chờ kết nối tự động' : snapshot.stale ? ' · Nguồn chưa cập nhật' : '')
         : snapshot?.configured === false ? 'Chưa kết nối Google Sheets' : snapshot?.stale ? 'Chưa tải được bảng hàng' : 'Đang tải bảng hàng…';
       fit.disabled = !entries.length;
       const cards = document.createDocumentFragment();
@@ -185,7 +207,7 @@
       }
       more.hidden = entries.length <= limit;
       entries.slice(0, limit).forEach((lot, index) => {
-        const selectable = snapshot?.located !== false && !!focus;
+        const selectable = !embedded && snapshot?.located !== false && lot.located !== false && !!focus;
         const card = document.createElement(selectable ? 'button' : 'article');
         if (selectable) {
           card.type = 'button';
@@ -200,6 +222,19 @@
         const price = document.createElement('span');
         price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + (lot.priceBasis === 'tts' ? 'Giá TTS ' : '') + money(lot.price);
         card.append(title, detail, price);
+        if (lot.ext) {
+          const context = document.createElement('span');
+          context.textContent = [lot.ext.tower && 'Tòa ' + lot.ext.tower, lot.ext.floor && 'Tầng ' + lot.ext.floor, lot.ext.view].filter(Boolean).join(' · ');
+          card.append(context);
+          if (embedded && lot.ext.ptgLink) {
+            try {
+              const url = new URL(lot.ext.ptgLink);
+              if (url.protocol === 'https:' && ['drive.google.com', 'docs.google.com'].includes(url.hostname)) {
+                const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Xem tài liệu căn ↗'; card.append(link);
+              }
+            } catch {}
+          }
+        }
         if (!selectable && token()) {
           const edit = document.createElement('button');
           edit.type = 'button';
@@ -326,6 +361,7 @@
       dialog.addEventListener('close', () => dialog.remove(), { once: true });
       document.body.append(dialog);
       dialog.showModal();
+      return dialog;
     }
     function select(code) {
       selected = code;
@@ -425,7 +461,7 @@
         svg.append(line);
       }
     }
-    active = { close, select, setProject, bindDetails, getLot,
+    active = { close, open, refresh, edit: openEditor, select, setProject, bindDetails, getLot,
       setZone(value) { zone = value; if (!panel.hidden) render(); }
     };
     return active;

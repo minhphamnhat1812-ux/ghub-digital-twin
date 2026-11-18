@@ -76,7 +76,7 @@ test('Inventory routes keep sources, catalogs, and cached results separate by pr
   assert.deepEqual(Object.keys(vgp.units), ['VN47-07']);
   assert.equal(oceanpark.located, false);
   assert.deepEqual(Object.keys(oceanpark.units), ['OP-12']);
-  assert.deepEqual([...objects].sort(), ['cms', 'kingpark-inventory', 'oceanpark-inventory', 'vgp-inventory']);
+  assert.deepEqual([...objects].sort(), ['cms', 'inventory-hub', 'kingpark-inventory', 'oceanpark-inventory', 'vgp-inventory']);
   assert.deepEqual(await (await get('vgp')).json(), vgp);
   assert.equal(sheet.mock.callCount(), 3);
   assert.equal((await get('unknown')).status, 404);

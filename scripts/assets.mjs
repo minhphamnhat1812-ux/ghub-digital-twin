@@ -4,6 +4,7 @@ export const mediaPattern = /^(?:oceanpark_|alluvia_|cityon_|mgc_|parkland_|vgg_
 scripts.push('project_data_adapter.js');
 scripts.push('site_runtime.js');
 scripts.push('inventory_geometry.js', 'project_inventory.js');
+scripts.push('inventory_catalog.js', 'inventory_hub_page.js');
 
 export const generatedBundles = {
   'maison_model.js': 'src/maison_model.mjs',

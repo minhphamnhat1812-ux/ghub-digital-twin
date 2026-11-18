@@ -1,6 +1,8 @@
 /** Cloudflare Workers API. All mutations are authenticated and committed atomically. */
 import initialCmsState from './cms_db.json' with { type: 'json' };
 import { inventorySource, readGoogleInventory, unlocatedProjects } from './inventory.mjs';
+import { InventoryHub, validSlug } from './inventory-hub.mjs';
+import projectCatalog from './project_catalog.json' with { type: 'json' };
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
 const INVENTORY_PROJECTS = new Set([...PROJECTS, 'oceanpark']);
@@ -94,9 +96,9 @@ async function bodyJson(request) {
 function identifier(value) {
   return typeof value === 'string' && /^[a-zA-Z0-9_. -]{1,100}$/.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);
 }
-function validateMutation(action, payload) {
+function validateMutation(action, payload, dynamicProjects = []) {
   if (!ACTIONS.has(action) || !record(payload)) throw new ApiError(400, 'Hành động hoặc dữ liệu không hợp lệ.');
-  const projects = action === 'update_inventory' ? INVENTORY_PROJECTS : PROJECTS;
+  const projects = ['update_inventory', 'update_project'].includes(action) ? new Set([...INVENTORY_PROJECTS, ...dynamicProjects.filter(validSlug)]) : PROJECTS;
   if (action !== 'delete_pin' && action !== 'save_pin' && !projects.has(payload.project)) throw new ApiError(400, 'Dự án không hợp lệ.');
   function changes(value) {
     if (!record(value) || Object.keys(value).length === 0) throw new ApiError(400, 'Thiếu dữ liệu cập nhật.');
@@ -239,6 +241,7 @@ export class CmsStore {
     this.env = env;
     this.attempts = new Map();
     this.inventoryRefreshes = new Map();
+    this.hub = new InventoryHub(this.storage, env);
   }
   async inventorySourceInfo(project) {
     const saved = await this.storage.get(project + '_inventory_source');
@@ -248,9 +251,33 @@ export class CmsStore {
       origin: saved ? 'admin' : source ? 'cloudflare' : null
     };
   }
-  async projectInventory(project) {
-    if (!INVENTORY_PROJECTS.has(project)) throw new ApiError(404, 'Dự án không tồn tại.');
+  async projectInventory(project, useHub = false) {
+    if (!INVENTORY_PROJECTS.has(project) && !(useHub && validSlug(project))) throw new ApiError(404, 'Dự án không tồn tại.');
     const { source } = await this.inventorySourceInfo(project);
+    if (!source && useHub) {
+      const response = await store(this.env, { operation: 'hub_inventory', project }, 'inventory-hub');
+      if (!response.ok) throw new ApiError(503, 'Chưa đọc được nguồn tổng.');
+      const snapshot = await response.json();
+      // Match only unique exact normalized codes to geometry; keep unlocated units visible.
+      const asset = await this.env.ASSETS.fetch(new Request(`https://assets.internal/inventory_codes_${project}.json`));
+      const codes = asset.ok ? await asset.json() : [];
+      const normalize = value => String(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const byKey = new Map();
+      for (const code of Array.isArray(codes) ? codes : []) {
+        const key = normalize(code);
+        byKey.set(key, byKey.has(key) ? null : code);
+      }
+      const entries = Object.values(snapshot.units || {});
+      const counts = new Map();
+      for (const unit of entries) { const key = normalize(unit.code); counts.set(key, (counts.get(key) || 0) + 1); }
+      const units = Object.create(null);
+      for (const unit of entries) {
+        const key = normalize(unit.code);
+        const code = counts.get(key) === 1 && byKey.get(key);
+        units[code || unit.code] = { ...unit, code: code || unit.code, located: !!code };
+      }
+      return { ...snapshot, units, located: Object.values(units).some(unit => unit.located) };
+    }
     const requestKey = source ? project + ':' + source.sheetId + ':' + source.gid : project;
     if (!this.inventoryRefreshes.has(requestKey)) {
       this.inventoryRefreshes.set(requestKey, this.refreshInventory(project, source).finally(() => this.inventoryRefreshes.delete(requestKey)));
@@ -259,7 +286,7 @@ export class CmsStore {
   }
   async loadInventory(project, source) {
     let codes = null;
-    const located = !unlocatedProjects.has(project);
+    const located = INVENTORY_PROJECTS.has(project) && !unlocatedProjects.has(project);
     if (located) {
       const asset = await this.env.ASSETS.fetch(new Request(`https://assets.internal/inventory_codes_${project}.json`));
       if (!asset.ok) throw new Error('Thiếu danh mục mã căn của dự án.');
@@ -271,7 +298,7 @@ export class CmsStore {
     return { configured: true, units: result.units, syncedAt: new Date().toISOString(), stale: false, located };
   }
   async refreshInventory(project, source) {
-    const located = !unlocatedProjects.has(project);
+    const located = INVENTORY_PROJECTS.has(project) && !unlocatedProjects.has(project);
     const empty = { units: {}, syncedAt: null, stale: false, located };
     if (!source && upstreamInventoryProjects.has(project)) {
       return this.refreshUpstreamInventory(project, empty);
@@ -338,7 +365,14 @@ export class CmsStore {
   async fetch(request) {
     try {
       const input = await request.json();
-      if (input.operation === 'project_inventory') return json(await this.projectInventory(input.project));
+      if (input.operation === 'hub_projects') return json(await this.hub.projects());
+      if (input.operation === 'hub_inventory') return json(await this.hub.inventory(input.project));
+      if (input.operation === 'hub_source') return json({ ok: true, url: await this.hub.source(), ...await this.hub.projects() });
+      if (input.operation === 'save_hub_source') {
+        try { return json(await this.hub.configure(input.url)); }
+        catch (error) { throw new ApiError(422, 'Không kết nối được nguồn tổng. ' + (error.message.includes('Hãy nhập URL') ? error.message : 'Kiểm tra URL /exec và quyền truy cập ứng dụng web.')); }
+      }
+      if (input.operation === 'project_inventory') return json(await this.projectInventory(input.project, input.useHub));
       if (input.operation === 'inventory_source') return json({ ok: true, ...await this.inventorySourceInfo(input.project) });
       if (input.operation === 'save_inventory_source') return json(await this.saveInventorySource(input.project, input.sheetUrl));
       if (input.operation === 'inventory_overrides') {
@@ -358,7 +392,7 @@ export class CmsStore {
       return await this.storage.transaction(async txn => {
         let state = await txn.get('cms_state') || seed || defaultState();
         if (input.operation === 'write') {
-          validateMutation(input.action, input.payload);
+          validateMutation(input.action, input.payload, input.dynamicProjects);
           safeTree(input.payload);
           state = mutate(state, input.action, input.payload, input.user);
           if (encoder.encode(JSON.stringify(state)).length > 1500000) throw new ApiError(413, 'Dữ liệu CMS vượt dung lượng 1.5 MB.');
@@ -376,6 +410,12 @@ function store(env, operation, name = 'cms') {
   const stub = env.CMS_STORE.get(env.CMS_STORE.idFromName(name));
   return stub.fetch(new Request('https://cms.internal/', { method: 'POST', body: JSON.stringify(operation) }));
 }
+async function hubCatalog(env) {
+  if (!env.CMS_STORE) return { projects: [], automatic: false, stale: true };
+  const response = await store(env, { operation: 'hub_projects' }, 'inventory-hub');
+  if (!response.ok) throw new ApiError(503, 'Danh mục bảng hàng tạm thời không sẵn sàng.');
+  return response.json();
+}
 export default {
   async fetch(request, env) {
     try {
@@ -383,11 +423,16 @@ export default {
       if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: path.startsWith('/api/admin/inventory/') ? 'GET, PUT, OPTIONS' : 'GET, POST, OPTIONS' } });
-      const inventoryProject = path.match(/^\/api\/inventory\/([a-z]+)$/)?.[1];
-      const adminInventoryProject = path.match(/^\/api\/admin\/inventory\/([a-z]+)$/)?.[1];
-      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session'];
-      if (!(INVENTORY_PROJECTS.has(inventoryProject) || INVENTORY_PROJECTS.has(adminInventoryProject) || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
-      const allowed = adminInventoryProject ? ['GET', 'PUT'] : ['/api/admin/auth', '/api/admin/save'].includes(path) ? ['POST'] : ['GET'];
+      const inventoryProject = path.match(/^\/api\/inventory\/([a-z][a-z0-9_-]{0,63})$/)?.[1];
+      const adminInventoryProject = path.match(/^\/api\/admin\/inventory\/([a-z][a-z0-9_-]{0,63})$/)?.[1];
+      const hubAdmin = path === '/api/admin/inventory-hub';
+      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/projects', '/api/admin/inventory-hub'];
+      const targetProject = inventoryProject || adminInventoryProject;
+      let hub;
+      if (inventoryProject || (targetProject && !INVENTORY_PROJECTS.has(targetProject)) || path === '/api/projects') hub = await hubCatalog(env);
+      const hubProject = hub?.projects.some(p => p.slug === targetProject);
+      if (!(INVENTORY_PROJECTS.has(targetProject) || hubProject || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
+      const allowed = adminInventoryProject || hubAdmin ? ['GET', 'PUT'] : ['/api/admin/auth', '/api/admin/save'].includes(path) ? ['POST'] : ['GET'];
       if (!allowed.includes(request.method)) {
         const methods = allowed.join(', ');
         const response = json({ ok: false, error: `Sử dụng phương thức ${methods}.` }, 405);
@@ -396,7 +441,7 @@ export default {
       }
       if (inventoryProject) {
         const [sheet, edits] = await Promise.all([
-          store(env, { operation: 'project_inventory', project: inventoryProject }, inventoryProject + '-inventory'),
+          store(env, { operation: 'project_inventory', project: inventoryProject, useHub: !!hubProject }, inventoryProject + '-inventory'),
           store(env, { operation: 'inventory_overrides', project: inventoryProject })
         ]);
         if (!sheet.ok) return sheet;
@@ -406,6 +451,19 @@ export default {
           if (Object.hasOwn(overrides, code)) snapshot.units[code] = { ...unit, ...overrides[code] };
         }
         return json({ ...snapshot, overrides });
+      }
+      if (path === '/api/projects') {
+        const projects = new Map(projectCatalog.map(p => [p.slug, p]));
+        for (const item of hub.projects) projects.set(item.slug, { ...projects.get(item.slug), ...item,
+          title: item.name, url: projects.get(item.slug)?.url || '/bang-hang?project=' + encodeURIComponent(item.slug), inventoryUrl: '/bang-hang?project=' + encodeURIComponent(item.slug), inventory: true });
+        if (env.CMS_STORE) {
+          const response = await store(env, { operation: 'read' });
+          if (response.ok) {
+            const saved = (await response.json()).state?.projects || {};
+            for (const [slug, item] of projects) if (typeof saved[slug]?.title === 'string' && saved[slug].title.trim()) item.title = saved[slug].title;
+          }
+        }
+        return json({ ok: true, projects: [...projects.values()], automatic: hub.automatic, stale: hub.stale });
       }
       if (path === '/api/admin/auth') {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');
@@ -422,6 +480,11 @@ export default {
       }
       let admin = null;
       if (configured(env)) admin = await verifyJWT((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.JWT_SECRET);
+      if (hubAdmin) {
+        if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+        const url = request.method === 'PUT' ? (await bodyJson(request)).url : undefined;
+        return await store(env, { operation: request.method === 'PUT' ? 'save_hub_source' : 'hub_source', url }, 'inventory-hub');
+      }
       if (adminInventoryProject) {
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
         const operation = request.method === 'PUT' ? 'save_inventory_source' : 'inventory_source';
@@ -432,8 +495,10 @@ export default {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
         const { action, payload } = await bodyJson(request);
-        validateMutation(action, payload);
-        return await store(env, { operation: 'write', action, payload, user: admin.sub });
+        const dynamicProjects = ['update_inventory', 'update_project'].includes(action) && !INVENTORY_PROJECTS.has(payload?.project)
+          ? (await hubCatalog(env)).projects.map(p => p.slug) : [];
+        validateMutation(action, payload, dynamicProjects);
+        return await store(env, { operation: 'write', action, payload, user: admin.sub, dynamicProjects });
       }
       if (path === '/api/admin/session' && !admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
       let state;

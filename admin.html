@@ -302,6 +302,15 @@
     <!-- Tab 1: Units -->
     <section id="panelUnits" class="panel active">
       <div class="card">
+        <div class="card-title">Nguồn bảng hàng tổng · Google Apps Script</div>
+        <p style="color:var(--text-muted);font-size:13px">Kết nối API đã triển khai để tự nhận bảng hàng và dự án mới. Giữ Sheet tổng hợp riêng tư. Link Google Sheets riêng bên dưới được ưu tiên cho từng dự án.</p>
+        <form id="hubSourceForm" class="inventory-source-form">
+          <label for="hubSourceURL">URL ứng dụng web Apps Script (/exec)</label>
+          <div class="inventory-source-fields"><input id="hubSourceURL" type="url" maxlength="2048" class="form-input" placeholder="https://script.google.com/macros/s/…/exec" required><button id="hubSourceSave" class="btn btn-primary" type="submit">Kiểm tra và kết nối</button></div>
+          <p id="hubSourceStatus" role="status"></p>
+        </form>
+      </div>
+      <div class="card">
         <div class="card-title">
           <div style="display: flex; gap: 10px; align-items: center;">
             <span>Dự án:</span>
@@ -335,6 +344,7 @@
           </div>
           <p id="inventorySourceStatus" role="status"></p>
         </form>
+        <p><a id="inventoryPublicLink" href="/bang-hang" target="_blank" rel="noopener">Mở bảng hàng trên web ↗</a></p>
         <div style="overflow-x: auto; max-height: 550px;">
           <table>
             <thead>
@@ -353,6 +363,7 @@
             </tbody>
           </table>
         </div>
+        <button id="unitsMore" type="button" class="btn" hidden onclick="unitsLimit += 200; renderUnitsTable()">Xem thêm</button>
       </div>
     </section>
 
@@ -425,6 +436,9 @@
 
   <div id="toast" class="toast"></div>
 
+  <link rel="stylesheet" href="project_inventory.css">
+  <script src="inventory_catalog.js" defer></script>
+  <script src="project_inventory.js" defer></script>
   <script>
     let token = sessionStorage.getItem('ghub_cms_jwt') || '';
     let currentState = null;
@@ -443,14 +457,45 @@
     const sheetStatus = document.getElementById('inventorySourceStatus');
     const projectSelect = document.getElementById('selProject');
     let sheetRequest = 0;
+    let catalogProjects = [], unitsRequest = 0, unitsLimit = 200, adminUnits = {}, adminEditor;
+    async function loadCatalog() {
+      const data = await window.InventoryCatalog.load();
+      catalogProjects = data.projects;
+      const current = projectSelect.value;
+      projectSelect.replaceChildren(...catalogProjects.map(p => new Option(p.title || p.name, p.slug)));
+      const requested = new URLSearchParams(location.search).get('project');
+      projectSelect.value = catalogProjects.some(p => p.slug === requested) ? requested : catalogProjects.some(p => p.slug === current) ? current : catalogProjects[0]?.slug;
+    }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
+      try { await loadCatalog(); } catch (error) { showToast(error.message); }
       const project = new URLSearchParams(location.search).get('project');
       if (Array.from(projectSelect.options).some(option => option.value === project)) projectSelect.value = project;
       if (token) showDashboard();
     });
     sheetReload.onclick = loadInventorySource;
     sheetForm.onsubmit = saveInventorySource;
+    const hubInput = document.getElementById('hubSourceURL');
+    const hubMessage = document.getElementById('hubSourceStatus');
+    const hubSave = document.getElementById('hubSourceSave');
+    async function loadHubSource() {
+      try {
+        const data = await api('/api/admin/inventory-hub');
+        hubInput.value = data.url || '';
+        hubMessage.textContent = data.automatic ? (data.stale ? 'Nguồn tổng đang gián đoạn. Web đang dùng dữ liệu gần nhất.' : 'Đã kết nối tự động · ' + data.projects.length + ' dự án · kiểm tra nguồn tối đa mỗi 2 phút khi truy cập.') : 'Chưa có URL /exec. Đang dùng bản dữ liệu đã nhập ngày 18/11/2026. Tạm loại mã L4-69 vì hai dòng mâu thuẫn.';
+      } catch (error) { hubMessage.textContent = error.message; }
+    }
+    document.getElementById('hubSourceForm').onsubmit = async event => {
+      event.preventDefault(); hubInput.disabled = hubSave.disabled = true;
+      hubMessage.textContent = 'Đang kiểm tra danh mục và bảng hàng mẫu…';
+      try {
+        const data = await api('/api/admin/inventory-hub', { method: 'PUT', body: JSON.stringify({ url: hubInput.value.trim() }) });
+        hubMessage.textContent = 'Đã kết nối nguồn tổng · ' + data.count + ' dự án.';
+        window.InventoryCatalog.invalidate();
+        await loadCatalog(); loadProjectUnits(); renderProjects();
+      } catch (error) { hubMessage.textContent = error.message; }
+      finally { hubInput.disabled = hubSave.disabled = false; }
+    };
 
     function sheetFieldsDisabled(disabled) {
       sheetInput.disabled = sheetSave.disabled = disabled;
@@ -537,6 +582,7 @@
         if (!claims.exp || claims.exp <= Date.now() / 1000) { logout(); return; }
         const data = await api('/api/admin/session');
         currentState = data.state;
+        await loadCatalog();
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('dashboardScreen').style.display = 'block';
         document.getElementById('authHeaderActions').style.display = 'flex';
@@ -544,7 +590,7 @@
         if (greeting) greeting.textContent = '● Đã đăng nhập: ' + claims.sub;
         const notice = document.getElementById('fallbackNotice');
         if (notice) notice.style.display = 'none';
-        loadProjectUnits(); loadInventorySource(); renderPins(); renderProjects(); renderAudit();
+        loadProjectUnits(); loadInventorySource(); loadHubSource(); renderPins(); renderProjects(); renderAudit();
       } catch (error) { logout(); showToast(error.message); }
     }
     async function refreshState() { currentState = (await api('/api/admin/session')).state; }
@@ -564,38 +610,44 @@
       if (p) p.classList.add('active');
     }
 
-    function loadProjectUnits() {
-      const proj = document.getElementById('selProject').value;
+    async function loadProjectUnits() {
+      const project = projectSelect.value, request = ++unitsRequest;
+      unitsLimit = 200;
       const tbody = document.getElementById('unitsTableBody');
-      tbody.innerHTML = '';
-      
-      const projUnits = (currentState && currentState.units && currentState.units[proj]) || {};
-      const sampleCodes = Object.keys(projUnits).slice(0, 80);
-      
-      if (sampleCodes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">
-          Chưa có căn nào được ghi nhận tùy chỉnh trong database dự án này.<br>
-          ${proj === 'oceanpark' ? '' : `<button class="btn btn-primary" style="margin-top:12px;" onclick="addQuickSampleUnit('${proj}')">➕ Thêm căn mẫu nhanh</button>`}
-        </td></tr>`;
-        return;
+      tbody.innerHTML = '<tr><td colspan="7">Đang tải bảng hàng…</td></tr>';
+      try {
+        const response = await fetch('/api/inventory/' + encodeURIComponent(project), { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Chưa tải được bảng hàng.');
+        if (request !== unitsRequest || project !== projectSelect.value) return;
+        adminUnits = { ...data.units };
+        for (const [code, unit] of Object.entries(currentState?.units?.[project] || {})) {
+          if (!adminUnits[code]) adminUnits[code] = { code, ...unit };
+        }
+        renderUnitsTable();
+        const link = document.getElementById('inventoryPublicLink');
+        link.href = '/bang-hang?project=' + encodeURIComponent(project);
+      } catch (error) {
+        if (request === unitsRequest) { tbody.replaceChildren(); const tr = tbody.insertRow(); const cell = tr.insertCell(); cell.colSpan = 7; cell.textContent = error.message; }
       }
-
-      sampleCodes.forEach(code => {
-        const u = projUnits[code] || {};
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(code)}</strong></td>
-          <td>${escapeHtml(u.tower || u.zone || '-')}</td>
-          <td>${escapeHtml(u.kind || u.type || '-')}</td>
-          <td>${u.area ? u.area + ' m²' : '-'}</td>
-          <td><span class="status-pill status-${u.status || 'available'}">${u.status || 'available'}</span></td>
-          <td>${escapeHtml(u.price || '-')}</td>
-          <td>
-            <button class="btn" style="padding:4px 8px; font-size:11px;" onclick="editUnit('${proj}', '${escapeHtml(code)}')">✏️ Sửa</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+    }
+    function filterUnitsTable() { unitsLimit = 200; renderUnitsTable(); }
+    function renderUnitsTable() {
+      const query = document.getElementById('unitSearch').value.trim().toLocaleLowerCase('vi');
+      const rows = Object.entries(adminUnits).filter(([code,u]) => [code,u.kind,u.ext?.tower,u.direction].join(' ').toLocaleLowerCase('vi').includes(query));
+      const tbody = document.getElementById('unitsTableBody'); tbody.replaceChildren();
+      for (const [code,u] of rows.slice(0, unitsLimit)) {
+        const tr = tbody.insertRow();
+        const price = u.price ?? u.inventoryPrice;
+        const values = [code,u.ext?.tower || u.tower || u.zone || '-',u.kind || u.type || '-',u.area ? u.area + ' m²' : '-',window.ProjectInventory.labels[u.status] || u.status || 'Trong quỹ',
+          typeof price === 'number' ? window.ProjectInventory.money(price) : price || 'Liên hệ'];
+        for (const value of values) tr.insertCell().textContent = value;
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'btn'; button.textContent = 'Sửa';
+        button.onclick = () => editUnit(projectSelect.value, code); tr.insertCell().append(button);
+      }
+      if (!rows.length) { const cell = tbody.insertRow().insertCell(); cell.colSpan = 7; cell.textContent = 'Không có căn phù hợp hoặc dự án chưa kết nối bảng hàng.'; }
+      const more = document.getElementById('unitsMore'); more.hidden = rows.length <= unitsLimit;
+      more.textContent = 'Xem thêm (' + rows.length + ' căn)';
     }
 
     function addQuickSampleUnit(proj) {
@@ -616,19 +668,14 @@
       });
     }
 
-    async function editUnit(proj, code) {
-      const current = (currentState && currentState.units && currentState.units[proj] && currentState.units[proj][code]) || {};
-      const newStatus = prompt(`Cập nhật trạng thái cho ${escapeHtml(code)} (available / deposit / sold):`, current.status || 'available');
-      if (!newStatus) return;
-      const newPrice = prompt(`Cập nhật giá bán cho ${escapeHtml(code)}:`, current.price || '');
-
-      await commitState('update_unit', {
-        project: proj,
-        code: code,
-        changes: { status: newStatus, price: newPrice }
-      });
-      loadProjectUnits();
-      showToast(`Đã lưu cập nhật cho ${escapeHtml(code)}!`);
+    async function editUnit(project, code) {
+      if (!adminEditor) {
+        const toggle = document.createElement('button'); toggle.hidden = true; document.body.append(toggle);
+        adminEditor = window.ProjectInventory.mount({ project, toggle });
+      }
+      adminEditor.setProject(project);
+      const dialog = adminEditor.edit(code, adminUnits[code] || {});
+      dialog.addEventListener('close', () => { refreshState().then(loadProjectUnits); }, { once: true });
     }
 
     function renderPins() {
@@ -665,7 +712,7 @@
     function renderProjects() {
       const box = document.getElementById('projectsConfigContainer');
       box.innerHTML = '';
-      const projs = (currentState && currentState.projects) || {};
+      const projs = Object.fromEntries(catalogProjects.map(p => [p.slug, { title: p.title || p.name, ...currentState?.projects?.[p.slug] }]));
       for (const [k, v] of Object.entries(projs)) {
         const div = document.createElement('div');
         div.style.cssText = 'background:rgba(0,0,0,0.25); padding:14px; border-radius:10px; border:1px solid var(--border);';

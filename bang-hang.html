@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102a30">
+  <title>Bảng hàng các dự án | Nguyễn Tuyến BĐS</title>
+  <meta name="description" content="Tra cứu bảng hàng, giá tham khảo, diện tích và trạng thái căn của các dự án tại Nguyễn Tuyến BĐS.">
+  <link rel="canonical" href="https://nguyentuyenbds.com/bang-hang">
+  <link rel="stylesheet" href="project_inventory.css">
+  <link rel="stylesheet" href="inventory_hub.css">
+  <script src="project_inventory.js" defer></script>
+  <script src="inventory_catalog.js" defer></script>
+  <script src="inventory_hub_page.js" defer></script>
+</head>
+<body class="inventory-page">
+  <header class="hub-header"><a class="hub-brand" href="/">NT<span>Nguyễn Tuyến BĐS<small>Bảng hàng dự án</small></span></a><nav><a href="/">Sa bàn dự án</a><a id="hubAdmin" href="/admin">Quản trị</a><a class="hub-contact" href="tel:0852105555">0852 105 555</a></nav></header>
+  <main class="hub-main">
+    <section class="hub-intro"><p class="hub-eyebrow">TRA CỨU QUỸ CĂN</p><h1 id="inventoryTitle">Bảng hàng các dự án</h1><p>Chọn dự án để xem quỹ căn, lọc giá, diện tích và trạng thái.</p><div class="hub-project-fields"><label>Dự án<select id="inventoryProject" disabled><option>Đang tải dự án…</option></select></label><a id="hubMap" hidden>Khám phá sa bàn ↗</a><button id="catalogRetry" type="button" hidden>Thử lại</button></div><p id="catalogStatus" role="status"></p></section>
+    <div id="inventoryContent"><button id="inventoryToggle" hidden type="button">Mở bảng hàng</button></div>
+  </main>
+  <footer class="hub-footer">Giá chỉ mang tính chất tham khảo. Liên hệ <a href="tel:0852105555">0852105555</a> để xác nhận bảng hàng.</footer>
+</body>
+</html>
