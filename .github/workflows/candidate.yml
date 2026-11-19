@@ -35,6 +35,7 @@ jobs:
           node scripts/runtime-check.mjs
           node tests/projects.browser.mjs
           node tests/launch.browser.mjs
+          node tests/admin-operations.browser.mjs
       - run: node scripts/retain-assets.mjs && node scripts/release.mjs && node scripts/verify-release.mjs
       - uses: actions/upload-artifact@v4
         with:

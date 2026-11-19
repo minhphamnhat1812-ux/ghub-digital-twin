@@ -476,7 +476,7 @@ async function createBackup(env) {
         for (let i = 0; i < projects.length; i += 4) await Promise.all(projects.slice(i, i + 4).map(async project => {
           sources[project] = await (await store(env, { operation: 'backup_part', part: project }, project + '-inventory')).json();
         }));
-        return json(await encryptBackup({ cms, hub, sources, release: env.RELEASE_ID || 'development' }, env.BACKUP_KEY, env.SITE_ID || 'bando'));
+        return json({ ok: true, ...await encryptBackup({ cms, hub, sources, release: env.RELEASE_ID || 'development' }, env.BACKUP_KEY, env.SITE_ID || 'bando') });
 }
 const handler = {
   async fetch(request, env) {
