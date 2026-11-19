@@ -59,7 +59,7 @@ jobs:
             if (envelope.schema !== 1 || envelope.site !== 'bando' || !envelope.ciphertext) throw new Error('Invalid encrypted backup');
             const fs = require('fs'); fs.mkdirSync('backup',{recursive:true});
             fs.writeFileSync('backup/bando.encrypted.json',JSON.stringify(envelope));
-            core.setOutput('retention',new Date().getUTCDay()===0?'28':'7');
+            core.setOutput('retention',new Date(Date.now()+7*60*60*1000).getUTCDay()===0?'28':'7');
       - uses: actions/upload-artifact@v4
         with:
           name: bando-backup-${{ github.run_id }}
