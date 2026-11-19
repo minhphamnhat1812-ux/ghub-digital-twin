@@ -1,8 +1,9 @@
 import { readFile, writeFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-const origin = 'https://bando.phamduyluc.com';
+const origin = 'https://bando-map.minh-phamnhat1812.workers.dev';
 export async function retainAssets(output='dist') {
   const response = await fetch(origin+'/asset-manifest.json',{signal:AbortSignal.timeout(10000),cache:'no-store'});
+  if(response.status===503) { const bootstrap=await response.clone().json().catch(()=>null); if(bootstrap?.status==='preparing' && bootstrap.ok===false){console.log('First deployment: bootstrap Worker');return;} }
   if(response.status===404 || (response.ok && !response.headers.get('content-type')?.includes('application/json'))) { console.log('Legacy site: no previous hashed release');return; }
   if(!response.ok)throw new Error('Previous release manifest unavailable');
   const previous=await response.json();if(previous.schema!==1||!previous.assets)throw new Error('Invalid previous manifest');
