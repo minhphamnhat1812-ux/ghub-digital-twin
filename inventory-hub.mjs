@@ -51,7 +51,7 @@ export function cleanInventory(data) {
     }
     units[code] = unit;
   }
-  return { configured: true, units, syncedAt: new Date(data.syncedAt).toISOString(), sourceUpdatedAt: new Date(data.syncedAt).toISOString(), fetchedAt: new Date().toISOString(), lastGoodAt: new Date().toISOString(), stale: data.stale === true, located: false };
+  return { configured: true, units, syncedAt: new Date(data.syncedAt).toISOString(), sourceUpdatedAt: typeof data.sourceUpdatedAt === 'string' && Number.isFinite(Date.parse(data.sourceUpdatedAt)) ? new Date(data.sourceUpdatedAt).toISOString() : null, fetchedAt: new Date().toISOString(), lastGoodAt: new Date().toISOString(), stale: data.stale === true, located: false };
 }
 async function readJSON(url, fetcher) {
   const response = await fetcher(url, { signal: AbortSignal.timeout(15000), headers: { Accept: 'application/json' } });

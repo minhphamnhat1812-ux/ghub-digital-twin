@@ -38,3 +38,10 @@ test('Backup OIDC requires a valid GitHub signature, repository ID and exact ope
   for(const changes of [{repository_id:'124'},{workflow_ref:'owner/repo/.github/workflows/other.yml@refs/heads/main'},{ref:'refs/heads/bando'},{aud:'other'},{exp:now-1}])assert.equal(await verifyBackupOIDC(await token({...base,...changes}),env,fetcher),false);
   const valid=await token(base);assert.equal(await verifyBackupOIDC(valid.slice(0,-3)+'xxx',env,fetcher),false);
 });
+
+import { cleanInventory } from '../inventory-hub.mjs';
+test('Retrieval time is never presented as the source editing time',()=>{
+ const data={configured:true,units:{},syncedAt:'2026-11-19T00:00:00Z'};
+ assert.equal(cleanInventory(data).sourceUpdatedAt,null);
+ assert.equal(cleanInventory({...data,sourceUpdatedAt:'2026-11-18T00:00:00Z'}).sourceUpdatedAt,'2026-11-18T00:00:00.000Z');
+});

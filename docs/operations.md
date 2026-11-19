@@ -14,7 +14,7 @@ Không bật Cloudflare Builds cho hai Worker Bando. GitHub Actions là nơi duy
 
 ## Nguồn bảng hàng
 
-Admin → chọn dự án → Link Google Sheets để cấu hình nguồn riêng. Nguồn tổng Apps Script cấu hình ở Admin; chỉ xuất các trường công khai. Quỹ căn giữ snapshot tốt gần nhất khi nguồn lỗi; làm mới ở nền và coalescing trong Durable Object. fetchedAt/lastGoodAt là thời điểm tải thành công; sourceUpdatedAt null nếu nguồn CSV không cung cấp thời gian sửa Sheet. syncedAt của CSV không chứng minh lúc nguồn được chỉnh sửa. Danh mục nguồn và trình duyệt có TTL 120 giây; nguồn Sheet riêng 60 giây.
+Admin → chọn dự án → Link Google Sheets để cấu hình nguồn riêng. Nguồn tổng Apps Script cấu hình ở Admin; chỉ xuất các trường công khai. Quỹ căn giữ snapshot tốt gần nhất khi nguồn lỗi; làm mới ở nền và coalescing trong Durable Object. fetchedAt/lastGoodAt là thời điểm tải thành công; sourceUpdatedAt null nếu nguồn CSV hoặc Apps Script không cung cấp rõ thời gian sửa Sheet; không suy diễn từ thời gian API trả dữ liệu. syncedAt của CSV không chứng minh lúc nguồn được chỉnh sửa. Danh mục nguồn và trình duyệt có TTL 120 giây; nguồn Sheet riêng 60 giây.
 
 Sửa giá/trạng thái trên web ưu tiên hơn nguồn đồng bộ. Nút Về dữ liệu đồng bộ bỏ override. Mỗi lần lưu kiểm tra revision trong transaction; HTTP 409 yêu cầu tải lại để xem dữ liệu mới, tránh ghi đè thay đổi của người khác. CSV kiểm tra mã trùng/không có trong dự án, giá VNĐ, diện tích và có bước xem trước trước khi ghi.
 
