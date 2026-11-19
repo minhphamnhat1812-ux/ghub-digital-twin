@@ -17,6 +17,7 @@ BACKUP_OIDC_REPOSITORY_ID = "1442387685"
 
 [observability]
 enabled = true
+redact_query_string = true
 head_sampling_rate = 0.1
 [observability.logs]
 enabled = true
@@ -41,6 +42,7 @@ SITE_ID = "bando-staging"
 REQUIRE_REVISION = "1"
 [env.staging.observability]
 enabled = true
+redact_query_string = true
 head_sampling_rate = 1
 [env.staging.observability.traces]
 enabled = true

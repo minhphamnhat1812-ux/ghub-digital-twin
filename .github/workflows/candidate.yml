@@ -34,6 +34,7 @@ jobs:
           for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/health/ready && break; sleep 1; done
           node scripts/runtime-check.mjs
           node tests/projects.browser.mjs
+          node tests/launch.browser.mjs
       - run: node scripts/retain-assets.mjs && node scripts/release.mjs && node scripts/verify-release.mjs
       - uses: actions/upload-artifact@v4
         with:
@@ -81,6 +82,9 @@ jobs:
           TEST_URL: https://bando-map-staging.minh-phamnhat1812.workers.dev
           EXPECTED_COMMIT: ${{ github.sha }}
   production:
+    permissions:
+      contents: read
+      actions: write
     needs: staging
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -119,3 +123,12 @@ jobs:
         env:
           TEST_URL: https://bando-map.minh-phamnhat1812.workers.dev
           EXPECTED_COMMIT: ${{ github.sha }}
+      - name: Keep recent Bando release artifacts
+        if: steps.current.outputs.current == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo,{...context.repo,per_page:100});
+            const releases = artifacts.filter(a => !a.expired && a.name.startsWith('bando-release-') && a.workflow_run?.head_branch === 'bando').sort((a,b) => b.id-a.id);
+            for (const artifact of releases.slice(3,13)) await github.rest.actions.deleteArtifact({...context.repo,artifact_id:artifact.id});
+            for (const artifact of artifacts.filter(a => a.name.startsWith('bando-source-') && a.workflow_run?.id === 44446433295)) await github.rest.actions.deleteArtifact({...context.repo,artifact_id:artifact.id});

@@ -436,6 +436,7 @@
           </thead>
           <tbody id="auditTableBody"></tbody>
         </table>
+        <button id="auditOlder" class="btn" type="button" onclick="loadOlderAudit()">Tải lịch sử đầy đủ / xem thêm</button>
       </div>
     </section>
   </main>
@@ -741,7 +742,25 @@
       showToast(`Đã lưu thông tin dự án ${k}!`);
     }
 
+    let auditBefore = null;
+    async function loadOlderAudit() {
+      try {
+        const query = auditBefore ? '?before=' + auditBefore : '';
+        const result = await api('/api/admin/audit' + query);
+        if (!auditBefore) document.getElementById('auditTableBody').textContent = '';
+        const tbody = document.getElementById('auditTableBody');
+        for (const item of result.entries) {
+          const row = document.createElement('tr');
+          for (const value of [new Date(item.time).toLocaleString('vi-VN'), item.user, item.action, item.target]) { const cell = document.createElement('td'); cell.textContent = value || ''; row.append(cell); }
+          tbody.append(row);
+        }
+        auditBefore = result.nextBefore;
+        document.getElementById('auditOlder').hidden = !auditBefore;
+      } catch(error) { showToast(error.message); }
+    }
     function renderAudit() {
+      auditBefore = null;
+      const older = document.getElementById('auditOlder'); if (older) older.hidden = false;
       const tbody = document.getElementById('auditTableBody');
       tbody.innerHTML = '';
       const logs = (currentState && currentState.auditLog) || [];

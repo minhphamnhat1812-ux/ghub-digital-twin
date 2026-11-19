@@ -20,6 +20,7 @@ state=await session();
 assert.equal((await get('/api/admin/restore',{method:'POST',headers,body:JSON.stringify({backup,apply:true,expectedRevision:state.revision})})).status,200);
 assert.equal((await get('/api/ops/backup')).status,401);
 assert.equal((await get('/api/health/ready')).status,200);
+const audit = await (await get('/api/admin/audit?limit=1',{headers})).json(); assert.equal(audit.entries.length,1); assert.ok(audit.nextBefore); assert.equal((await get('/api/admin/audit')).status,401);
 assert.equal((await get('/api/admin/save',{method:'POST',headers,body:JSON.stringify({action:'update_inventory',payload:{project:'alumi',code,changes:{inventoryPrice:null,inventoryStatus:null}},expectedRevision:(await session()).revision})})).status,200);
 await mkdir('test-results',{recursive:true}); await writeFile('test-results/runtime-backup.encrypted.json',JSON.stringify(backup));
 console.log('Actual workerd: persistence, CAS 409, fresh overrides, encrypted backup and restore PASS');

@@ -384,6 +384,12 @@ export class CmsStore {
   async fetch(request) {
     try {
       const input = await request.json();
+      if (input.operation === 'audit') {
+        const options = { prefix: 'audit_', reverse: true, limit: input.limit };
+        if (input.before) options.end = 'audit_' + String(input.before).padStart(12,'0');
+        const entries = [...(await this.storage.list(options)).values()];
+        return json({ ok: true, entries, nextBefore: entries.length === input.limit ? entries.at(-1).revision : null });
+      }
       if (input.operation === 'health') { const state = await this.storage.get('cms_state'); return json({ ok: true, revision: state?.revision || 0, updatedAt: state?.updatedAt || null }); }
       if (input.operation === 'backup_part') {
         if (input.part === 'cms') return json({ state: await this.storage.get('cms_state') || await initialState() });
@@ -491,7 +497,7 @@ const handler = {
       const inventoryProject = path.match(/^\/api\/inventory\/([a-z][a-z0-9_-]{0,63})$/)?.[1];
       const adminInventoryProject = path.match(/^\/api\/admin\/inventory\/([a-z][a-z0-9_-]{0,63})$/)?.[1];
       const hubAdmin = path === '/api/admin/inventory-hub';
-      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/projects', '/api/admin/inventory-hub', '/api/admin/unit', '/api/admin/backup', '/api/admin/restore'];
+      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/projects', '/api/admin/inventory-hub', '/api/admin/unit', '/api/admin/audit', '/api/admin/backup', '/api/admin/restore'];
       const targetProject = inventoryProject || adminInventoryProject;
       let hub;
       // Existing dedicated sources stay independent of the hub's availability and latency.
@@ -547,6 +553,13 @@ const handler = {
       }
       let admin = null;
       if (configured(env)) admin = await verifyJWT((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.JWT_SECRET);
+      if (path === '/api/admin/audit') {
+        if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ.');
+        const params = new URL(request.url).searchParams;
+        const limit = Number(params.get('limit') || 100), before = params.has('before') ? Number(params.get('before')) : null;
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || (before !== null && (!Number.isSafeInteger(before) || before < 1))) throw new ApiError(400, 'Tham số lịch sử không hợp lệ.');
+        return store(env, { operation: 'audit', limit, before });
+      }
       if (path === '/api/admin/backup') { if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ.'); return createBackup(env); }
       if (path === '/api/admin/unit') {
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ.');
