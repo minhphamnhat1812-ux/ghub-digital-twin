@@ -8,7 +8,7 @@ import projectCatalog from './project_catalog.json' with { type: 'json' };
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
 const INVENTORY_PROJECTS = new Set([...PROJECTS, 'oceanpark']);
-const ACTIONS = new Set(['update_unit', 'update_inventory', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
+const ACTIONS = new Set(['update_unit', 'update_inventory', 'bulk_inventory', 'bulk_units', 'save_pin', 'delete_pin', 'update_project']);
 const MAX_BODY = 1024 * 1024;
 
 class ApiError extends Error {
@@ -101,7 +101,7 @@ function identifier(value) {
 }
 function validateMutation(action, payload, dynamicProjects = []) {
   if (!ACTIONS.has(action) || !record(payload)) throw new ApiError(400, 'Hành động hoặc dữ liệu không hợp lệ.');
-  const projects = ['update_inventory', 'update_project'].includes(action) ? new Set([...INVENTORY_PROJECTS, ...dynamicProjects.filter(validSlug)]) : PROJECTS;
+  const projects = ['update_inventory', 'bulk_inventory', 'update_project'].includes(action) ? new Set([...INVENTORY_PROJECTS, ...dynamicProjects.filter(validSlug)]) : PROJECTS;
   if (action !== 'delete_pin' && action !== 'save_pin' && !projects.has(payload.project)) throw new ApiError(400, 'Dự án không hợp lệ.');
   function changes(value) {
     if (!record(value) || Object.keys(value).length === 0) throw new ApiError(400, 'Thiếu dữ liệu cập nhật.');
@@ -117,6 +117,10 @@ function validateMutation(action, payload, dynamicProjects = []) {
     if (!record(fields) || !Object.keys(fields).length || Object.keys(fields).some(key => !['inventoryPrice', 'inventoryStatus'].includes(key))) throw new ApiError(400, 'Dữ liệu Quỹ căn không hợp lệ.');
     if (fields.inventoryPrice != null && (!Number.isSafeInteger(fields.inventoryPrice) || fields.inventoryPrice < 0)) throw new ApiError(400, 'Giá phải là số nguyên VNĐ từ 0 trở lên.');
     if (fields.inventoryStatus != null && !['listed', 'available', 'deposit', 'sold', 'locked', 'none'].includes(fields.inventoryStatus)) throw new ApiError(400, 'Trạng thái không hợp lệ.');
+  }
+  if (action === 'bulk_inventory') {
+    if (!record(payload.updates) || !Object.keys(payload.updates).length || Object.keys(payload.updates).length > 1000) throw new ApiError(400, 'Mỗi lần cập nhật từ 1 đến 1000 căn.');
+    for (const [code, changes] of Object.entries(payload.updates)) validateMutation('update_inventory', { project: payload.project, code, changes }, dynamicProjects);
   }
   if (action === 'bulk_units') {
     if (!record(payload.updates) || !Object.keys(payload.updates).length || Object.keys(payload.updates).length > 1000) throw new ApiError(400, 'Mỗi lần cập nhật từ 1 đến 1000 căn.');
@@ -196,9 +200,9 @@ function mutate(state, action, payload, user) {
   const now = new Date().toISOString();
   const { project } = payload;
   let target = project;
-  if (['update_unit', 'update_inventory', 'bulk_units'].includes(action)) {
+  if (['update_unit', 'update_inventory', 'bulk_inventory', 'bulk_units'].includes(action)) {
     state.units[project] ||= {};
-    const updates = action === 'bulk_units' ? payload.updates : { [payload.code]: payload.changes };
+    const updates = ['bulk_units', 'bulk_inventory'].includes(action) ? payload.updates : { [payload.code]: payload.changes };
     for (const [code, changes] of Object.entries(updates)) state.units[project][code] = { ...state.units[project][code], ...changes, updatedAt: now };
     target = `${project}:${Object.keys(updates).join(',')}`.slice(0, 500);
   } else if (action === 'save_pin') {
@@ -601,7 +605,7 @@ const handler = {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
         const { action, payload, expectedRevision } = await bodyJson(request);
-        const dynamicProjects = ['update_inventory', 'update_project'].includes(action) && !INVENTORY_PROJECTS.has(payload?.project)
+        const dynamicProjects = ['update_inventory', 'bulk_inventory', 'update_project'].includes(action) && !INVENTORY_PROJECTS.has(payload?.project)
           ? (await hubCatalog(env)).projects.map(p => p.slug) : [];
         validateMutation(action, payload, dynamicProjects);
         return await store(env, { operation: 'write', action, payload, user: admin.sub, dynamicProjects, expectedRevision });

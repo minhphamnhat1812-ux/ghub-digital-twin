@@ -403,7 +403,7 @@
       <div class="card">
         <div class="card-title">Nhập / Xuất Bảng Hàng Hàng Loạt</div>
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-          Tải file CSV mẫu, cập nhật trạng thái (available / deposit / sold) và giá bán, sau đó tải lên để cập nhật toàn bộ bảng hàng trong tích tắc.
+          Xuất CSV của dự án rồi sửa trạng thái và giá nguyên VNĐ để nhập lại. Cột diện tích dùng đối chiếu với nguồn, không sửa qua CSV. Bản nhập có bước xem trước trước khi lưu.
         </p>
         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
           <button class="btn btn-primary" onclick="exportCurrentProjectCSV()">📥 Xuất File CSV Dự Án Hiện Tại</button>
@@ -808,16 +808,18 @@
       for (const [code, status, price, area] of rows) {
         if (!code?.trim()) continue;
         const key = code.trim();
-        if (!/^[a-zA-Z0-9_. -]{1,100}$/.test(key) || ['__proto__','constructor','prototype'].includes(key) || Object.hasOwn(updates,key)) throw new Error('Mã căn trùng hoặc không hợp lệ: ' + key);
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9_. /-]{0,99}$/.test(key) || ['__proto__','constructor','prototype'].includes(key) || Object.hasOwn(updates,key)) throw new Error('Mã căn trùng hoặc không hợp lệ: ' + key);
         if (!Object.hasOwn(adminUnits,key)) throw new Error('Mã căn không có trong dự án: ' + key);
-        if (!['available','deposit','sold','booking','locked','unavailable','none'].includes(status)) throw new Error('Trạng thái không hợp lệ: ' + key);
+        const inventoryStatus = { listed:'listed', available:'available', deposit:'deposit', deposited:'deposit', sold:'sold', booking:'locked', locked:'locked', unavailable:'none', none:'none' }[status];
+        if (typeof inventoryStatus !== 'string') throw new Error('Trạng thái không hợp lệ: ' + key);
         if (price && (!Number.isSafeInteger(Number(price)) || Number(price)<0)) throw new Error('Giá phải là số nguyên VNĐ: ' + key);
         if (area && (!Number.isFinite(Number(area)) || Number(area)<=0)) throw new Error('Diện tích không hợp lệ: ' + key);
-        updates[key] = { status, price: price === '' ? null : Number(price), area: area === '' ? null : Number(area) };
+        if (area && adminUnits[key].area != null && Math.abs(Number(area)-Number(adminUnits[key].area))>0.001) throw new Error('Diện tích chỉ dùng đối chiếu; hãy kiểm tra lại căn ' + key);
+        updates[key] = { inventoryStatus, inventoryPrice: price === '' ? null : Number(price) };
       }
       if (!Object.keys(updates).length) throw new Error('CSV không có căn hợp lệ.');
-      if (!confirm('Xem trước: cập nhật ' + Object.keys(updates).length + ' căn của ' + document.getElementById('selProject').selectedOptions[0].text + '.\n' + Object.entries(updates).slice(0,10).map(([code,fields])=>code+' · '+fields.status+' · '+fields.price+' VNĐ').join('\n') + '\nXác nhận lưu các thay đổi này?')) return;
-      await commitState('bulk_units', { project: document.getElementById('selProject').value, updates });
+      if (!confirm('Xem trước: cập nhật ' + Object.keys(updates).length + ' căn của ' + document.getElementById('selProject').selectedOptions[0].text + '.\n' + Object.entries(updates).slice(0,10).map(([code,fields])=>code+' · '+fields.inventoryStatus+' · '+fields.inventoryPrice+' VNĐ').join('\n') + '\nXác nhận lưu các thay đổi này?')) return;
+      await commitState('bulk_inventory', { project: document.getElementById('selProject').value, updates });
       loadProjectUnits(); showToast('Đã nhập bảng hàng.'); event.target.value = '';
     }
     function openNewPinModal() {
