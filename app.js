@@ -377,6 +377,13 @@ document.addEventListener('DOMContentLoaded', () => {
     attributionControl: false
   });
 
+  const startupFallback = setTimeout(() => {
+    if (styleReady || map.isStyleLoaded()) return;
+    currentStyleKey = 'fallback';
+    map.setStyle({ version: 8, glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'fallback-background', type: 'background', paint: { 'background-color': '#e5edf1' } }] });
+    showToast('Nền bản đồ chưa phản hồi. Đang hiển thị sa bàn dự án.');
+  }, 8000);
+  map.once('load', () => clearTimeout(startupFallback));
   window.MAP_INSTANCE = map;
 
   // Build GeoJSON features for 13,866 road segments

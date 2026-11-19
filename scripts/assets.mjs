@@ -8,6 +8,7 @@ scripts.push('inventory_catalog.js', 'inventory_hub_page.js');
 scripts.push('contact_zalo.js');
 
 export const generatedBundles = {
+  'vendor_three.js': 'src/vendor_three.mjs',
   'maison_model.js': 'src/maison_model.mjs',
   'oceanpark_scene.js': 'src/oceanpark_scene.mjs'
 };

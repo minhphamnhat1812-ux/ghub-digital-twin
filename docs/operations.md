@@ -54,3 +54,5 @@ Optimizer CPU chạy theo hash đầu vào và lockfile, không thay dữ liệu
 - https://developers.cloudflare.com/workers/authorization/workers/
 - https://developers.cloudflare.com/workers/observability/logs/workers-logs/
 - https://docs.github.com/en/actions/concepts/security/openid-connect
+
+Thư viện MapLibre 4.7.1 và Three 0.160.0 được phát từ cùng website; bản MapLibre tải khi build có SHA-256 cố định. Hàm hiển thị attribution được backport bộ lọc allowlist với snapshot thuộc tính để xử lý lớp lỗi GHSA-jrc7-96c5-q579 mà giữ tương thích engine 3D hiện có. Nguồn bản đồ nền vẫn là dịch vụ ngoài; nếu khởi tạo nền chậm, portal chuyển nền tối giản và tiếp tục hiển thị sa bàn.

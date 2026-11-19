@@ -50,6 +50,8 @@ jobs:
             test-results/*report.json
             test-results/*progress.json
             test-results/projects-*.png
+            test-results/bando-home-*.png
+            test-results/launch-failure.txt
             runtime.log
           retention-days: 3
   staging:

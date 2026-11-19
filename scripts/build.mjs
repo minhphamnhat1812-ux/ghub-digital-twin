@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { pages, scripts, mediaPattern, generatedBundles } from './assets.mjs';
 import { publicDataSource } from './public-data.mjs';
 import { addDiscovery, discoveryPages, robots, sitemap } from './site-discovery.mjs';
+import { vendorAssets } from './vendor-assets.mjs';
 import { hashAssets } from './hash-assets.mjs';
 import { unlocatedProjects } from '../inventory.mjs';
 
@@ -108,5 +109,6 @@ if (process.env.OPTIMIZE_ASSETS === '1') {
     if (contents.includes('vhhl_ground.jpg')) await writeFile(path.join(output,file),contents.replaceAll('vhhl_ground.jpg','vhhl_ground.webp'));
   }
 }
+await vendorAssets(output);
 const hashed = await hashAssets(output, release);
 console.log('Content hashes: ' + hashed.count + ' JS/CSS assets; release ' + release);
