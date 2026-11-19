@@ -2010,3 +2010,7 @@ body.ui-hidden #btnShowUI {
   .app-header .header-actions .glass-btn { min-height: 34px; }
   .app-header #baseStyleSelect { max-width: 112px; }
 }
+
+/* Search suggestions must stay above the action row on narrow screens. */
+.app-header .search-wrapper { position: relative; z-index: 3; }
+.app-header .header-actions { position: relative; z-index: 2; }

@@ -1,11 +1,12 @@
 (function () {
   'use strict';
-  let pending;
+  let pending, loadedAt = 0;
   window.InventoryCatalog = { invalidate() { pending = null; }, load() {
+    if (Date.now() - loadedAt > 120000) pending = null;
     if (!pending) pending = fetch('/api/projects', { signal: AbortSignal.timeout(15000) }).then(async response => {
       const data = await response.json();
       if (!response.ok || !data.ok || !Array.isArray(data.projects)) throw new Error('Chưa tải được danh mục dự án.');
-      return data;
+      loadedAt = Date.now(); return data;
     }).catch(error => { pending = null; throw error; });
     return pending;
   } };

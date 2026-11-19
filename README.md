@@ -1,8 +1,12 @@
-# Nguyễn Tuyến BĐS
+# Bando · Phạm Duy Lực
+
+Website: https://bando.phamduyluc.com. Vận hành, phát hành, backup và rollback: [docs/operations.md](docs/operations.md). Thương hiệu và liên hệ ở site_config.json.
+
+# Phạm Duy Lực
 
 Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seasons Garden, LUMIÈRE Essence Peak, Masteri Grand Coast, The Parkland, The CityOn, Alluvia City, Vinhomes Global Gate, Vinhomes Green Paradise, The Magnolia, Vinhomes King Park, Vinhomes Hải Vân Bay và Vinhomes Global Gate Hạ Long và Maison Privée Ciputra.
 
-Website: [nguyentuyenbds.com](https://nguyentuyenbds.com). [Trang quản trị](https://nguyentuyenbds.com/admin). Tên miền được gắn vào Worker `nguyentuyenbds-map`; trang riêng Green Paradise tại `bando.phamduyluc.com` sử dụng Worker khác.
+Website: [nguyentuyenbds.com](https://bando.phamduyluc.com). [Trang quản trị](https://bando.phamduyluc.com/admin). Tên miền được gắn vào Worker `nguyentuyenbds-map`; trang riêng Green Paradise tại `bando.phamduyluc.com` sử dụng Worker khác.
 
 Repository private này đã kết nối Cloudflare Workers Builds: push vào `nguyentuyenbds` sẽ chạy kiểm tra, build và triển khai production. Secret quản trị nằm trong Cloudflare, không nằm trong repository.
 
@@ -25,7 +29,7 @@ Mã dự án được hỗ trợ gồm `vinhomes`, `hsg`, `lep`, `mgc`, `parklan
 
 Tab cần tải được dưới dạng CSV, có cột **Mã căn** hoặc **Mã lô** và **Giá bán** (VNĐ) hoặc **Giá gồm VAT và KPBT**. Nếu cột giá tổng của bảng MGC để trống, Quỹ căn hiển thị cột TTS đã gồm VAT và KPBT dưới nhãn **Giá TTS**. Có thể thêm **Loại hình**, **Diện tích đất** hoặc **Diện tích**, **DTXD**, **Hướng**, **Trạng thái** và **Hiển thị**. Chỉ kết nối bảng hàng được phép công khai. Các cột ngoài danh sách trên không xuất hiện trong API. Mã trùng bị bỏ qua. Hai bản đồ Olympic và Ocean Park hiển thị bảng hàng mà chưa định vị theo mã. Các dự án còn lại chỉ hiển thị mã khớp với danh mục sa bàn.
 
-Bản triển khai Nguyễn Tuyến BĐS nằm trên nhánh `nguyentuyenbds` và dùng dữ liệu quản trị riêng. Cấu hình GitHub Issues và tài liệu miền của kho dùng chung cho hai nhánh.
+Bản triển khai Phạm Duy Lực nằm trên nhánh `nguyentuyenbds` và dùng dữ liệu quản trị riêng. Cấu hình GitHub Issues và tài liệu miền của kho dùng chung cho hai nhánh.
 
 ## Chạy cục bộ
 
@@ -84,7 +88,7 @@ npm run test:magnolia
 
 Kiểm thử trình duyệt bao gồm tải dữ liệu theo dự án, chuyển đủ 14 dự án, tìm cả mã căn cuối bảng hàng, nhãn căn được chọn, tách lớp/điều khiển từng dự án, phục hồi bản đồ khi đổi nền, các showroom, đăng nhập, lưu thất bại và màn hình điện thoại. Ảnh kiểm tra nằm trong `test-results/`, không đưa vào Git.
 
-Nhập mã căn/mã lô trong dự án đang chọn để xem chi tiết và bay đến vị trí. Có thể bỏ dấu, dấu chấm và dấu gạch nối khi tìm mã. Mã lô được vẽ trên mái khi phóng gần; căn được chọn có nhãn tương phản lớn. Dữ liệu tải theo dự án và tài nguyên dựng 3D của dự án cũ được giải phóng khi chuyển để giảm bộ nhớ. Giá bán chỉ mang tính chất tham khảo; hotline `0852105555`.
+Nhập mã căn/mã lô trong dự án đang chọn để xem chi tiết và bay đến vị trí. Có thể bỏ dấu, dấu chấm và dấu gạch nối khi tìm mã. Mã lô được vẽ trên mái khi phóng gần; căn được chọn có nhãn tương phản lớn. Dữ liệu tải theo dự án và tài nguyên dựng 3D của dự án cũ được giải phóng khi chuyển để giảm bộ nhớ. Giá bán chỉ mang tính chất tham khảo; hotline `099999999`.
 
 Các vùng hiển thị giá và tiêu đề cột giá có dòng “Giá chỉ mang tính chất tham khảo”, kể cả sau khi đổi căn/lô hoặc mở bảng hàng. Số tiền vẫn được giữ nguyên.
 

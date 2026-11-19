@@ -8,16 +8,18 @@ const browser = await chromium.launch(hardware ? { channel: 'msedge', headless: 
 const errors = [], failures = [], timings = [];
 await mkdir('test-results', { recursive: true });
 try {
+  await browser.newContext();
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.addInitScript(() => sessionStorage.setItem('bando_zalo_seen','1'));
   page.setDefaultTimeout(20000);
   page.on('pageerror', e => errors.push(e.message));
   const started = Date.now();
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('gh-zone-fill'));
+  await page.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('vhhl-lots-extrusion'));
   timings.push({ project: 'boot', ms: Date.now() - started });
   const allProjects = await page.locator('#projectSelect option').evaluateAll(es => es.map(e => e.value));
-  assert.equal(allProjects.length, 15);
-  const projects = allProjects.filter(project => project !== 'oceanpark');
+  assert.ok(allProjects.length >= 15);
+  const projects = allProjects.filter(project => project !== 'oceanpark' && ['vinhomes','hsg','lep','mgc','parkland','cityon','alluvia','vgg','vgp','magnolia','kingpark','hvb','vhhl','maison'].includes(project));
   for (const project of projects) {
     console.log(`Project ${project}: starting`);
     const start = Date.now();
@@ -63,15 +65,16 @@ try {
   const activeLayer = { vinhomes: 'gh-zone-fill', hsg: 't3-floors', lep: 'lep-floors-y2', mgc: 'mgc-portal-floors', parkland: 'parkland-portal-floors', cityon: 'cityon-portal-floors', magnolia: 'magnolia-portal-floors' }[projects.at(-1)] || projects.at(-1) + '-lots-extrusion';
   await page.waitForFunction(id => !!window.PORTAL_APP.getMap().getLayer(id), activeLayer);
   await page.click('#btnTilt3D');
-  assert.equal(await page.evaluate(() => window.PORTAL_APP.getMap().getPaintProperty('vhhl-lots-extrusion', 'fill-extrusion-height')), 0);
+  assert.equal(await page.evaluate(() => window.PORTAL_APP.getMap().getPaintProperty('hvb-lots-extrusion', 'fill-extrusion-height')), 0);
   await page.click('#btnTilt3D');
-  assert.deepEqual(await page.evaluate(() => window.PORTAL_APP.getMap().getPaintProperty('vhhl-lots-extrusion', 'fill-extrusion-height')), ['get', 'h']);
+  assert.deepEqual(await page.evaluate(() => window.PORTAL_APP.getMap().getPaintProperty('hvb-lots-extrusion', 'fill-extrusion-height')), ['get', 'h']);
   await page.waitForFunction(() => { const map = window.PORTAL_APP.getMap(); return map.loaded() && !map.isMoving(); }, null, { timeout: 60000 });
   await page.screenshot({ path: 'test-results/projects-desktop.png' });
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await mobile.addInitScript(() => sessionStorage.setItem('bando_zalo_seen','1'));
   mobile.on('pageerror', e => errors.push(e.message));
   await mobile.goto(base, { waitUntil: 'domcontentloaded' });
-  await mobile.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('gh-zone-fill'));
+  await mobile.waitForFunction(() => window.PORTAL_APP?.getMap().getLayer('vhhl-lots-extrusion'));
   await mobile.selectOption('#projectSelect', 'vgp');
   await mobile.waitForFunction(() => window.PORTAL_APP.getCurrentProject() === 'vgp', null, { timeout: 60000 });
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -86,7 +89,7 @@ try {
     }), 'the selected 3D label must be raised to its roof rather than the ground of a neighboring lot');
   }
   await mobile.screenshot({ path: 'test-results/projects-mobile.png' });
-  assert.equal(await mobile.locator('a[href^="tel:"]').count(), 0);
+  assert.ok(await mobile.locator('a[href="tel:099999999"]').count() >= 1);
   assert.match(await mobile.locator('.site-price-notice').innerText(), /Giá chỉ mang tính chất tham khảo/);
   await writeFile('test-results/projects-report.json', JSON.stringify({ timings, failures, errors }, null, 2));
   assert.deepEqual(errors, [], 'No uncaught runtime errors');

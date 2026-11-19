@@ -1,4 +1,4 @@
-const origin = 'https://nguyentuyenbds.com';
+const origin = 'https://bando.phamduyluc.com';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
@@ -15,10 +15,10 @@ export function discoveryPages(pages, projectByPage, projects) {
   return pages.filter(file => file !== 'admin.html').map(file => {
     const project = projectByPage.get(file);
     const home = file === 'index.html';
-    const title = home ? 'Vinhomes Global Gate Hạ Long · Sa bàn 2D/3D | Nguyễn Tuyến BĐS' : (names[project] || projects[project].title) + ' | Nguyễn Tuyến BĐS';
+    const title = home ? 'Vinhomes Global Gate Hạ Long · Sa bàn 2D/3D | Phạm Duy Lực' : (names[project] || projects[project].title) + ' | Phạm Duy Lực';
     const heading = home ? 'Vinhomes Global Gate Hạ Long · Sa bàn 2D/3D' : names[project] || projects[project].title;
     const description = home
-      ? 'Khám phá sa bàn Vinhomes Global Gate Hạ Long tại Nguyễn Tuyến BĐS. Tra cứu mã lô, phân khu, bảng hàng và liên hệ tư vấn Zalo 0852105555.'
+      ? 'Khám phá sa bàn Vinhomes Global Gate Hạ Long tại Phạm Duy Lực. Tra cứu mã lô, phân khu, bảng hàng và liên hệ tư vấn Zalo 099999999.'
       : (project === 'oceanpark'
         ? 'Khám phá sa bàn Vinhomes Ocean Park từ bản vẽ tổng mặt bằng. Chuyển giữa bản vẽ 2D, sa bàn 3D và nền vệ tinh.'
         : 'Khám phá sa bàn ' + heading + '. Xem mặt bằng, tra cứu mã căn hoặc mã lô và theo dõi quỹ căn của dự án.');

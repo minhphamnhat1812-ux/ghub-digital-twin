@@ -25,7 +25,7 @@
     if (!item) return;
     const title = item.title || item.name;
     document.getElementById('inventoryTitle').textContent = title;
-    document.title = 'Bảng hàng ' + title + ' | Nguyễn Tuyến BĐS';
+    document.title = 'Bảng hàng ' + title + ' | Phạm Duy Lực';
     document.getElementById('hubAdmin').href = '/admin?project=' + encodeURIComponent(item.slug);
     const map = document.getElementById('hubMap');
     map.hidden = !item.url || item.url.startsWith('/bang-hang');

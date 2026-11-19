@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Nguyễn Tuyến BĐS — Trung Tâm Quản Trị Hệ Thống (CMS Admin)</title>
+  <title>Phạm Duy Lực — Trung Tâm Quản Trị Hệ Thống (CMS Admin)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
@@ -248,7 +248,7 @@
   <header>
     <div class="brand">
       <span class="badge">SECURE CMS</span>
-      <span class="title">Nguyễn Tuyến BĐS</span>
+      <span class="title">Phạm Duy Lực</span>
     </div>
     <div id="authHeaderActions" style="display: none; align-items: center; gap: 12px;">
       <span id="adminGreeting" style="font-size: 12px; color: var(--text-muted);"></span>
@@ -279,7 +279,7 @@
     </div>
   </main>
   <footer style="padding:12px;text-align:center;font-size:11px;color:var(--text-muted)">
-    <a href="tel:0852105555">0852105555</a>
+    <a href="tel:099999999">099999999</a>
   </footer>
 
   <!-- 2. DASHBOARD SCREEN -->
@@ -418,7 +418,13 @@
     <!-- Tab 5: Audit Log -->
     <section id="panelAudit" class="panel">
       <div class="card">
-        <div class="card-title">Lịch Sử Hoạt Động & Chỉnh Sửa</div>
+        <div class="card-title">Vận hành &amp; lịch sử chỉnh sửa</div>
+        <p id="operationsStatus" role="status"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+          <button class="btn" onclick="loadOperations()">Kiểm tra hệ thống</button>
+          <button class="btn" onclick="downloadEncryptedBackup()">Sao lưu mã hóa</button>
+          <label class="btn">Xem trước khôi phục<input type="file" accept=".json" hidden onchange="previewRestore(this.files[0]);this.value='' "></label>
+        </div>
         <table>
           <thead>
             <tr>
@@ -595,7 +601,7 @@
     }
     async function refreshState() { currentState = (await api('/api/admin/session')).state; }
     async function commitState(action, payload) {
-      const data = await api('/api/admin/save', { method: 'POST', body: JSON.stringify({ action, payload }) });
+      const data = await api('/api/admin/save', { method: 'POST', body: JSON.stringify({ action, payload, expectedRevision: currentState.revision || 0 }) });
       currentState = data.state;
       renderAudit();
       return data;
@@ -780,7 +786,18 @@
       row.push(field); if (row.some(Boolean)) rows.push(row);
       if (rows.shift()?.join(',') !== 'code,status,price,area') throw new Error('Hãy dùng file CSV mẫu gồm code,status,price,area.');
       const updates = {};
-      for (const [code, status, price, area] of rows) { if (!code?.trim()) continue; updates[code.trim()] = { status: status || 'available', price: price || '', area: area || '' }; }
+      for (const [code, status, price, area] of rows) {
+        if (!code?.trim()) continue;
+        const key = code.trim();
+        if (!/^[a-zA-Z0-9_. -]{1,100}$/.test(key) || ['__proto__','constructor','prototype'].includes(key) || Object.hasOwn(updates,key)) throw new Error('Mã căn trùng hoặc không hợp lệ: ' + key);
+        if (!Object.hasOwn(adminUnits,key)) throw new Error('Mã căn không có trong dự án: ' + key);
+        if (!['available','deposit','sold','booking','locked','unavailable','none'].includes(status)) throw new Error('Trạng thái không hợp lệ: ' + key);
+        if (price && (!Number.isSafeInteger(Number(price)) || Number(price)<0)) throw new Error('Giá phải là số nguyên VNĐ: ' + key);
+        if (area && (!Number.isFinite(Number(area)) || Number(area)<=0)) throw new Error('Diện tích không hợp lệ: ' + key);
+        updates[key] = { status, price: price === '' ? null : Number(price), area: area === '' ? null : Number(area) };
+      }
+      if (!Object.keys(updates).length) throw new Error('CSV không có căn hợp lệ.');
+      if (!confirm('Xem trước: cập nhật ' + Object.keys(updates).length + ' căn của ' + document.getElementById('selProject').selectedOptions[0].text + '.\n' + Object.entries(updates).slice(0,10).map(([code,fields])=>code+' · '+fields.status+' · '+fields.price+' VNĐ').join('\n') + '\nXác nhận lưu các thay đổi này?')) return;
       await commitState('bulk_units', { project: document.getElementById('selProject').value, updates });
       loadProjectUnits(); showToast('Đã nhập bảng hàng.'); event.target.value = '';
     }
@@ -807,6 +824,36 @@
       alert('Xem README.md để kết nối GitHub với Cloudflare Workers, cấu hình ADMIN_USER, ADMIN_PASS và JWT_SECRET. Dữ liệu CMS được lưu bền vững bằng Durable Object.');
     }
 
+    async function loadOperations() {
+      const status = document.getElementById('operationsStatus');
+      status.textContent = 'Đang kiểm tra…';
+      try {
+        const [health, hub] = await Promise.all([api('/api/health/ready'), api('/api/admin/inventory-hub')]);
+        status.textContent = 'Máy chủ: ' + (health.ok ? 'Sẵn sàng' : 'Cần kiểm tra') + ' · Phiên bản: ' + health.release + ' · CMS revision ' + (currentState.revision || 0) + ' · Nguồn tổng: ' + (hub.stale ? 'Đang dùng bản lưu gần nhất' : 'Đã đồng bộ') + (hub.refreshing ? ' · Đang làm mới' : '');
+      } catch(error) { status.textContent = error.message; }
+    }
+    async function downloadEncryptedBackup() {
+      try {
+        const backup = await api('/api/admin/backup');
+        const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type:'application/json' }));
+        const link = document.createElement('a'); link.href=url; link.download='bando-'+new Date().toISOString().slice(0,10)+'.encrypted.json'; link.click(); URL.revokeObjectURL(url);
+        showToast('Đã tải bản sao lưu mã hóa.');
+      } catch(error) { showToast(error.message); }
+    }
+    async function previewRestore(file) {
+      try {
+        if (!file || file.size>4*1024*1024) throw new Error('Bản sao lưu tối đa 4 MiB.');
+        const backup = JSON.parse(await file.text());
+        const result = await api('/api/admin/restore',{method:'POST',body:JSON.stringify({backup,apply:false})});
+        await refreshState(); const revision=currentState.revision||0;
+        const dialog=document.createElement('dialog');dialog.className='inventory-edit-dialog';
+        const text=document.createElement('p');text.textContent='Khôi phục CMS từ '+result.preview.createdAt+' · '+result.preview.projects.length+' dự án. Các nguồn Google Sheet đang hoạt động được giữ nguyên. Thay đổi CMS hiện tại sẽ được thay bằng bản sao lưu.';
+        const confirm=document.createElement('button');confirm.type='button';confirm.textContent='Khôi phục CMS';
+        const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Đóng';cancel.onclick=()=>dialog.close();
+        confirm.onclick=async()=>{confirm.disabled=true;try {await api('/api/admin/restore',{method:'POST',body:JSON.stringify({backup,apply:true,expectedRevision:revision})});await refreshState();loadProjectUnits();renderAudit();dialog.close();showToast('Đã khôi phục CMS.');}catch(error){text.textContent=error.message;}finally{confirm.disabled=false;}};
+        dialog.append(text,confirm,cancel);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+      } catch(error) { showToast(error.message); }
+    }
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.innerText = msg;

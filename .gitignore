@@ -45,3 +45,7 @@ lumiere_*.png
 nha_3d_*.png
 masteri_grand_coast_tower_l1.png
 build_lep_data.js
+
+release/
+optimized-assets/
+!site_config.json

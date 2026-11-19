@@ -323,6 +323,7 @@
       price.value = Number.isFinite(values.price) ? Math.round(values.price) : '';
       for (const [value, label] of Object.entries(labels)) status.add(new Option(label, value));
       status.value = Object.hasOwn(labels, values.status) ? values.status : '';
+      let expectedRevision;
       const initial = { price: price.value, status: status.value };
       const save = async changes => {
         if (!Object.keys(changes).length) { dialog.close(); return; }
@@ -331,7 +332,7 @@
         try {
           const response = await fetch('/api/admin/save', {
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || '') },
-            body: JSON.stringify({ action: 'update_inventory', payload: { project: projectAtOpen, code, changes } })
+            body: JSON.stringify({ expectedRevision, action: 'update_inventory', payload: { project: projectAtOpen, code, changes } })
           });
           const result = await response.json();
           if (!response.ok || !result.ok) throw new Error(result.error || 'Chưa lưu được thay đổi.');
@@ -361,6 +362,19 @@
       dialog.addEventListener('close', () => dialog.remove(), { once: true });
       document.body.append(dialog);
       dialog.showModal();
+      for (const control of [price, status, ...form.querySelectorAll('button:not([data-cancel])')]) control.disabled = true;
+      message.textContent = 'Đang tải bản mới nhất…';
+      fetch('/api/admin/unit?' + new URLSearchParams({ project: projectAtOpen, code }), { cache: 'no-store', headers: { Authorization: 'Bearer ' + (token() || '') } }).then(async response => {
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Không đọc được căn.');
+        if (!dialog.isConnected) return;
+        expectedRevision = result.revision;
+        const fresh = result.unit;
+        if (fresh) { price.value = Number.isFinite(fresh.price) ? fresh.price : ''; status.value = Object.hasOwn(labels, fresh.status) ? fresh.status : ''; }
+        initial.price = price.value; initial.status = status.value;
+        for (const control of [price, status, ...form.querySelectorAll('button')]) control.disabled = false;
+        message.textContent = '';
+      }).catch(error => { message.textContent = error.message; });
       return dialog;
     }
     function select(code) {

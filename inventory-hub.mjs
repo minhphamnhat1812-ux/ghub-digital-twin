@@ -51,7 +51,7 @@ export function cleanInventory(data) {
     }
     units[code] = unit;
   }
-  return { configured: true, units, syncedAt: new Date(data.syncedAt).toISOString(), stale: data.stale === true, located: false };
+  return { configured: true, units, syncedAt: new Date(data.syncedAt).toISOString(), sourceUpdatedAt: new Date(data.syncedAt).toISOString(), fetchedAt: new Date().toISOString(), lastGoodAt: new Date().toISOString(), stale: data.stale === true, located: false };
 }
 async function readJSON(url, fetcher) {
   const response = await fetcher(url, { signal: AbortSignal.timeout(15000), headers: { Accept: 'application/json' } });
@@ -73,20 +73,29 @@ async function readJSON(url, fetcher) {
 
 /** Private source configuration and last-good public snapshots share one Durable Object. */
 export class InventoryHub {
-  constructor(storage, env, fetcher = (...args) => fetch(...args)) {
-    this.storage = storage; this.env = env; this.fetcher = fetcher; this.requests = new Map();
+  constructor(storage, env, fetcher = (...args) => fetch(...args), waitUntil = null) {
+    this.storage = storage; this.env = env; this.fetcher = fetcher; this.requests = new Map(); this.waitUntil = waitUntil;
   }
   async source() { return await this.storage.get('hub_source') || this.env.INVENTORY_HUB_URL || null; }
   async joined(key, work) {
     if (!this.requests.has(key)) this.requests.set(key, work().finally(() => this.requests.delete(key)));
     return this.requests.get(key);
   }
+  async cached(key, source, fallback, refresh) {
+    if (!this.waitUntil) return refresh();
+    const previous = await this.storage.get(key);
+    const valid = previous?.source === source;
+    if (valid && Date.now() - previous.checkedAt < TTL) return { ...previous.data, refreshing: false };
+    this.waitUntil(refresh().catch(() => console.warn({ event: 'inventory_refresh_failed' })));
+    return { ...(valid ? previous.data : fallback), stale: true, refreshing: true,
+      lastAttemptAt: valid ? new Date(previous.checkedAt).toISOString() : null };
+  }
   async projects() {
     const source = await this.source();
     if (!source) return { projects: seed.projects, automatic: false, stale: true };
-    return this.joined('catalog:' + source, async () => {
+    return this.cached('hub_catalog', source, { projects: seed.projects, automatic: true }, () => this.joined('catalog:' + source, async () => {
       const previous = await this.storage.get('hub_catalog');
-      if (previous?.source === source && Date.now() - previous.checkedAt < TTL) return previous.data;
+      if (previous?.source === source && Date.now() - previous.checkedAt < TTL) return { ...previous.data, lastAttemptAt: new Date(previous.checkedAt).toISOString() };
       let data;
       try {
         const url = new URL(hubURL(source)); url.search = 'action=projects&ready=1';
@@ -95,14 +104,14 @@ export class InventoryHub {
       if (await this.source() !== source) return this.projects();
       await this.storage.put('hub_catalog', { source, checkedAt: Date.now(), data });
       return data;
-    });
+    }));
   }
   async inventory(project) {
     if (!validSlug(project)) throw new Error('Mã dự án không hợp lệ.');
     const source = await this.source();
     const fallback = seed.inventory[project] || { configured: false, units: {}, syncedAt: null, located: false };
     if (!source) return { ...fallback, stale: true, source: 'snapshot', automatic: false };
-    return this.joined('units:' + source + ':' + project, async () => {
+    return this.cached('hub_units_' + project, source, { ...fallback, source: 'hub', automatic: true }, () => this.joined('units:' + source + ':' + project, async () => {
       const key = 'hub_units_' + project;
       const previous = await this.storage.get(key);
       if (previous?.source === source && Date.now() - previous.checkedAt < TTL) return previous.data;
@@ -114,7 +123,7 @@ export class InventoryHub {
       if (await this.source() !== source) return this.inventory(project);
       await this.storage.put(key, { source, checkedAt: Date.now(), data });
       return data;
-    });
+    }));
   }
   async configure(value) {
     const source = hubURL(value);

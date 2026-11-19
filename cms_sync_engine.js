@@ -522,7 +522,7 @@
     async function commitServer(action, payload) {
         const token = sessionStorage.getItem('ghub_cms_jwt');
         if (!token) { showCmsToast('Vui lòng đăng nhập quản trị để lưu thay đổi.'); window.location.assign(window.GHUB_RUNTIME?.adminUrl() || '/admin'); throw new Error('Chưa đăng nhập.'); }
-        const response = await fetch('/api/admin/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action, payload }) });
+        const response = await fetch('/api/admin/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action, payload, expectedRevision: cmsState.revision || 0 }) });
         const data = await response.json();
         if (!response.ok || !data.ok) { showCmsToast(data.error || 'Thay đổi chưa được lưu.'); throw new Error(data.error || 'Không thể lưu dữ liệu.'); }
         const publicResponse = await fetch('/api/cms/state', { cache: 'no-store' });

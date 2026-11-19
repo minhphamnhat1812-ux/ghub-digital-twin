@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { pages, scripts, mediaPattern, generatedBundles } from './assets.mjs';
 import { publicDataSource } from './public-data.mjs';
 import { addDiscovery, discoveryPages, robots, sitemap } from './site-discovery.mjs';
+import { hashAssets } from './hash-assets.mjs';
 import { unlocatedProjects } from '../inventory.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -20,7 +21,7 @@ runInNewContext(adapter, registry);
 const projects = registry.window.GHUB_DATA.projects;
 const projectByPage = new Map(Object.entries(projects).map(([key, project]) => [project.url, key]));
 const publicPages = discoveryPages(pages, projectByPage, projects);
-publicPages.push({ file: 'bang-hang.html', path: '/bang-hang', title: 'Bảng hàng các dự án | Nguyễn Tuyến BĐS', heading: 'Bảng hàng các dự án', description: 'Tra cứu giá tham khảo, diện tích và trạng thái quỹ căn của các dự án.' });
+publicPages.push({ file: 'bang-hang.html', path: '/bang-hang', title: 'Bảng hàng các dự án | Phạm Duy Lực', heading: 'Bảng hàng các dự án', description: 'Tra cứu giá tham khảo, diện tích và trạng thái quỹ căn của các dự án.' });
 const publicByFile = new Map(publicPages.map(page => [page.file, page]));
 await writeFile(path.join(output, 'sitemap.xml'), sitemap(publicPages));
 await writeFile(path.join(output, 'robots.txt'), robots);
@@ -87,3 +88,25 @@ for (const [name, entry] of Object.entries(generatedBundles)) {
   after += contents.length;
 }
 console.log(`Built ${files.length + Object.keys(generatedBundles).length} assets: ${(before / 1048576).toFixed(1)} -> ${(after / 1048576).toFixed(1)} MiB. Output: dist/`);
+
+const site = JSON.parse(await readFile(path.join(root, 'site_config.json'), 'utf8'));
+if (site.id !== 'bando' || new URL(site.origin).origin !== site.origin || !site.origin.startsWith('https://') || !/^\d+$/.test(site.phone) || !site.name.trim()) throw new Error('Invalid site branding');
+for (const file of [...pages, 'bang-hang.html', 'app.js', 'site_runtime.js', 'contact_zalo.js', 'inventory_hub_page.js', 'manifest.json', 'sitemap.xml', 'robots.txt']) {
+  const text = await readFile(path.join(output,file),'utf8');
+  await writeFile(path.join(output,file), text.replaceAll('Phạm Duy Lực',site.name).replaceAll('PHẠM DUY LỰC',site.name.toLocaleUpperCase('vi')).replaceAll('099999999',site.phone).replaceAll('https://bando.phamduyluc.com',site.origin));
+}
+const release = process.env.RELEASE_ID || process.env.GITHUB_SHA || 'local';
+if (process.env.OPTIMIZE_ASSETS === '1') {
+  const report = JSON.parse(await readFile(path.join(root, 'optimized-assets/manifest.json'), 'utf8'));
+  const { createHash } = await import('node:crypto');
+  const sourceHash = createHash('sha256').update(await readFile(path.join(root,report.source))).digest('hex');
+  const image = await readFile(path.join(root,'optimized-assets/vhhl_ground.webp'));
+  if (!report.accepted || report.sourceHash !== sourceHash || report.outputHash !== createHash('sha256').update(image).digest('hex') || report.psnr < 38 || report.bytesAfter >= report.bytesBefore) throw new Error('Unverified optimized image');
+  await writeFile(path.join(output,'vhhl_ground.webp'), image);
+  for (const file of await readdir(output)) if (/\.(js|html)$/.test(file)) {
+    const contents = await readFile(path.join(output,file),'utf8');
+    if (contents.includes('vhhl_ground.jpg')) await writeFile(path.join(output,file),contents.replaceAll('vhhl_ground.jpg','vhhl_ground.webp'));
+  }
+}
+const hashed = await hashAssets(output, release);
+console.log('Content hashes: ' + hashed.count + ' JS/CSS assets; release ' + release);

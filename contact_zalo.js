@@ -5,7 +5,7 @@
   launcher.type = 'button';
   launcher.className = 'zalo-contact-launcher';
   launcher.textContent = 'Zalo';
-  launcher.setAttribute('aria-label', 'Liên hệ Zalo Nguyễn Tuyến BĐS');
+  launcher.setAttribute('aria-label', 'Liên hệ Zalo Phạm Duy Lực');
   launcher.setAttribute('aria-controls', 'zaloContactDialog');
   launcher.setAttribute('aria-haspopup', 'dialog');
   const dialog = document.createElement('dialog');
@@ -14,13 +14,13 @@
   dialog.setAttribute('aria-labelledby', 'zaloContactTitle');
   dialog.setAttribute('aria-describedby', 'zaloContactDescription');
   dialog.innerHTML = '<button class="zalo-contact-close" type="button" aria-label="Đóng popup liên hệ">×</button>' +
-    '<span class="zalo-contact-mark" aria-hidden="true">Zalo</span><p class="zalo-contact-eyebrow">NGUYỄN TUYẾN BĐS</p>' +
+    '<span class="zalo-contact-mark" aria-hidden="true">Zalo</span><p class="zalo-contact-eyebrow">PHẠM DUY LỰC</p>' +
     '<h2 id="zaloContactTitle">Tư vấn dự án qua Zalo</h2><p id="zaloContactDescription">Nhận bảng hàng và thông tin dự án phù hợp với nhu cầu của bạn.</p>' +
-    '<strong class="zalo-contact-phone">0852 105 555</strong><a class="zalo-contact-chat" href="https://zalo.me/0852105555" target="_blank" rel="noopener noreferrer">Chat Zalo với Nguyễn Tuyến ↗</a>' +
-    '<a class="zalo-contact-call" href="tel:0852105555">Gọi trực tiếp: 0852105555</a>';
+    '<strong class="zalo-contact-phone">099999999</strong><a class="zalo-contact-chat" href="https://zalo.me/099999999" target="_blank" rel="noopener noreferrer">Chat Zalo với Phạm Duy Lực ↗</a>' +
+    '<a class="zalo-contact-call" href="tel:099999999">Gọi trực tiếp: 099999999</a>';
   document.body.append(launcher, dialog);
   let opened = false;
-  function remember() { try { sessionStorage.setItem('nguyentuyen_zalo_seen', '1'); } catch {} }
+  function remember() { try { sessionStorage.setItem('bando_zalo_seen', '1'); } catch {} }
   function open() {
     if (dialog.open) return;
     opened = true;
@@ -37,7 +37,7 @@
   });
   dialog.addEventListener('close', () => launcher.focus({ preventScroll: true }));
   let seen = false;
-  try { seen = sessionStorage.getItem('nguyentuyen_zalo_seen') === '1'; } catch {}
+  try { seen = sessionStorage.getItem('bando_zalo_seen') === '1'; } catch {}
   if (!seen) {
     const timer = setTimeout(() => {
       if (opened) return;

@@ -4,18 +4,23 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const data = window.PROJECT_DATA;
-  if (!data) {
-    console.error("Dữ liệu dự án chưa được nạp!");
-    return;
-  }
+  let data = window.PROJECT_DATA || {};
 
   const overlays = { golf: '/san-golf.webp', sports: '/phoi-canh-the-thao.webp' };
-  const config = data.showroomConfig || {};
-  const geoConfig = config.geo || {};
-  const zonesData = geoConfig.zones || [];
-  const kindsData = (config.blocks && config.blocks.kinds) || [];
-  const activeSources = data.activeMapGeoJSONSources || {};
+  let config = data.showroomConfig || {};
+  let geoConfig = config.geo || {};
+  let zonesData = geoConfig.zones || [];
+  let kindsData = (config.blocks && config.blocks.kinds) || [];
+  let activeSources = data.activeMapGeoJSONSources || {};
+  function bindOlympicData() {
+    if (!window.PROJECT_DATA) throw new Error('Chưa tải được dữ liệu Olympic.');
+    data = window.PROJECT_DATA;
+    config = data.showroomConfig || {};
+    geoConfig = config.geo || {};
+    zonesData = geoConfig.zones || [];
+    kindsData = config.blocks?.kinds || [];
+    activeSources = data.activeMapGeoJSONSources || {};
+  }
 
   // Exact camera matching original G-Hub masterplan viewport:
   // center: 105.837065, 20.87004 | zoom: 12.64 | pitch: 65 | bearing: 0
@@ -62,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let projectMarkers = [];
 
   // Project Switcher State
-  let currentProject = 'vinhomes'; // 'vinhomes' | 'hsg' | 'lep'
+  let currentProject = null;
   let hsgSelectedTower = 'L1';
   let hsgSelectedUnitType = 'all';
   let hsgSelectedFloor = null;
@@ -1596,15 +1601,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Switch Active Project (Vinhomes Olympic <-> Hanoi Seasons Garden <-> LUMIÈRE Essence Peak <-> Masteri Grand Coast)
   const projectFiles = {
+    vinhomes: 'data.js',
     hsg: 'hsg_data.js', lep: 'lep_data.js', mgc: 'mgc_data.js',
     parkland: 'parkland_data.js', cityon: 'cityon_data.js',
     alluvia: 'alluvia_data.js', vgg: 'vgg_data.js', vgp: 'vgp_data.js', magnolia: 'magnolia_data.js', maison: 'maison_model.js', kingpark: 'kingpark_data.js', hvb: 'hvb_data.js', vhhl: 'vhhl_data.js'
   };
-  const loadedProjects = new Set(['vinhomes']);
+  const loadedProjects = new Set();
   const projectEngines = { mgc: 'mgc_3d_engine.js', parkland: 'parkland_3d_engine.js', cityon: 'cityon_3d_engine.js' };
   const threeUrl = 'https://unpkg.com/three@0.160.0/build/three.min.js';
   const pendingScripts = new Map();
   function loadPortalScript(src) {
+    src = window.GHUB_ASSET?.(src) || src;
     if (!pendingScripts.has(src)) {
       const script = document.createElement('script');
       script.src = src;
@@ -1627,6 +1634,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const extrusionHeights = new Map();
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const projectSetup = {
+    vinhomes: [setupExactGHubLayers, renderProjectPins, populateLegend],
     hsg: [setupHanoiSeasonsGardenLayers, renderHsgMarkers],
     lep: [setupLumiereLayers, renderLepMarkers],
     mgc: [setupMasteriGrandCoastLayers, renderMgcMarkers],
@@ -1690,10 +1698,17 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Đang tải dữ liệu dự án…');
       try {
         const engine = projectEngines[proj];
-        await Promise.all([
-          loadPortalScript(projectFiles[proj]),
-          engine && (window.THREE ? Promise.resolve() : loadPortalScript(threeUrl)).then(() => loadPortalScript(engine))
-        ]);
+        if (proj === 'vinhomes') {
+          await loadPortalScript('data.js');
+          await loadPortalScript('blocks_data.js');
+          await loadPortalScript('house_generator.js');
+          bindOlympicData();
+        } else {
+          await Promise.all([
+            loadPortalScript(projectFiles[proj]),
+            engine && (window.THREE ? Promise.resolve() : loadPortalScript(threeUrl)).then(() => loadPortalScript(engine))
+          ]);
+        }
         window.GHUB_DATA.normalizeAll();
         if (request !== projectRequest) return;
         if (!styleReady) await new Promise(resolve => map.once('style.load', resolve));
@@ -2293,7 +2308,7 @@ document.addEventListener('DOMContentLoaded', () => {
       panel.innerHTML = `<div class="section-label">${escapeHtml(info.title)}</div><p>${count} mã căn/lô. Phóng gần để đọc mã trên bản đồ hoặc nhập mã vào ô tìm kiếm.</p><a class="glass-btn primary" href="${info.url}">Mở sa bàn & bảng hàng đầy đủ ↗</a>`;
       panel.style.display = 'block';
     }
-    document.title = `${info?.title || 'Bản đồ dự án'} | Nguyễn Tuyến BĐS`;
+    document.title = `${info?.title || 'Bản đồ dự án'} | Phạm Duy Lực`;
     syncMapMode();
     projectInventory?.setProject(proj);
     window.dispatchEvent(new Event('ghub:project-changed'));
@@ -4259,7 +4274,7 @@ document.addEventListener('DOMContentLoaded', () => {
   map.on('load', () => {
     styleReady = true;
     projectInventory = window.ProjectInventory.mount({
-      project: currentProject, map, toggle: document.getElementById('projectInventoryToggle'), is3D: () => is3D,
+      project: currentProject || startupProject, map, toggle: document.getElementById('projectInventoryToggle'), is3D: () => is3D,
       detail: document.getElementById('inspectorCard'),
       focus(code) {
         const entry = window.GHUB_DATA.getInventory(currentProject).find(item => item.code === code);
@@ -4267,9 +4282,6 @@ document.addEventListener('DOMContentLoaded', () => {
         focusPortalUnit(entry, currentProject !== 'kingpark');
       }
     });
-    setupExactGHubLayers();
-    renderProjectPins();
-    populateLegend();
     initHsgControls();
     initLepControls();
     initMgcControls();
@@ -4296,8 +4308,6 @@ document.addEventListener('DOMContentLoaded', () => {
     styleReady = false;
     map.once('style.load', () => {
       styleReady = true;
-      setupExactGHubLayers();
-      renderProjectPins();
       const selected = currentProject;
       currentProject = null;
       switchProject(selected);

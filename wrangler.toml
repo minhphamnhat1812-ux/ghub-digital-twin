@@ -1,6 +1,6 @@
-name = "nguyentuyenbds-map"
+name = "bando-map"
 main = "_worker.js"
-compatibility_date = "2026-11-01"
+compatibility_date = "2026-11-19"
 workers_dev = true
 preview_urls = false
 
@@ -9,10 +9,42 @@ directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/api", "/api/*", "/cms_db.json", "/cms_state.js"]
 
+[vars]
+SITE_ID = "bando"
+REQUIRE_REVISION = "1"
+BACKUP_OIDC_REPOSITORY = "minhphamnhat1812-ux/ghub-digital-twin"
+BACKUP_OIDC_REPOSITORY_ID = "1442387685"
+
+[observability]
+enabled = true
+head_sampling_rate = 0.1
+[observability.logs]
+enabled = true
+invocation_logs = true
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.05
+
 [[durable_objects.bindings]]
 name = "CMS_STORE"
 class_name = "CmsStore"
-
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["CmsStore"]
+
+[env.staging]
+name = "bando-map-staging"
+workers_dev = true
+preview_urls = false
+[env.staging.vars]
+SITE_ID = "bando-staging"
+REQUIRE_REVISION = "1"
+[env.staging.observability]
+enabled = true
+head_sampling_rate = 1
+[env.staging.observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+[[env.staging.durable_objects.bindings]]
+name = "CMS_STORE"
+class_name = "CmsStore"

@@ -2,6 +2,8 @@
 import initialCmsState from './cms_db.json' with { type: 'json' };
 import { inventorySource, readGoogleInventory, unlocatedProjects } from './inventory.mjs';
 import { InventoryHub, validSlug } from './inventory-hub.mjs';
+import { verifyBackupOIDC } from './oidc.mjs';
+import { encryptBackup, decryptBackup } from './operations.mjs';
 import projectCatalog from './project_catalog.json' with { type: 'json' };
 const encoder = new TextEncoder();
 const PROJECTS = new Set(['vinhomes', 'mgc', 'hsg', 'lep', 'parkland', 'cityon', 'alluvia', 'vgg', 'vgp', 'magnolia', 'kingpark', 'hvb', 'vhhl', 'maison']);
@@ -67,12 +69,13 @@ function safeTree(value, depth = 0) {
   if (value && typeof value === 'object') {
     for (const [key, child] of Object.entries(value)) {
       if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new ApiError(400, 'Khóa dữ liệu không hợp lệ.');
+      if (key === 'ciphertext' && typeof child === 'string' && child.length <= 4 * MAX_BODY && /^[A-Za-z0-9+/=]+$/.test(child)) continue;
       safeTree(child, depth + 1);
     }
   }
 }
-async function bodyJson(request) {
-  if (Number(request.headers.get('Content-Length')) > MAX_BODY) throw new ApiError(413, 'Dữ liệu tối đa 1 MiB.');
+async function bodyJson(request, limit = MAX_BODY) {
+  if (Number(request.headers.get('Content-Length')) > limit) throw new ApiError(413, 'Dữ liệu tối đa 1 MiB.');
   const reader = request.body?.getReader();
   if (!reader) throw new ApiError(400, 'Thiếu nội dung JSON.');
   const chunks = [];
@@ -81,7 +84,7 @@ async function bodyJson(request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > MAX_BODY) { await reader.cancel(); throw new ApiError(413, 'Dữ liệu tối đa 1 MiB.'); }
+    if (size > limit) { await reader.cancel(); throw new ApiError(413, 'Dữ liệu tối đa 1 MiB.'); }
     chunks.push(value);
   }
   const buffer = new Uint8Array(size);
@@ -132,7 +135,7 @@ function validateMutation(action, payload, dynamicProjects = []) {
   if (action === 'update_project' && (!record(payload.info) || ['title', 'subtitle', 'badge'].some(key => payload.info[key] !== undefined && typeof payload.info[key] !== 'string'))) throw new ApiError(400, 'Thông tin dự án không hợp lệ.');
 }
 function defaultState() {
-  return { version: '2.1.0', updatedAt: new Date(0).toISOString(), units: {}, towers: {}, projects: {}, zones: {}, customPins: [], auditLog: [] };
+  return { version: '2.1.0', revision: 0, updatedAt: new Date(0).toISOString(), units: {}, towers: {}, projects: {}, zones: {}, customPins: [], auditLog: [] };
 }
 function publicState(state) {
   const pick = (value, fields) => Object.fromEntries(fields.filter(key => Object.hasOwn(value || {}, key) && (value[key] === null || ['string', 'number', 'boolean'].includes(typeof value[key]))).map(key => [key, value[key]]));
@@ -153,6 +156,7 @@ function publicState(state) {
   for (const [key, value] of Object.entries(state.projects || {})) if (PROJECTS.has(key)) projects[key] = pick(value, ['title', 'subtitle', 'badge']);
   return {
     version: state.version,
+    revision: state.revision || 0,
     updatedAt: state.updatedAt,
     units,
     projects,
@@ -237,11 +241,12 @@ async function initialState() {
 /** A single SQLite-backed Durable Object serializes read/modify/write transactions. */
 export class CmsStore {
   constructor(context, env) {
+    this.context = context;
     this.storage = context.storage;
     this.env = env;
     this.attempts = new Map();
     this.inventoryRefreshes = new Map();
-    this.hub = new InventoryHub(this.storage, env);
+    this.hub = new InventoryHub(this.storage, env, undefined, context.waitUntil ? promise => context.waitUntil(promise) : null);
   }
   async inventorySourceInfo(project) {
     const saved = await this.storage.get(project + '_inventory_source');
@@ -278,6 +283,19 @@ export class CmsStore {
       }
       return { ...snapshot, units, located: Object.values(units).some(unit => unit.located) };
     }
+    if (this.context.waitUntil) {
+      const previous = await this.storage.get(source ? project + '_inventory' : project + '_upstream_inventory');
+      const matches = source ? sameSheet(previous, source) : upstreamInventoryProjects.has(project);
+      if (matches && previous?.snapshot?.configured) {
+        if (Date.now() - previous.checkedAt < 60000) return { ...previous.snapshot, refreshing: false };
+        const key = 'background:' + project;
+        if (!this.inventoryRefreshes.has(key)) {
+          const job = this.refreshInventory(project, source).catch(() => console.warn({ event: 'sheet_refresh_failed', project })).finally(() => this.inventoryRefreshes.delete(key));
+          this.inventoryRefreshes.set(key, job); this.context.waitUntil(job);
+        }
+        return { ...previous.snapshot, stale: true, refreshing: true };
+      }
+    }
     const requestKey = source ? project + ':' + source.sheetId + ':' + source.gid : project;
     if (!this.inventoryRefreshes.has(requestKey)) {
       this.inventoryRefreshes.set(requestKey, this.refreshInventory(project, source).finally(() => this.inventoryRefreshes.delete(requestKey)));
@@ -295,7 +313,8 @@ export class CmsStore {
     }
     const result = await readGoogleInventory(source, codes);
     if (located && result.sourceCount && !result.matchedCount) throw new Error('Mã căn trong tab không khớp với sa bàn dự án này.');
-    return { configured: true, units: result.units, syncedAt: new Date().toISOString(), stale: false, located };
+    const fetchedAt = new Date().toISOString();
+    return { configured: true, units: result.units, syncedAt: fetchedAt, fetchedAt, lastGoodAt: fetchedAt, sourceUpdatedAt: null, stale: false, located };
   }
   async refreshInventory(project, source) {
     const located = INVENTORY_PROJECTS.has(project) && !unlocatedProjects.has(project);
@@ -365,6 +384,28 @@ export class CmsStore {
   async fetch(request) {
     try {
       const input = await request.json();
+      if (input.operation === 'health') { const state = await this.storage.get('cms_state'); return json({ ok: true, revision: state?.revision || 0, updatedAt: state?.updatedAt || null }); }
+      if (input.operation === 'backup_part') {
+        if (input.part === 'cms') return json({ state: await this.storage.get('cms_state') || await initialState() });
+        if (input.part === 'hub') return json({ source: await this.hub.source() });
+        return json({ source: (await this.inventorySourceInfo(input.part)).source });
+      }
+      if (input.operation === 'restore_part') {
+        await this.storage.transaction(async txn => {
+          if (input.part === 'cms') {
+            const current = await txn.get('cms_state') || await initialState();
+            if (input.expectedRevision !== (current.revision || 0)) throw new ApiError(409, 'Bản sửa đổi đã thay đổi.');
+            const restored = input.value.state;
+            if (!record(restored) || !record(restored.units) || !Array.isArray(restored.customPins) || encoder.encode(JSON.stringify(restored)).length > 1500000) throw new ApiError(400, 'Bản sao lưu không hợp lệ.');
+            safeTree(restored);
+            restored.revision = (current.revision || 0) + 1;
+            restored.updatedAt = new Date().toISOString();
+            restored.auditLog = [{ action: 'restore', user: input.user, target: 'cms', time: restored.updatedAt }, ...(current.auditLog || [])].slice(0, 100);
+            await txn.put('cms_state', restored);
+          } else throw new ApiError(400, 'Chỉ khôi phục CMS bằng thao tác này; nguồn đồng bộ cần xác thực lại.');
+        });
+        return json({ ok: true });
+      }
       if (input.operation === 'hub_projects') return json(await this.hub.projects());
       if (input.operation === 'hub_inventory') return json(await this.hub.inventory(input.project));
       if (input.operation === 'hub_source') return json({ ok: true, url: await this.hub.source(), ...await this.hub.projects() });
@@ -392,11 +433,14 @@ export class CmsStore {
       return await this.storage.transaction(async txn => {
         let state = await txn.get('cms_state') || seed || defaultState();
         if (input.operation === 'write') {
+          if ((this.env.REQUIRE_REVISION === '1' || input.expectedRevision !== undefined) && input.expectedRevision !== (state.revision || 0)) throw new ApiError(409, 'Dữ liệu đã thay đổi ở phiên khác. Hãy tải lại trước khi lưu.');
           validateMutation(input.action, input.payload, input.dynamicProjects);
           safeTree(input.payload);
           state = mutate(state, input.action, input.payload, input.user);
+          state.revision = (state.revision || 0) + 1;
           if (encoder.encode(JSON.stringify(state)).length > 1500000) throw new ApiError(413, 'Dữ liệu CMS vượt dung lượng 1.5 MB.');
           await txn.put('cms_state', state);
+          await txn.put('audit_' + String(state.revision).padStart(12, '0'), { ...state.auditLog[0], revision: state.revision });
         }
         return json({ ok: true, state, updatedAt: state.updatedAt });
       });
@@ -416,24 +460,46 @@ async function hubCatalog(env) {
   if (!response.ok) throw new ApiError(503, 'Danh mục bảng hàng tạm thời không sẵn sàng.');
   return response.json();
 }
-export default {
+async function createBackup(env) {
+        const cms = await (await store(env, { operation: 'backup_part', part: 'cms' })).json();
+        const hub = await (await store(env, { operation: 'backup_part', part: 'hub' }, 'inventory-hub')).json();
+        const catalog = await hubCatalog(env);
+        const projects = [...new Set([...INVENTORY_PROJECTS, ...catalog.projects.map(p => p.slug)])];
+        const sources = {};
+        // Bounded batches avoid exhausting the per-request simultaneous connection limit.
+        for (let i = 0; i < projects.length; i += 4) await Promise.all(projects.slice(i, i + 4).map(async project => {
+          sources[project] = await (await store(env, { operation: 'backup_part', part: project }, project + '-inventory')).json();
+        }));
+        return json(await encryptBackup({ cms, hub, sources, release: env.RELEASE_ID || 'development' }, env.BACKUP_KEY, env.SITE_ID || 'bando'));
+}
+const handler = {
   async fetch(request, env) {
     try {
       const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+      if (path === '/api/health/live') return json({ ok: true, site: env.SITE_ID || 'bando', release: env.RELEASE_ID || 'development' });
+      if (path === '/api/health/ready') {
+        const response = await store(env, { operation: 'health' });
+        return json({ ok: response.ok, persistent: !!env.CMS_STORE, release: env.RELEASE_ID || 'development' }, response.ok ? 200 : 503);
+      }
+      if (path === '/api/ops/backup') {
+        if (request.method !== 'GET' || !((env.OPS_KEY && await equal(request.headers.get('Authorization'), 'Bearer ' + env.OPS_KEY)) || await verifyBackupOIDC((request.headers.get('Authorization') || '').replace(/^Bearer /,''), env))) throw new ApiError(401, 'Không có quyền sao lưu.');
+        return createBackup(env);
+      }
       if (['/cms_db.json', '/cms_state.js'].includes(path)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       if (!path.startsWith('/api/') && path !== '/api') return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: path.startsWith('/api/admin/inventory/') ? 'GET, PUT, OPTIONS' : 'GET, POST, OPTIONS' } });
       const inventoryProject = path.match(/^\/api\/inventory\/([a-z][a-z0-9_-]{0,63})$/)?.[1];
       const adminInventoryProject = path.match(/^\/api\/admin\/inventory\/([a-z][a-z0-9_-]{0,63})$/)?.[1];
       const hubAdmin = path === '/api/admin/inventory-hub';
-      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/projects', '/api/admin/inventory-hub'];
+      const known = ['/api/status', '/api/cms', '/api/cms/state', '/api/admin/auth', '/api/admin/save', '/api/admin/session', '/api/projects', '/api/admin/inventory-hub', '/api/admin/unit', '/api/admin/backup', '/api/admin/restore'];
       const targetProject = inventoryProject || adminInventoryProject;
       let hub;
       // Existing dedicated sources stay independent of the hub's availability and latency.
       if ((inventoryProject && !inventorySource(env, inventoryProject)) || (targetProject && !INVENTORY_PROJECTS.has(targetProject)) || path === '/api/projects') hub = await hubCatalog(env);
       const hubProject = hub?.projects.some(p => p.slug === targetProject);
+      if (inventoryProject && !INVENTORY_PROJECTS.has(inventoryProject) && !hubProject && hub?.automatic && hub?.refreshing) return json({ configured: false, units: {}, stale: true, refreshing: true, pending: true, syncedAt: null }, 202);
       if (!(INVENTORY_PROJECTS.has(targetProject) || hubProject || known.includes(path))) throw new ApiError(404, 'Endpoint API không tồn tại.');
-      const allowed = adminInventoryProject || hubAdmin ? ['GET', 'PUT'] : ['/api/admin/auth', '/api/admin/save'].includes(path) ? ['POST'] : ['GET'];
+      const allowed = adminInventoryProject || hubAdmin ? ['GET', 'PUT'] : ['/api/admin/auth', '/api/admin/save', '/api/admin/restore'].includes(path) ? ['POST'] : ['GET'];
       if (!allowed.includes(request.method)) {
         const methods = allowed.join(', ');
         const response = json({ ok: false, error: `Sử dụng phương thức ${methods}.` }, 405);
@@ -481,6 +547,32 @@ export default {
       }
       let admin = null;
       if (configured(env)) admin = await verifyJWT((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.JWT_SECRET);
+      if (path === '/api/admin/backup') { if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ.'); return createBackup(env); }
+      if (path === '/api/admin/unit') {
+        if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ.');
+        const params = new URL(request.url).searchParams;
+        const project = params.get('project'), code = params.get('code');
+        const catalog = await hubCatalog(env);
+        const useHub = catalog.projects.some(p => p.slug === project);
+        if (!INVENTORY_PROJECTS.has(project) && !useHub) throw new ApiError(404, 'Dự án không tồn tại.');
+        const snapshotResponse = await store(env, { operation: 'project_inventory', project, useHub }, project + '-inventory');
+        if (!snapshotResponse.ok) return snapshotResponse;
+        const snapshot = await snapshotResponse.json();
+        const stateResponse = await store(env, { operation: 'read' });
+        if (!stateResponse.ok) return stateResponse;
+        const state = (await stateResponse.json()).state;
+        const overrides = inventoryOverrides(state.units?.[project]);
+        return json({ ok: true, revision: state.revision || 0, unit: snapshot.units[code] ? { ...snapshot.units[code], ...overrides[code] } : null, override: overrides[code] || {} });
+      }
+      if (path === '/api/admin/restore') {
+        if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ.');
+        const body = await bodyJson(request, 4 * MAX_BODY);
+        let backup;
+        try { backup = await decryptBackup(body.backup, env.BACKUP_KEY, env.SITE_ID || 'bando'); } catch { throw new ApiError(400, 'Không giải mã được bản sao lưu của website này.'); }
+        if (!backup?.cms?.state) throw new ApiError(400, 'Thiếu dữ liệu CMS.');
+        if (body.apply !== true) return json({ ok: true, preview: { createdAt: body.backup.createdAt, revision: backup.cms.state.revision || 0, projects: Object.keys(backup.cms.state.units || {}), sourceCount: Object.keys(backup.sources || {}).length }, note: 'Khôi phục CMS; nguồn Sheet được giữ nguyên và có thể cấu hình lại từ bản sao lưu.' });
+        return store(env, { operation: 'restore_part', part: 'cms', value: backup.cms, expectedRevision: body.expectedRevision, user: admin.sub });
+      }
       if (hubAdmin) {
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
         const url = request.method === 'PUT' ? (await bodyJson(request)).url : undefined;
@@ -495,11 +587,11 @@ export default {
       if (path === '/api/admin/save') {
         if (!configured(env)) throw new ApiError(503, 'Chưa cấu hình tài khoản quản trị trên máy chủ.');
         if (!admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
-        const { action, payload } = await bodyJson(request);
+        const { action, payload, expectedRevision } = await bodyJson(request);
         const dynamicProjects = ['update_inventory', 'update_project'].includes(action) && !INVENTORY_PROJECTS.has(payload?.project)
           ? (await hubCatalog(env)).projects.map(p => p.slug) : [];
         validateMutation(action, payload, dynamicProjects);
-        return await store(env, { operation: 'write', action, payload, user: admin.sub, dynamicProjects });
+        return await store(env, { operation: 'write', action, payload, user: admin.sub, dynamicProjects, expectedRevision });
       }
       if (path === '/api/admin/session' && !admin) throw new ApiError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
       let state;
@@ -513,5 +605,19 @@ export default {
     } catch (error) {
       return json({ ok: false, error: error.status ? error.message : 'Máy chủ tạm thời không khả dụng.' }, error.status || 503);
     }
+  }
+};
+
+export default {
+  async fetch(request, env, ctx) {
+    const start = Date.now(), requestId = crypto.randomUUID();
+    const response = await handler.fetch(request, env, ctx);
+    const headers = new Headers(response.headers);
+    headers.set('X-Request-ID', requestId);
+    headers.set('X-Release-ID', env.RELEASE_ID || 'development');
+    headers.set('Server-Timing', 'worker;dur=' + (Date.now() - start));
+    const path = new URL(request.url).pathname;
+    if (path.startsWith('/api/')) console.log(JSON.stringify({ event: 'api_request', requestId, release: env.RELEASE_ID || 'development', path: path.startsWith('/api/admin/') ? '/api/admin' : path, status: response.status, durationMs: Date.now() - start }));
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 };

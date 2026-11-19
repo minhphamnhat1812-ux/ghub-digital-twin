@@ -7,6 +7,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /admin*
+  ! Cache-Control
   Cache-Control: no-store
   X-Robots-Tag: noindex
 

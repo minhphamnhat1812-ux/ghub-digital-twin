@@ -1,0 +1,35 @@
+name: Bando asset optimization
+on:
+  push:
+    branches: [bando]
+    paths: ['vhhl_ground.jpg', 'scripts/optimize-assets.mjs', 'package-lock.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bando-asset-optimization
+  cancel-in-progress: true
+jobs:
+  optimize:
+    if: github.ref == 'refs/heads/bando'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: optimized-assets
+          key: bando-images-${{ hashFiles('vhhl_ground.jpg','scripts/optimize-assets.mjs','package-lock.json') }}
+      - run: node scripts/optimize-assets.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bando-image-candidate-${{ github.sha }}
+          path: optimized-assets/
+          retention-days: 3
