@@ -1,0 +1,67 @@
+name: Bando operations
+on:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '23 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bando-operations-${{ github.event.schedule || 'manual' }}
+  cancel-in-progress: false
+jobs:
+  health:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const origin = 'https://bando.phamduyluc.com';
+            let ok = true;
+            for (const path of ['/api/health/live','/api/health/ready']) {
+              try {
+                const r = await fetch(origin+path,{signal:AbortSignal.timeout(15000)});
+                const data = await r.json();
+                if (!r.ok || data.ok !== true || !data.release) ok = false;
+              } catch { ok = false; }
+            }
+            const marker = '<!-- bando-incident -->';
+            const {data:issues} = await github.rest.issues.listForRepo({...context.repo,state:'open',per_page:100});
+            const current = issues.find(issue => !issue.pull_request && issue.body?.includes(marker));
+            if (!ok && !current) {
+              await github.rest.issues.create({...context.repo,title:'Bando: kiểm tra sức khỏe website thất bại',labels:['needs-triage'],body:marker+'\nKiểm tra /api/health/live hoặc /api/health/ready thất bại.\nRun: '+context.serverUrl+'/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'\nKiểm tra Cloudflare logs theo release/request ID và docs/operations.md.'});
+            } else if (ok && current) {
+              await github.rest.issues.createComment({...context.repo,issue_number:current.number,body:'Website đã phản hồi bình thường trong lần kiểm tra tiếp theo.'});
+              await github.rest.issues.update({...context.repo,issue_number:current.number,state:'closed'});
+            }
+            if (!ok) core.setFailed('Bando health check failed');
+  backup:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 18 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/github-script@v7
+        id: backup
+        with:
+          script: |
+            const token = await core.getIDToken('bando-backup');
+            const r = await fetch('https://bando-map.minh-phamnhat1812.workers.dev/api/ops/backup',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(45000)});
+            if (!r.ok) throw new Error('Backup failed: HTTP '+r.status);
+            const envelope = await r.json();
+            if (envelope.schema !== 1 || envelope.site !== 'bando' || !envelope.ciphertext) throw new Error('Invalid encrypted backup');
+            const fs = require('fs'); fs.mkdirSync('backup',{recursive:true});
+            fs.writeFileSync('backup/bando.encrypted.json',JSON.stringify(envelope));
+            core.setOutput('retention',new Date().getUTCDay()===0?'28':'7');
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bando-backup-${{ github.run_id }}
+          path: backup/*.encrypted.json
+          retention-days: ${{ steps.backup.outputs.retention }}
