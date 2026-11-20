@@ -11,6 +11,7 @@
     <link rel="manifest" href="manifest.json" />
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <script src="ghub-3d-realism.js"></script>
     <style>
         :root {
             --bg-dark: rgba(11, 18, 30, 0.88);
@@ -1229,6 +1230,7 @@
             map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
 
             map.on('load', () => {
+                window.Ghub3DRealism?.applyGhubAtmosphere?.(map);
                 // 1. Add Three.js WavePark Layer (Water + 30m Royal Mountain + Waterfalls)
                 waveParkLayer = (Engine.createWaveParkLayer && t3d.wavePark) ? Engine.createWaveParkLayer(t3d.wavePark, DATA.textures) : null;
                 if (waveParkLayer) {

@@ -83,10 +83,18 @@ document.addEventListener('DOMContentLoaded', () => {
   let hoveredLepFloorId = null;
   let selectedLepFloorId = null;
 
-  // Masteri Grand Coast State
+  // Masteri Grand Coast & Realism 3D Custom Layers State
   let mgcMarkers = [];
   let mgcFacadeLayer = null;
   let mgcWaveParkLayer = null;
+  let hsgFacadeLayer = null;
+  let lepFacadeLayer = null;
+  let vgpHouseLayer = null;
+  let vggHouseLayer = null;
+  let alluviaHouseLayer = null;
+  let kingparkHouseLayer = null;
+  let hvbHouseLayer = null;
+  let vhhlHouseLayer = null;
 
   // The Magnolia State
   let magnoliaMarkers = [];
@@ -153,6 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'vgp-trees-shadow',
     'vgp-trees-crown',
     'vgp-lots-extrusion',
+    'vgp-houses-3d',
     'vgp-road-lbl-layer',
     'vgp-lot-roof-labels'
   ];
@@ -175,6 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'vgg-trees-shadow',
     'vgg-trees-crown',
     'vgg-lots-extrusion',
+    'vgg-houses-3d',
     'vgg-road-lbl-layer',
     'vgg-lot-roof-labels'
   ];
@@ -205,6 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'alluvia-trees-shadow',
     'alluvia-trees-crown',
     'alluvia-lots-extrusion',
+    'alluvia-houses-3d',
     'alluvia-lot-roof-labels'
   ];
 
@@ -249,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'kingpark-lots-2d-fill',
     'kingpark-lots-2d-line',
     'kingpark-lots-extrusion',
+    'kingpark-houses-3d',
     'kingpark-lot-roof-labels'
   ];
 
@@ -268,6 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'hvb-lots-2d-fill',
     'hvb-lots-2d-line',
     'hvb-lots-extrusion',
+    'hvb-houses-3d',
     'hvb-lot-roof-labels'
   ];
 
@@ -287,6 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'vhhl-lots-2d-fill',
     'vhhl-lots-2d-line',
     'vhhl-lots-extrusion',
+    'vhhl-houses-3d',
     'vhhl-lot-roof-labels'
   ];
 
@@ -316,7 +330,8 @@ document.addEventListener('DOMContentLoaded', () => {
     'gh-3d-highrise-wall',
     'gh-3d-highrise-roof',
     'gh-3d-houses-wall',
-    'gh-3d-houses-roof'
+    'gh-3d-houses-roof',
+    'gh-olympic-models'
   ];
 
   const HSG_LAYER_IDS = [
@@ -330,7 +345,8 @@ document.addEventListener('DOMContentLoaded', () => {
     't3-floors',
     't3-fins',
     't3-am-3d',
-    't3-am-glass'
+    't3-am-glass',
+    'gh-hsg-facade'
   ];
 
   const LEP_LAYER_IDS = [
@@ -340,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'lep-floors-y3',
     'lep-crown-y2',
     'lep-crown-y3',
+    'gh-lep-facade',
     'lep-amenities-circle',
     'lep-amenities-label'
   ];
@@ -890,6 +907,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     }
+
+    if (window.OlympicLandmarks3D && typeof window.OlympicLandmarks3D.createOlympic3DLayer === 'function' && !map.getLayer('gh-olympic-models')) {
+      const models = (geoConfig.landmarks || []).filter(l => l && l.type && l.type !== 'foot');
+      const trees = geoConfig.trees || [];
+      const fountains = geoConfig.fountains || [];
+      if (models.length || trees.length || fountains.length) {
+        const olympicLayer = window.OlympicLandmarks3D.createOlympic3DLayer(map, {
+          id: 'gh-olympic-models',
+          landmarks: models,
+          trees,
+          fountains
+        });
+        map.addLayer(olympicLayer);
+      }
+    }
   }
 
   // Setup Hanoi Seasons Garden 3D Masterplan Layers
@@ -1084,6 +1116,26 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    if (window.Ghub3DRealism && window.THREE && hsgData.config?.tower3d && !map.getLayer('gh-hsg-facade')) {
+      hsgFacadeLayer = window.Ghub3DRealism.createTowerRealismLayer({
+        id: 'gh-hsg-facade',
+        t3d: hsgData.config.tower3d,
+        onFacadeReady: () => {
+          try {
+            if (map.getLayer('t3-floors')) map.setPaintProperty('t3-floors', 'fill-extrusion-opacity', 0.04);
+            ['t3-sib', 't3-soon', 't3-qh', 't3-fins'].forEach(lid => {
+              if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', 'none');
+            });
+          } catch (_) {}
+        }
+      });
+      if (hsgFacadeLayer) {
+        map.addLayer(hsgFacadeLayer);
+        map.setLayoutProperty('gh-hsg-facade', 'visibility', isVisible);
+        hsgFacadeLayer.setVisible(is3D && currentProject === 'hsg');
+      }
+    }
+
     // Floor Hover & Click Events on Tower L1
     map.on('mousemove', 't3-floors', (e) => {
       if (currentProject !== 'hsg') return;
@@ -1262,6 +1314,28 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         layout: { visibility: isVisible }
       });
+    }
+
+    if (window.Ghub3DRealism && window.THREE && lepData.config?.tower3d && !map.getLayer('gh-lep-facade')) {
+      lepFacadeLayer = window.Ghub3DRealism.createTowerRealismLayer({
+        id: 'gh-lep-facade',
+        t3d: lepData.config.tower3d,
+        onFacadeReady: () => {
+          try {
+            ['lep-floors-y2', 'lep-floors-y3'].forEach(lid => {
+              if (map.getLayer(lid)) map.setPaintProperty(lid, 'fill-extrusion-opacity', 0.04);
+            });
+            ['lep-crown-y2', 'lep-crown-y3'].forEach(lid => {
+              if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', 'none');
+            });
+          } catch (_) {}
+        }
+      });
+      if (lepFacadeLayer) {
+        map.addLayer(lepFacadeLayer);
+        map.setLayoutProperty('gh-lep-facade', 'visibility', isVisible);
+        lepFacadeLayer.setVisible(is3D && currentProject === 'lep');
+      }
     }
 
     // 7. Amenities Points
@@ -1689,6 +1763,25 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const [project, facade, checkbox] of [['mgc', mgcFacadeLayer, 'toggleMgcFacade'], ['parkland', parklandFacadeLayer, 'toggleParklandFacade'], ['cityon', cityonFacadeLayer, 'toggleCityOnFacade']]) {
       facade?.setVisible(is3D && currentProject === project && (document.getElementById(checkbox)?.checked ?? true));
     }
+    for (const [project, layer] of [
+      ['hsg', hsgFacadeLayer], ['lep', lepFacadeLayer], ['vgp', vgpHouseLayer], ['vgg', vggHouseLayer],
+      ['alluvia', alluviaHouseLayer], ['kingpark', kingparkHouseLayer], ['hvb', hvbHouseLayer], ['vhhl', vhhlHouseLayer]
+    ]) {
+      layer?.setVisible?.(is3D && currentProject === project);
+    }
+    for (const [project, layer] of [['vgp', vgpHouseLayer], ['vgg', vggHouseLayer], ['alluvia', alluviaHouseLayer]]) {
+      const showFlatTrees = !is3D || !layer;
+      for (const suffix of ['-trees-shadow', '-trees-crown']) {
+        const lid = project + suffix;
+        if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', (currentProject === project && showFlatTrees) ? 'visible' : 'none');
+      }
+    }
+    if (currentProject === 'hsg' && is3D && map.getLayer('gh-hsg-facade')) {
+      for (const lid of ['t3-sib', 't3-soon', 't3-qh', 't3-fins']) if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', 'none');
+    }
+    if (currentProject === 'lep' && is3D && map.getLayer('gh-lep-facade')) {
+      for (const lid of ['lep-crown-y2', 'lep-crown-y3']) if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', 'none');
+    }
     if (currentProject === 'maison') maisonLayer?.setVisible(true);
     if (!is3D) map.setPitch(0);
     map.triggerRepaint();
@@ -1709,6 +1802,7 @@ document.addEventListener('DOMContentLoaded', () => {
           await loadPortalScript('data.js');
           await loadPortalScript('blocks_data.js');
           await loadPortalScript('house_generator.js');
+          await loadPortalScript('olympic_landmarks_3d.js');
           bindOlympicData();
         } else {
           await Promise.all([
@@ -3555,15 +3649,39 @@ document.addEventListener('DOMContentLoaded', () => {
           paint: {
             'fill-extrusion-color': ['get', 'color'],
             'fill-extrusion-height': ['get', 'h'],
-            'fill-extrusion-opacity': 0.94
+            'fill-extrusion-opacity': window.Ghub3DRealism && window.THREE ? 0.015 : 0.94
           }
         });
+      }
+      if (window.Ghub3DRealism && window.THREE && !map.getLayer('vgp-houses-3d')) {
+        const vgpTrees = Array.isArray(window.VGP_TREES) ? window.VGP_TREES : [];
+        vgpHouseLayer = window.Ghub3DRealism.createLowRiseRealismLayer({
+          id: 'vgp-houses-3d',
+          geo: {
+            lotFeatures: window.VGP_LOTS_3D.features,
+            zones: Object.entries(window.VGP_ZONES || {}).map(([k, v]) => ({ key: k, ...v })),
+            trees: {
+              list: vgpTrees.filter((_, i) => i % 4 === 0),
+              palms: vgpTrees.filter((_, i) => i % 15 === 1),
+              flowers: vgpTrees.filter((_, i) => i % 23 === 2)
+            },
+            landmarks: [
+              { type: 'waves', name: 'Nhà hát Sóng Xanh – Blue Waves Theatre', c: [106.9355977, 10.3807848], h: 42, w: 395, d: 175, a: 33.3 }
+            ]
+          },
+          center: GP.center
+        });
+        if (vgpHouseLayer) {
+          map.addLayer(vgpHouseLayer);
+          map.setLayoutProperty('vgp-houses-3d', 'visibility', vis);
+          vgpHouseLayer.setVisible(is3D && vis === 'visible');
+        }
       }
       if (window.addLot2DBoundaries && window.VGP_LOTS_2D) {
         window.addLot2DBoundaries(map, 'vgp', window.VGP_LOTS_2D, 'vgp-lots-extrusion', vis);
       }
       if (window.addLandscapeTreesLayer && window.VGP_TREES) {
-        window.addLandscapeTreesLayer(map, 'vgp', window.VGP_TREES, 'vgp-lots-extrusion', vis);
+        window.addLandscapeTreesLayer(map, 'vgp', window.VGP_TREES, 'vgp-lots-extrusion', (is3D && vgpHouseLayer) ? 'none' : vis);
       }
       if (window.addRoadLabelsLayer && window.VGP_ROAD_LABELS) {
         window.addRoadLabelsLayer(map, 'vgp', window.VGP_ROAD_LABELS, vis);
@@ -3900,9 +4018,29 @@ document.addEventListener('DOMContentLoaded', () => {
           paint: {
             'fill-extrusion-color': ['get', 'color'],
             'fill-extrusion-height': ['get', 'h'],
-            'fill-extrusion-opacity': 0.94
+            'fill-extrusion-opacity': window.Ghub3DRealism && window.THREE ? 0.015 : 0.94
           }
         });
+      }
+      if (window.Ghub3DRealism && window.THREE && !map.getLayer('vgg-houses-3d')) {
+        const vggTrees = Array.isArray(window.VGG_TREES) ? window.VGG_TREES : [];
+        vggHouseLayer = window.Ghub3DRealism.createLowRiseRealismLayer({
+          id: 'vgg-houses-3d',
+          geo: {
+            lotFeatures: window.VGG_LOTS_3D.features,
+            zones: Object.entries(window.VGG_ZONES || {}).map(([k, v]) => ({ key: k, ...v })),
+            trees: {
+              list: vggTrees.filter((_, i) => i % 11 !== 0),
+              flowers: vggTrees.filter((_, i) => i % 11 === 0)
+            }
+          },
+          center: VG.center
+        });
+        if (vggHouseLayer) {
+          map.addLayer(vggHouseLayer);
+          map.setLayoutProperty('vgg-houses-3d', 'visibility', vis);
+          vggHouseLayer.setVisible(is3D && vis === 'visible');
+        }
       }
       if (VG.overlay && VG.overlay.tiles && !map.getSource('vgg-tiles-src')) {
         map.addSource('vgg-tiles-src', {
@@ -3925,7 +4063,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addLot2DBoundaries(map, 'vgg', window.VGG_LOTS_2D, 'vgg-lots-extrusion', vis);
       }
       if (window.addLandscapeTreesLayer && window.VGG_TREES) {
-        window.addLandscapeTreesLayer(map, 'vgg', window.VGG_TREES, 'vgg-lots-extrusion', vis);
+        window.addLandscapeTreesLayer(map, 'vgg', window.VGG_TREES, 'vgg-lots-extrusion', (is3D && vggHouseLayer) ? 'none' : vis);
       }
       if (window.addRoadLabelsLayer && window.VGG_ROAD_LABELS) {
         window.addRoadLabelsLayer(map, 'vgg', window.VGG_ROAD_LABELS, vis);
@@ -4077,9 +4215,29 @@ document.addEventListener('DOMContentLoaded', () => {
           paint: {
             'fill-extrusion-color': ['get', 'color'],
             'fill-extrusion-height': ['get', 'h'],
-            'fill-extrusion-opacity': 0.94
+            'fill-extrusion-opacity': window.Ghub3DRealism && window.THREE ? 0.015 : 0.94
           }
         });
+      }
+      if (window.Ghub3DRealism && window.THREE && !map.getLayer('alluvia-houses-3d')) {
+        const allTrees = Array.isArray(window.ALLUVIA_TREES) ? window.ALLUVIA_TREES : [];
+        alluviaHouseLayer = window.Ghub3DRealism.createLowRiseRealismLayer({
+          id: 'alluvia-houses-3d',
+          geo: {
+            lotFeatures: window.ALLUVIA_LOTS_3D.features,
+            zones: Object.entries(window.ALLUVIA_ZONES || {}).map(([k, v]) => ({ key: k, ...v })),
+            trees: {
+              list: allTrees.filter((_, i) => i % 9 !== 0),
+              flowers: allTrees.filter((_, i) => i % 9 === 0)
+            }
+          },
+          center: AL.center
+        });
+        if (alluviaHouseLayer) {
+          map.addLayer(alluviaHouseLayer);
+          map.setLayoutProperty('alluvia-houses-3d', 'visibility', vis);
+          alluviaHouseLayer.setVisible(is3D && vis === 'visible');
+        }
       }
       if (AL.overlay && AL.overlay.tiles && !map.getSource('alluvia-tiles-src')) {
         map.addSource('alluvia-tiles-src', {
@@ -4102,7 +4260,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addLot2DBoundaries(map, 'alluvia', window.ALLUVIA_LOTS_2D, 'alluvia-lots-extrusion', vis);
       }
       if (window.addLandscapeTreesLayer && window.ALLUVIA_TREES) {
-        window.addLandscapeTreesLayer(map, 'alluvia', window.ALLUVIA_TREES, 'alluvia-lots-extrusion', vis);
+        window.addLandscapeTreesLayer(map, 'alluvia', window.ALLUVIA_TREES, 'alluvia-lots-extrusion', (is3D && alluviaHouseLayer) ? 'none' : vis);
       }
       if (window.createLotRoofLabelsLayer && !map.getLayer('alluvia-lot-roof-labels')) {
         const lyr = window.createLotRoofLabelsLayer('alluvia-lot-roof-labels', AL.center, window.ALLUVIA_LOTS_3D.features, window.ALLUVIA_LOTS_META, () => is3D);
@@ -4280,6 +4438,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Map Loaded
   map.on('load', () => {
     styleReady = true;
+    window.Ghub3DRealism?.applyGhubAtmosphere?.(map);
     projectInventory = window.ProjectInventory.mount({
       project: currentProject || startupProject, map, toggle: document.getElementById('projectInventoryToggle'), is3D: () => is3D,
       detail: document.getElementById('inspectorCard'),
@@ -4315,6 +4474,7 @@ document.addEventListener('DOMContentLoaded', () => {
     styleReady = false;
     map.once('style.load', () => {
       styleReady = true;
+      window.Ghub3DRealism?.applyGhubAtmosphere?.(map);
       const selected = currentProject;
       currentProject = null;
       switchProject(selected);
@@ -4519,6 +4679,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const vis = e.target.checked ? 'visible' : 'none';
       if (map.getLayer('gh-render-0')) map.setLayoutProperty('gh-render-0', 'visibility', vis);
       if (map.getLayer('gh-render-1')) map.setLayoutProperty('gh-render-1', 'visibility', vis);
+      if (map.getLayer('gh-olympic-models')) map.setLayoutProperty('gh-olympic-models', 'visibility', vis);
     };
   }
 
@@ -5096,9 +5257,24 @@ document.addEventListener('DOMContentLoaded', () => {
           paint: {
             'fill-extrusion-color': ['get', 'color'],
             'fill-extrusion-height': ['get', 'h'],
-            'fill-extrusion-opacity': 0.94
+            'fill-extrusion-opacity': window.Ghub3DRealism && window.THREE ? 0.015 : 0.94
           }
         });
+      }
+      if (window.Ghub3DRealism && window.THREE && !map.getLayer('kingpark-houses-3d')) {
+        kingparkHouseLayer = window.Ghub3DRealism.createLowRiseRealismLayer({
+          id: 'kingpark-houses-3d',
+          geo: {
+            lotFeatures: window.KINGPARK_LOTS_3D.features,
+            zones: Object.entries(window.KINGPARK_ZONES || {}).map(([k, v]) => ({ key: k, ...v }))
+          },
+          center: KP.center
+        });
+        if (kingparkHouseLayer) {
+          map.addLayer(kingparkHouseLayer);
+          map.setLayoutProperty('kingpark-houses-3d', 'visibility', vis);
+          kingparkHouseLayer.setVisible(is3D && vis === 'visible');
+        }
       }
       if (window.addLot2DBoundaries && window.KINGPARK_LOTS_2D) {
         window.addLot2DBoundaries(map, 'kingpark', window.KINGPARK_LOTS_2D, 'kingpark-lots-extrusion', vis);
@@ -5254,9 +5430,24 @@ document.addEventListener('DOMContentLoaded', () => {
           paint: {
             'fill-extrusion-color': ['get', 'color'],
             'fill-extrusion-height': ['get', 'h'],
-            'fill-extrusion-opacity': 0.94
+            'fill-extrusion-opacity': window.Ghub3DRealism && window.THREE ? 0.015 : 0.94
           }
         });
+      }
+      if (window.Ghub3DRealism && window.THREE && !map.getLayer('hvb-houses-3d')) {
+        hvbHouseLayer = window.Ghub3DRealism.createLowRiseRealismLayer({
+          id: 'hvb-houses-3d',
+          geo: {
+            lotFeatures: window.HVB_LOTS_3D.features,
+            zones: Object.entries(window.HVB_ZONES || {}).map(([k, v]) => ({ key: k, ...v }))
+          },
+          center: HVB.center
+        });
+        if (hvbHouseLayer) {
+          map.addLayer(hvbHouseLayer);
+          map.setLayoutProperty('hvb-houses-3d', 'visibility', vis);
+          hvbHouseLayer.setVisible(is3D && vis === 'visible');
+        }
       }
       if (window.addLot2DBoundaries && window.HVB_LOTS_2D) {
         window.addLot2DBoundaries(map, 'hvb', window.HVB_LOTS_2D, 'hvb-lots-extrusion', vis);
@@ -5414,9 +5605,24 @@ document.addEventListener('DOMContentLoaded', () => {
           paint: {
             'fill-extrusion-color': ['get', 'color'],
             'fill-extrusion-height': ['get', 'h'],
-            'fill-extrusion-opacity': 0.94
+            'fill-extrusion-opacity': window.Ghub3DRealism && window.THREE ? 0.015 : 0.94
           }
         });
+      }
+      if (window.Ghub3DRealism && window.THREE && !map.getLayer('vhhl-houses-3d')) {
+        vhhlHouseLayer = window.Ghub3DRealism.createLowRiseRealismLayer({
+          id: 'vhhl-houses-3d',
+          geo: {
+            lotFeatures: window.VHHL_LOTS_3D.features,
+            zones: Object.entries(window.VHHL_ZONES || {}).map(([k, v]) => ({ key: k, ...v }))
+          },
+          center: VH.center
+        });
+        if (vhhlHouseLayer) {
+          map.addLayer(vhhlHouseLayer);
+          map.setLayoutProperty('vhhl-houses-3d', 'visibility', vis);
+          vhhlHouseLayer.setVisible(is3D && vis === 'visible');
+        }
       }
       if (window.addLot2DBoundaries && window.VHHL_LOTS_2D) {
         window.addLot2DBoundaries(map, 'vhhl', window.VHHL_LOTS_2D, 'vhhl-lots-extrusion', vis);

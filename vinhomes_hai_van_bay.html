@@ -10,6 +10,8 @@
     <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <link rel="manifest" href="manifest.json" />
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <script src="ghub-3d-realism.js"></script>
     <script src="hvb_data.js"></script>
     <script src="project_data_adapter.js"></script>
     <script src="lot_roof_labels.js"></script>
@@ -426,7 +428,7 @@
                 });
             }
 
-            // 4. Lots 3D Extrusion Layer
+            // 4. Lots 3D Extrusion Layer (kept for click/hover raycasting & status tint)
             if (LOTS_3D && LOTS_3D.features.length) {
                 map.addSource('hvb-lots3d-src', { type: 'geojson', data: LOTS_3D });
                 map.addLayer({
@@ -443,9 +445,21 @@
                         ],
                         'fill-extrusion-height': ['get', 'height'],
                         'fill-extrusion-base': 0,
-                        'fill-extrusion-opacity': 0.92
+                        'fill-extrusion-opacity': window.Ghub3DRealism && window.THREE ? 0.015 : 0.92
                     }
                 });
+                if (window.Ghub3DRealism && window.THREE) {
+                    window.Ghub3DRealism.applyGhubAtmosphere(map);
+                    window._hvbHouseLayer = window.Ghub3DRealism.createLowRiseRealismLayer({
+                        id: 'hvb-houses-3d',
+                        geo: { lotFeatures: LOTS_3D.features, zones: Object.entries(ZONES).map(([k, v]) => ({ key: k, ...v })) },
+                        center: DATA_CONFIG.center
+                    });
+                    if (window._hvbHouseLayer) {
+                        map.addLayer(window._hvbHouseLayer);
+                        window._hvbHouseLayer.setVisible(is3D);
+                    }
+                }
             }
         
             refreshRoofLabels();
@@ -485,6 +499,7 @@
             }
             const filter = key === 'ALL' ? null : ['==', ['get', 'zone'], key];
             for (const id of ['hvb-lots3d-layer', 'hvb-lots2d-fill', 'hvb-lots2d-line']) if (map.getLayer(id)) map.setFilter(id, filter);
+            window._hvbHouseLayer?.setZoneFilter?.(key);
             refreshRoofLabels();
             updateStats();
             closeDrawer();
@@ -603,6 +618,7 @@
             map.easeTo({ pitch: DATA_CONFIG.pitch, duration: 1000 });
             if (map.getLayer('hvb-lots3d-layer')) map.setLayoutProperty('hvb-lots3d-layer', 'visibility', 'visible');
             if (map.getLayer('hvb-lots2d-fill')) map.setLayoutProperty('hvb-lots2d-fill', 'visibility', 'none');
+            window._hvbHouseLayer?.setVisible?.(true);
             showToast('Chế độ sa bàn 3D thực tế');
             if (selectedLotCode) onSearchLot(selectedLotCode);
         }
@@ -614,6 +630,7 @@
             map.easeTo({ pitch: 0, duration: 1000 });
             if (map.getLayer('hvb-lots3d-layer')) map.setLayoutProperty('hvb-lots3d-layer', 'visibility', 'none');
             if (map.getLayer('hvb-lots2d-fill')) map.setLayoutProperty('hvb-lots2d-fill', 'visibility', 'visible');
+            window._hvbHouseLayer?.setVisible?.(false);
             showToast('Chế độ mặt bằng 2D quy hoạch');
             if (selectedLotCode) onSearchLot(selectedLotCode);
         }
