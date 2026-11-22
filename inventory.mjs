@@ -50,7 +50,9 @@ function areaVI(value) {
 function priceVI(value) {
   const text = String(value ?? '').trim();
   const billions = text.match(/^([\d.,]+)\s*t[yỷỉ](?:\s*vn[đd])?$/i);
-  if (billions) return areaVI(billions[1]) * 1e9 || null;
+  if (billions) return Math.round((areaVI(billions[1]) || 0) * 1e9) || null;
+  const millions = text.match(/^([\d.,]+)\s*tr(?:i[eệ]u)?(?:\s*vn[đd])?$/i);
+  if (millions) return Math.round((areaVI(millions[1]) || 0) * 1e6) || null;
   const amount = text.replace(/\s*(?:vn[đd]|[₫đ])$/i, '').replace(/\s/g, '');
   if (!/^\d+$/.test(amount) && !/^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(amount)) return null;
   const number = Number(amount.replace(/[.,]/g, ''));
@@ -60,20 +62,28 @@ function priceVI(value) {
 export function inventoryFromCSV(text, knownCodes) {
   const rows = parseCSV(text);
   const catalog = knownCodes && new Map(knownCodes.map(code => [normalizeCode(code), code]));
-  const headerIndex = rows.findIndex(row => row.some(cell => ['ma can', 'ma lo', 'code'].includes(plain(cell))));
+  const codeAliases = ['ma can', 'ma lo', 'ma sp', 'ma bds', 'ky hieu', 'ky hieu can', 'so can', 'code', 'unit'];
+  const headerIndex = rows.findIndex(row => row.some(cell => codeAliases.includes(plain(cell))));
   if (headerIndex < 0 || headerIndex > 20) throw new Error('Không tìm thấy cột Mã căn trong bảng hàng.');
   const headers = rows[headerIndex].map(plain);
   const column = (...names) => headers.findIndex(cell => names.includes(cell));
-  const codeColumn = column('ma can', 'ma lo', 'code');
-  const totalColumn = column('gia gom vat va kpbt', 'gia full co vat, kpbt (tam tinh)', 'gia ban', 'gia ban (vnd)', 'price', 'gia');
-  const ttsColumn = column('tts (tam tinh) (da bao gom vat+kpbt)');
+  const codeColumn = column(...codeAliases);
+  const totalColumn = column('gia gom vat va kpbt', 'gia full co vat, kpbt (tam tinh)', 'gia full', 'gia niem yet', 'tong gia', 'gia ban', 'gia ban (vnd)', 'price', 'gia');
+  const ttsColumn = column('tts (tam tinh) (da bao gom vat+kpbt)', 'gia tts', 'tts', 'thanh toan som');
   if (totalColumn < 0 && ttsColumn < 0) throw new Error('Không tìm thấy cột giá bán hoặc giá TTS.');
-  const areaColumn = column('dtd', 'dien tich', 'dien tich dat', 'area', 'dt thong thuy (m2)');
-  const buildColumn = column('dtxd', 'dien tich xay dung');
+  const areaColumn = column('dtd', 'dien tich', 'dien tich dat', 'dt dat', 'area', 'dt thong thuy (m2)', 'dt thong thuy');
+  const buildColumn = column('dtxd', 'dien tich xay dung', 'dt xay dung');
   const statusColumn = column('trang thai', 'status');
   const showColumn = column('hien thi', 'hien thi web', 'display');
-  const directionColumn = column('huong', 'direction');
-  const kindColumn = column('loai hinh', 'loai hinh can', 'loai can', 'kind', 'type');
+  const directionColumn = column('huong', 'huong cua', 'huong ban cong', 'direction');
+  const kindColumn = column('loai hinh', 'loai hinh can', 'loai can', 'loai sp', 'kind', 'type');
+  const towerColumn = column('toa', 'phan khu', 'block', 'tower', 'zone');
+  const floorColumn = column('tang', 'so tang', 'floor');
+  const viewColumn = column('view', 'tam nhin');
+  const ttdColumn = column('gia ttd', 'gia tien do', 'thanh toan tien do');
+  const loanColumn = column('gia vay', 'vay htls', 'vay 70%');
+  const ptgColumn = column('link ptg', 'phieu tinh gia', 'ptg');
+  const hasExtCols = towerColumn >= 0 || floorColumn >= 0 || viewColumn >= 0 || ttdColumn >= 0 || loanColumn >= 0 || ptgColumn >= 0;
   const units = Object.create(null), seen = new Set();
   let sourceCount = 0, matchedCount = 0;
   for (let index = headerIndex + 1; index < rows.length; index++) {
@@ -98,11 +108,34 @@ export function inventoryFromCSV(text, knownCodes) {
     const priceText = useTts ? tts : total;
     const price = priceVI(priceText);
     if (priceText && !price) continue;
-    units[code] = {
+    const unit = {
       code, status, price, ...(useTts ? { priceBasis: 'tts' } : {}),
       area: areaVI(row[areaColumn]), builtArea: areaVI(row[buildColumn]),
       kind: kindName(row[kindColumn]), direction: directionName(row[directionColumn])
     };
+    if (hasExtCols) {
+      const ext = {
+        tower: towerColumn >= 0 ? String(row[towerColumn] ?? '').trim().slice(0, 80) : '',
+        floor: floorColumn >= 0 ? String(row[floorColumn] ?? '').trim().slice(0, 40) : '',
+        view: viewColumn >= 0 ? String(row[viewColumn] ?? '').trim().slice(0, 300) : ''
+      };
+      const pList = totalColumn >= 0 ? priceVI(row[totalColumn]) : null;
+      const pTts = ttsColumn >= 0 ? priceVI(row[ttsColumn]) : null;
+      const pTtd = ttdColumn >= 0 ? priceVI(row[ttdColumn]) : null;
+      const pLoan = loanColumn >= 0 ? priceVI(row[loanColumn]) : null;
+      if (pList) ext.priceList = pList;
+      if (pTts) ext.priceTts = pTts;
+      if (pTtd) ext.priceTtd = pTtd;
+      if (pLoan) ext.priceLoan = pLoan;
+      if (ptgColumn >= 0 && row[ptgColumn]) {
+        try {
+          const url = new URL(String(row[ptgColumn]).trim());
+          if (url.protocol === 'https:' && !url.username && !url.password && ['drive.google.com', 'docs.google.com'].includes(url.hostname)) ext.ptgLink = url.href;
+        } catch {}
+      }
+      if (ext.tower || ext.floor || ext.view || ext.priceList || ext.priceTts || ext.priceTtd || ext.priceLoan || ext.ptgLink) unit.ext = ext;
+    }
+    units[code] = unit;
   }
   return { units, sourceCount, matchedCount };
 }

@@ -213,6 +213,12 @@
           card.type = 'button';
           card.setAttribute('aria-pressed', String(selected === lot.code));
           card.onclick = () => choose(lot);
+        } else {
+          card.style.cursor = 'pointer';
+          card.onclick = e => {
+            if (e.target.closest('button, a')) return;
+            openFullUnitModal(lot);
+          };
         }
         card.dataset.code = lot.code;
         const title = document.createElement('strong');
@@ -220,20 +226,41 @@
         const detail = document.createElement('span');
         detail.textContent = [lot.kind, 'DT ' + area(lot.area), lot.builtArea && 'DT xây ' + area(lot.builtArea)].filter(Boolean).join(' · ');
         const price = document.createElement('span');
-        price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + (lot.priceBasis === 'tts' ? 'Giá TTS ' : '') + money(lot.price);
+        const m2Text = lot.price && lot.area ? ' (' + Math.round(lot.price / lot.area / 1e6).toLocaleString('vi-VN') + ' tr/m²)' : '';
+        price.textContent = 'Hướng ' + (lot.direction || 'chưa có') + ' · ' + (lot.priceBasis === 'tts' ? 'Giá TTS ' : '') + money(lot.price) + m2Text;
         card.append(title, detail, price);
         if (lot.ext) {
           const context = document.createElement('span');
           context.textContent = [lot.ext.tower && 'Tòa ' + lot.ext.tower, lot.ext.floor && 'Tầng ' + lot.ext.floor, lot.ext.view].filter(Boolean).join(' · ');
-          card.append(context);
-          if (embedded && lot.ext.ptgLink) {
+          if (context.textContent) card.append(context);
+          const extPrices = [
+            lot.ext.priceTts && 'TTS: ' + money(lot.ext.priceTts),
+            lot.ext.priceTtd && 'Tiến độ: ' + money(lot.ext.priceTtd),
+            lot.ext.priceLoan && 'Vay: ' + money(lot.ext.priceLoan),
+            lot.ext.priceList && 'Niêm yết: ' + money(lot.ext.priceList)
+          ].filter(Boolean);
+          if (extPrices.length) {
+            const paySpan = document.createElement('span');
+            paySpan.textContent = extPrices.join(' · ');
+            card.append(paySpan);
+          }
+          if (!selectable && lot.ext.ptgLink) {
             try {
               const url = new URL(lot.ext.ptgLink);
               if (url.protocol === 'https:' && ['drive.google.com', 'docs.google.com'].includes(url.hostname)) {
-                const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Xem tài liệu căn ↗'; card.append(link);
+                const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = '📄 Xem Phiếu tính giá / Tài liệu căn ↗';
+                link.onclick = e => e.stopPropagation();
+                card.append(link);
               }
             } catch {}
           }
+        }
+        if (!selectable) {
+          const infoBtn = document.createElement('button');
+          infoBtn.type = 'button';
+          infoBtn.textContent = 'Chi tiết đầy đủ';
+          infoBtn.onclick = e => { e.stopPropagation(); openFullUnitModal(lot); };
+          card.append(infoBtn);
         }
         if (!selectable && token()) {
           const edit = document.createElement('button');
@@ -296,6 +323,13 @@
           hasStatus && !statuses.length && labels[stock.status]].filter(Boolean).join(' · ');
         controls.append(sales);
       }
+      if (stock) {
+        const fullBtn = document.createElement('button');
+        fullBtn.type = 'button';
+        fullBtn.textContent = 'Xem chi tiết bảng hàng';
+        fullBtn.onclick = () => openFullUnitModal({ code, ...stock });
+        controls.append(fullBtn);
+      }
       if (token()) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -307,6 +341,84 @@
         controls.append(button);
       }
     }
+    function openFullUnitModal(lot) {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'inventory-edit-dialog';
+      const projTitle = window.GHUB_DATA?.projects?.[project]?.title || title || project.toUpperCase();
+      const m2 = lot.price && lot.area ? Math.round(lot.price / lot.area / 1e6).toLocaleString('vi-VN') + ' triệu/m²' : 'Liên hệ';
+      const rows = [
+        ['Dự án', projTitle],
+        ['Mã căn / Lô', lot.code],
+        ['Trạng thái', labels[lot.status] || lot.status],
+        ['Phân khu / Tòa', lot.ext?.tower || 'Theo mặt bằng dự án'],
+        ['Tầng', lot.ext?.floor || '—'],
+        ['Loại hình', lot.kind || 'Tiêu chuẩn'],
+        ['DT Đất / Thông thủy', area(lot.area)],
+        ['DT Xây dựng / Sàn', lot.builtArea ? area(lot.builtArea) : '—'],
+        ['Hướng', lot.direction || 'Chưa cập nhật'],
+        ['Tầm nhìn (View)', lot.ext?.view || '—'],
+        [labelForPrice(lot), money(lot.price)],
+        ['Đơn giá / m²', m2]
+      ];
+      if (lot.ext?.priceList) rows.push(['Giá niêm yết', money(lot.ext.priceList)]);
+      if (lot.ext?.priceTts) rows.push(['Giá Thanh toán sớm (TTS)', money(lot.ext.priceTts)]);
+      if (lot.ext?.priceTtd) rows.push(['Giá Thanh toán tiến độ', money(lot.ext.priceTtd)]);
+      if (lot.ext?.priceLoan) rows.push(['Giá Vay NH HTLS', money(lot.ext.priceLoan)]);
+
+      const box = document.createElement('div');
+      box.style.cssText = 'display:grid;gap:10px;min-width:min(440px,84vw);';
+      const h2 = document.createElement('h2');
+      h2.textContent = `Chi tiết căn ${lot.code}`;
+      box.appendChild(h2);
+
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;';
+      rows.forEach(([k, v]) => {
+        const item = document.createElement('div');
+        item.style.cssText = 'padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.05);';
+        const s = document.createElement('div');
+        s.style.cssText = 'font-size:11px;opacity:0.7;';
+        s.textContent = k;
+        const b = document.createElement('strong');
+        b.textContent = v;
+        item.append(s, b);
+        grid.appendChild(item);
+      });
+      box.appendChild(grid);
+
+      const acts = document.createElement('div');
+      acts.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px;';
+      if (lot.ext?.ptgLink) {
+        try {
+          const u = new URL(lot.ext.ptgLink);
+          if (u.protocol === 'https:' && ['drive.google.com', 'docs.google.com'].includes(u.hostname)) {
+            const a = document.createElement('a');
+            a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.textContent = '📄 Mở Phiếu tính giá ↗';
+            a.style.cssText = 'padding:8px 12px;border-radius:8px;background:#ff5500;color:#fff;text-decoration:none;font-weight:700;font-size:12.5px;';
+            acts.appendChild(a);
+          }
+        } catch {}
+      }
+      if (!embedded && focus) {
+        const fly = document.createElement('button');
+        fly.type = 'button';
+        fly.textContent = '🎯 Định vị trên sa bàn 3D';
+        fly.onclick = () => { dialog.close(); choose(lot); };
+        acts.appendChild(fly);
+      }
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = 'Đóng';
+      closeBtn.onclick = () => dialog.close();
+      acts.appendChild(closeBtn);
+      box.appendChild(acts);
+      dialog.appendChild(box);
+      dialog.addEventListener('close', () => dialog.remove(), { once: true });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    }
+
     function openEditor(code, values) {
       const projectAtOpen = project;
       const dialog = document.createElement('dialog');

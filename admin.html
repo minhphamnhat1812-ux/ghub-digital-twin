@@ -332,7 +332,15 @@
               <option value="oceanpark">Vinhomes Ocean Park</option>
             </select>
           </div>
-          <input type="text" id="unitSearch" class="form-input" placeholder="🔎 Tìm mã căn / lô..." style="width: 220px; padding: 6px 12px;" oninput="filterUnitsTable()">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="unitStatusFilter" class="form-input" style="width: 170px; padding: 6px 10px;" onchange="filterUnitsTable()">
+              <option value="">Mọi trạng thái</option>
+              <option value="available">🟢 Còn hàng / Trong quỹ</option>
+              <option value="deposit">🟡 Đặt cọc / Tạm giữ</option>
+              <option value="sold">🔴 Đã bán</option>
+            </select>
+            <input type="text" id="unitSearch" class="form-input" placeholder="🔎 Tìm mã căn / lô..." style="width: 220px; padding: 6px 12px;" oninput="filterUnitsTable()">
+          </div>
         </div>
         <form id="inventorySourceForm" class="inventory-source-form">
           <label for="inventorySheetLink"><strong>Link Google Sheets bảng hàng</strong></label>
@@ -345,6 +353,24 @@
           <p id="inventorySourceStatus" role="status"></p>
         </form>
         <p><a id="inventoryPublicLink" href="/bang-hang" target="_blank" rel="noopener">Mở bảng hàng trên web ↗</a></p>
+        <div id="adminKpiBar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;">
+          <div style="padding:10px 14px;border-radius:10px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);">
+            <div style="font-size:11px;color:var(--text-muted);font-weight:700;">📦 TỔNG QUỸ CĂN</div>
+            <div id="bandoKpiTotal" style="font-size:20px;font-weight:800;margin-top:2px;">0</div>
+          </div>
+          <div style="padding:10px 14px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);">
+            <div style="font-size:11px;color:#34d399;font-weight:700;">🟢 CÒN HÀNG / TRONG QUỸ</div>
+            <div id="bandoKpiAvail" style="font-size:20px;font-weight:800;color:#34d399;margin-top:2px;">0</div>
+          </div>
+          <div style="padding:10px 14px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);">
+            <div style="font-size:11px;color:#fbbf24;font-weight:700;">🟡 ĐẶT CỌC / TẠM GIỮ</div>
+            <div id="bandoKpiDeposit" style="font-size:20px;font-weight:800;color:#fbbf24;margin-top:2px;">0</div>
+          </div>
+          <div style="padding:10px 14px;border-radius:10px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);">
+            <div style="font-size:11px;color:#f87171;font-weight:700;">🔴 ĐÃ BÁN</div>
+            <div id="bandoKpiSold" style="font-size:20px;font-weight:800;color:#f87171;margin-top:2px;">0</div>
+          </div>
+        </div>
         <div style="overflow-x: auto; max-height: 550px;">
           <table>
             <thead>
@@ -640,8 +666,23 @@
     }
     function filterUnitsTable() { unitsLimit = 200; renderUnitsTable(); }
     function renderUnitsTable() {
+      const allVals = Object.values(adminUnits);
+      const elTot = document.getElementById('bandoKpiTotal');
+      const elAv = document.getElementById('bandoKpiAvail');
+      const elDep = document.getElementById('bandoKpiDeposit');
+      const elSold = document.getElementById('bandoKpiSold');
+      if (elTot) elTot.textContent = allVals.length.toLocaleString('vi-VN');
+      if (elAv) elAv.textContent = allVals.filter(u => !u.status || u.status === 'available' || u.status === 'listed').length.toLocaleString('vi-VN');
+      if (elDep) elDep.textContent = allVals.filter(u => u.status === 'deposit' || u.status === 'locked').length.toLocaleString('vi-VN');
+      if (elSold) elSold.textContent = allVals.filter(u => u.status === 'sold').length.toLocaleString('vi-VN');
+      const statusFilter = document.getElementById('unitStatusFilter')?.value || '';
       const query = document.getElementById('unitSearch').value.trim().toLocaleLowerCase('vi');
-      const rows = Object.entries(adminUnits).filter(([code,u]) => [code,u.kind,u.ext?.tower,u.direction].join(' ').toLocaleLowerCase('vi').includes(query));
+      const rows = Object.entries(adminUnits).filter(([code,u]) => {
+        if (statusFilter === 'available' && !(!u.status || u.status === 'available' || u.status === 'listed')) return false;
+        if (statusFilter === 'deposit' && !(u.status === 'deposit' || u.status === 'locked')) return false;
+        if (statusFilter === 'sold' && u.status !== 'sold') return false;
+        return [code,u.kind,u.ext?.tower,u.direction].join(' ').toLocaleLowerCase('vi').includes(query);
+      });
       const tbody = document.getElementById('unitsTableBody'); tbody.replaceChildren();
       for (const [code,u] of rows.slice(0, unitsLimit)) {
         const tr = tbody.insertRow();

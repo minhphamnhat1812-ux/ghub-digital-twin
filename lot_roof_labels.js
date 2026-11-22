@@ -11,7 +11,7 @@
    * (at z = height + 0.35m in 3D mode, or z = 0.35m in 2D mode).
    */
   window.createLotRoofLabelsLayer = function (layerId, center, lotsFeatures, lotsMeta, getIs3DFn) {
-    const X = 64, Yt = 8, Xt = 0.8, Zt = [15.0, 16.0];
+    const X = 64, Yt = 8, Xt = 0.82, Zt = [14.1, 15.1];
     const origin = maplibregl.MercatorCoordinate.fromLngLat(center, 0);
     const meterScale = origin.meterInMercatorCoordinateUnits();
 
@@ -60,7 +60,7 @@
       ctx.fillStyle = ctx.strokeStyle = '#fff';
       ctx.lineJoin = 'round';
     }
-    ctxBg.lineWidth = X * 0.22;
+    ctxBg.lineWidth = X * 0.28;
 
     const glyphs = new Map();
     chars.forEach((ch, idx) => {
@@ -137,9 +137,9 @@
       const wArea = areaStr ? textWidth(areaStr) * Xt : 0;
       const totalH = areaStr ? 1.92 : 1.0;
       const scale = Math.min(
-        (uMax - uMin) * 0.84 / Math.max(wCode, wArea, 0.001),
-        (vMax - vMin) * 0.72 / totalH,
-        2.4
+        (uMax - uMin) * 0.88 / Math.max(wCode, wArea, 0.001),
+        (vMax - vMin) * 0.78 / totalH,
+        2.8
       );
       if (!(scale > 0.14)) return;
 
