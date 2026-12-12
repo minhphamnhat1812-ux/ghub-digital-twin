@@ -59,9 +59,34 @@ jobs:
             if (envelope.schema !== 1 || envelope.site !== 'bando' || !envelope.ciphertext) throw new Error('Invalid encrypted backup');
             const fs = require('fs'); fs.mkdirSync('backup',{recursive:true});
             fs.writeFileSync('backup/bando.encrypted.json',JSON.stringify(envelope));
-            core.setOutput('retention',new Date(Date.now()+7*60*60*1000).getUTCDay()===0?'28':'7');
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bando-backup-${{ github.run_id }}
-          path: backup/*.encrypted.json
-          retention-days: ${{ steps.backup.outputs.retention }}
+            core.setOutput('prefix', new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCDay() === 0 ? 'weekly' : 'daily');
+      - name: Store and verify the encrypted backup in private R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BANDO_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BANDO_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+          AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+          BANDO_R2_ENDPOINT: ${{ vars.BANDO_R2_ENDPOINT }}
+          BANDO_R2_BUCKET: ${{ vars.BANDO_R2_BUCKET }}
+          BANDO_BACKUP_PREFIX: ${{ steps.backup.outputs.prefix }}
+        run: |
+          set -euo pipefail
+          : "${AWS_ACCESS_KEY_ID:?Configure the R2 access key in GitHub Actions secrets}"
+          : "${AWS_SECRET_ACCESS_KEY:?Configure the R2 secret key in GitHub Actions secrets}"
+          : "${BANDO_R2_BUCKET:?Configure the private R2 bucket in GitHub Actions variables}"
+          if [[ ! "$BANDO_R2_ENDPOINT" =~ ^https://[a-f0-9]{32}\.r2\.cloudflarestorage\.com$ ]]; then
+            echo 'The configured R2 endpoint must match the account S3 endpoint.' >&2
+            exit 1
+          fi
+          case "$BANDO_BACKUP_PREFIX" in
+            daily|weekly) ;;
+            *) echo 'Unexpected retention prefix.' >&2; exit 1 ;;
+          esac
+          source_file=backup/bando.encrypted.json
+          object_uri="s3://${BANDO_R2_BUCKET}/${BANDO_BACKUP_PREFIX}/bando-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.encrypted.json"
+          readback_file="${RUNNER_TEMP}/bando-backup-readback.encrypted.json"
+          aws --endpoint-url "$BANDO_R2_ENDPOINT" s3 cp "$source_file" "$object_uri" --content-type application/json --only-show-errors
+          aws --endpoint-url "$BANDO_R2_ENDPOINT" s3 cp "$object_uri" "$readback_file" --only-show-errors
+          cmp "$source_file" "$readback_file"
