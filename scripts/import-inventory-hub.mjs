@@ -42,7 +42,7 @@ for (const project of projects) {
     units[code] = { code, status: status(row['Trạng thái']), price: Math.round(tts || n('Giá niêm yết (VNĐ)') || n('Giá TTTĐ / TTC (VNĐ)') || n('Giá VVNH / HTLS (VNĐ)') || 0),
       area: land || net || gross, builtArea: land ? gross : net && gross && net !== gross ? gross : null,
       kind: row['Loại hình / Số PN'], direction: row['Hướng'], ...(tts ? { priceBasis: 'tts' } : {}),
-      ext: { tower: row['Phân khu / Tòa'], floor: String(row['Tầng'] || ''), view: row['View'], ptgLink: row['Link PTG'],
+      ext: { tower: row['Phân khu / Tòa'], floor: String(row['Tầng'] || ''), view: row['View'],
         priceList: n('Giá niêm yết (VNĐ)'), priceTtd: n('Giá TTTĐ / TTC (VNĐ)'), priceTts: tts, priceLoan: n('Giá VVNH / HTLS (VNĐ)') } };
   }
   inventory[project.slug] = cleanInventory({ configured: true, units, syncedAt: stamp, stale: true });
