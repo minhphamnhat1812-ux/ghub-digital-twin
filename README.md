@@ -4,7 +4,11 @@ Sa bàn bất động sản 2D/3D tương tác cho Vinhomes Olympic, Hanoi Seaso
 
 Website: [map.phamduyluc.com](https://map.phamduyluc.com). [Trang quản trị](https://map.phamduyluc.com/admin). Tên miền được gắn vào Worker `ghub-digital-twin`; trang riêng Green Paradise tại `bando.phamduyluc.com` sử dụng Worker khác.
 
-Repository private này đã kết nối Cloudflare Workers Builds: push vào `main` sẽ chạy kiểm tra, build và triển khai production. Secret quản trị nằm trong Cloudflare, không nằm trong repository.
+Kho này đã kết nối Cloudflare Workers Builds. Khi có thay đổi trên `main`, Cloudflare chạy kiểm tra, build và triển khai production. Secret quản trị được cấu hình trong Cloudflare.
+
+## Dành cho người đóng góp
+
+Bạn có thể bắt đầu bằng việc kiểm tra bản đồ trên điện thoại, sửa tài liệu, bổ sung kiểm thử hoặc báo lỗi hiển thị 2D/3D. Xem [hướng dẫn đóng góp](CONTRIBUTING.md) để chạy bản sao cục bộ, tìm nơi cần sửa và gửi pull request. Dùng [GitHub Issues](https://github.com/minhphamnhat1812-ux/ghub-digital-twin/issues) để báo lỗi hoặc đề xuất cải tiến.
 
 ## Quỹ căn Google Sheets theo dự án
 
@@ -42,7 +46,7 @@ Mở `http://127.0.0.1:3000`, quản trị tại `/admin`. Trên Windows có th�
 
 Ứng dụng sử dụng **Cloudflare Workers với Static Assets và SQLite Durable Object**, không chạy PHP hoặc Node HTTP server trên Cloudflare. Durable Object được tạo tự động bằng migration trong `wrangler.toml`; không cần tạo KV namespace thủ công.
 
-1. Trong Cloudflare, mở **Workers & Pages**, chọn Worker `ghub-digital-twin` và kết nối repository GitHub private `minhphamnhat1812-ux/ghub-digital-twin` trong phần Builds. Nếu tạo ứng dụng mới, chọn **Workers**, không chọn Pages.
+1. Trong Cloudflare, mở **Workers & Pages**, chọn Worker `ghub-digital-twin` và kết nối repository GitHub `minhphamnhat1812-ux/ghub-digital-twin` trong phần Builds. Nếu tạo ứng dụng mới, chọn **Workers**, không chọn Pages.
 2. Chọn nhánh `main`, thư mục gốc repository.
 3. Build command: `npm ci && npm run check && npm test && npm run build`.
 4. Deploy command: `npx wrangler deploy`.
